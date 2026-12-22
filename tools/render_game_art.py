@@ -4,6 +4,8 @@ Run from the project root: python3 tools/render_game_art.py [piece ...]   -> gam
 import sys,zlib,numpy as np,cv2
 from pathlib import Path
 from scipy.spatial import cKDTree
+from scipy.sparse import coo_matrix
+from scipy.sparse.linalg import spsolve
 from PIL import Image,ImageDraw
 OUT=Path(__file__).resolve().parent.parent/'game/art'; K=1.3
 LD=np.array([-.5,-.65,.57],np.float32); LD/=np.linalg.norm(LD)
@@ -74,9 +76,18 @@ class Piece:
         alb,th,sp,pw=s.material('wood','#24120a','#5a3218'); s.over(s.light(alb*(dark/.42),th*.8,.06,20),F)
         s.shade(F*np.exp(np.minimum(f,0)/7),.62)                                      # corners collect dark
         s.shade(cv2.GaussianBlur(s.shift(1-M,top*.8,top*1.25),(0,0),top*.42*K)*F,.8)   # shadow thrown by the top and left walls
-    def inlay(s,m,c=IVORY,r=5,edge=3):   # raised ivory symbol with a dark edge
-        ring=np.clip(cv2.GaussianBlur(cv2.dilate(m,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(round(edge*2*K)|1,)*2)),(0,0),.6),0,1)
-        s.shadow(ring,2,5,3,.6); s.over(hexc('#2d190a'),ring); s.over(s.light(s.solid(c),s.bevel(m,r)*1.1,.35,30,.62),m)
+    def puff(s,m):            # height of a shape blown up like putty: a line becomes a half-round tube, a blob a dome
+        on=m>.5; ids=np.full(m.shape,-1); ids[on]=np.arange(on.sum()); y,x=np.nonzero(on); n=len(y); i=ids[y,x]; R,C=[i],[i]; V=[np.full(n,4.)]
+        for dy,dx in ((0,1),(0,-1),(1,0),(-1,0)): j=ids[y+dy,x+dx]; k=j>=0; R.append(i[k]); C.append(j[k]); V.append(np.full(k.sum(),-1.))
+        u=spsolve(coo_matrix((np.concatenate(V),(np.concatenate(R),np.concatenate(C))),shape=(n,n)).tocsr(),np.ones(n))
+        h=np.zeros(m.shape,np.float32); h[on]=np.sqrt(2*np.maximum(u,0))/K; return h
+    def putty(s,m,c=IVORY,edge=3,tall=4,soft=2.4):   # a raised, rounded symbol you could feel with a finger
+        m=np.clip((cv2.GaussianBlur(m,(0,0),soft*K)-.5)*soft*K*2.2+.5,0,1)   # no sharp corners
+        ring=np.clip(cv2.GaussianBlur(cv2.dilate(np.maximum(m,s.shift(m,0,tall)),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(round(edge*2*K)|1,)*2)),(0,0),.6),0,1)
+        s.shadow(ring,6,9,5,.6); s.over(hexc('#2d190a'),ring)
+        for dz in range(tall,0,-1): s.over(hexc(c)*(.5-.04*dz),s.shift(m,0,dz))
+        lit=s.light(np.ones((s.H,s.W,3),np.float32)*(.95+.1*s.noise(16)[...,None])*.86,s.puff(m)*.9+s.noise(12)*1.5,.3,14,.6)
+        s.over(np.clip(hexc(c)*lit**np.array([.8,1.,1.35],np.float32)*1.06,0,1),m)   # shaded parts turn warm, like clay
     def save(s,name,q=88):
         a=np.clip(s.a,0,1); rgb=np.where(a[...,None]>1e-3,s.rgb/np.maximum(a,1e-3)[...,None],0)
         im=Image.fromarray((np.clip(np.dstack([rgb,a]),0,1)*255+.5).astype(np.uint8),'RGBA')
@@ -105,13 +116,13 @@ def backdrop():
 @piece
 def buttons():
     for n in ('menu','pause'):      # disc centre (101,100) in a 220x230 picture
-        p=Piece(220,230,n); p.slab(p.disc(101,100,62)); p.inlay(p.drawn(ICON[n])); p.save('btn-'+n)
+        p=Piece(220,230,n); p.slab(p.disc(101,100,62)); p.putty(p.drawn(ICON[n])); p.save('btn-'+n)
     for n in ('undo','hint','restart','levels'):   # disc centre (122,122) in 270x280
         p=Piece(270,280,n); p.slab(p.disc(122,122,84),18); p.carve(54,54,136,136,68,13,9,9,5,.3)
         if n=='hint':
-            g=p.disc(122,108,27); p.inlay(p.drawn(lambda d,k:rr(d,k,107,132,30,31,6))); p.inlay(g,'#ffd640',26)
+            g=p.disc(122,108,27); p.putty(p.drawn(lambda d,k:rr(d,k,107,132,30,31,6))); p.putty(g,'#ffd640')
             glow=cv2.GaussianBlur(g,(0,0),14*K)*.35; p.over(hexc('#ffd640'),glow*(1-g))
-        else: p.inlay(p.drawn(ICON[n]))
+        else: p.putty(p.drawn(ICON[n]))
         p.save('btn-'+n)
 @piece
 def plaques():   # all sit 20 units in from the picture's top-left
@@ -171,7 +182,7 @@ def valves(c=168):   # brass one-way fitting: `under` is the dark pipe bed, `ove
             for b in (-46,46):
                 x,y=100+a*dx-b*dy,100+a*dy+b*dx; q=p.disc(x,y,7.5); p.shadow(q,2,3,2,.6); p.over(p.light(p.solid('#f3d48a'),p.bevel(q,7),.9,30),q)
         pts=[(-34,-11),(-1,-11),(-1,-31),(38,0),(-1,31),(-1,11),(-34,11)]
-        p.inlay(p.drawn(lambda d,k:d.polygon([((100+a*dx-b*dy)*k,(100+a*dy+b*dx)*k) for a,b in pts],fill=255)),r=8,edge=4); p.save(f'valve-{n}-over')
+        p.putty(p.drawn(lambda d,k:d.polygon([((100+a*dx-b*dy)*k,(100+a*dy+b*dx)*k) for a,b in pts],fill=255)),edge=4,soft=4); p.save(f'valve-{n}-over')
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True); 
     for k in (sys.argv[1:] or P): P[k]()

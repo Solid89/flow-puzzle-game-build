@@ -13,11 +13,14 @@
 @supports(height:100dvh){:root{--u:min(.1vw,100dvh/1810)}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#062129}
-body{position:fixed;inset:0;display:grid;place-items:center;background:#062129 url(art/backdrop.webp) center/cover;color:var(--ink);font:700 calc(28*var(--u))/1.35 Label,"DejaVu Sans",Verdana,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:none}
+body{position:fixed;inset:0;display:grid;place-items:center;background:#062129 url(art/backdrop.webp) center/cover;color:var(--ink);font:700 calc(28*var(--u))/1.35 Label,"DejaVu Sans",Verdana,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:none;letter-spacing:.03em}
 #stage{position:relative;width:calc(1000*var(--u));height:calc(1810*var(--u))}
 .a{position:absolute;left:calc(var(--x)*var(--u));top:calc((var(--y) - 20)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
 .pic{background:center/100% 100% no-repeat}
 .t{color:var(--ink);text-align:center;white-space:nowrap;text-shadow:0 0 calc(3*var(--u)) #2d190a,0 0 calc(3*var(--u)) #2d190a,0 calc(4*var(--u)) 0 #000,0 calc(7*var(--u)) calc(6*var(--u)) #0009}
+.puffed{color:transparent!important;text-shadow:none!important}   /* the letters are drawn by putty.js; the real text stays for screen readers */
+.puffed>canvas{position:absolute;pointer-events:none;max-width:none}
+#panel :is(h1,p,b,small,button){position:relative}
 .serif{font-family:Title,"DejaVu Serif",Georgia,serif}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .09s,filter .09s}
 button:active{transform:translateY(calc(7*var(--u)));filter:brightness(.82)}
@@ -47,7 +50,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .rule div{position:relative;height:calc(130*var(--u))}.rule i{position:absolute;top:50%;left:50%;background:center/100% 100%;width:calc(150*var(--u));height:calc(157*var(--u));margin:calc(-61*var(--u)) 0 0 calc(-60*var(--u))}
 .levels{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:calc(6*var(--u))}
 .levels button{position:relative;height:calc(250*var(--u));background:url(art/tile.webp) center/calc(230*var(--u)) calc(240*var(--u)) no-repeat}
-.levels b{display:block;font-size:calc(76*var(--u));line-height:1;margin-top:calc(-8*var(--u))}.levels .now{color:#ffd640}
+.levels b{display:block;font-size:calc(76*var(--u));line-height:1;margin-top:calc(-8*var(--u))}.levels .now{--ink:#ffd640}
 .levels small{display:block;font-size:calc(31*var(--u));line-height:1.1}
 .levels .stars{justify-content:center;gap:0}.levels .star,.levels .star:nth-child(2){width:calc(52*var(--u));height:calc(52*var(--u))}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
@@ -86,6 +89,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 <div id="shade"><section id="panel" class="t" role="dialog" aria-modal="true"></section></div>
 <script src="levels.js"></script>
 <script src="liquid.js"></script>
+<script src="putty.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

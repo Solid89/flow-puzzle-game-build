@@ -1,5 +1,5 @@
 // Plays the game in a phone-sized browser with real touch events.
-// node tools/play_test.js <picture folder> <part>   parts: basics, levels:1,2  sizes  nogpu  (run them side by side)
+// node tools/play_test.js <picture folder> <part>   parts: basics, levels:1,2  sizes  nogpu  (run them side by side)  speed (run it alone)
 const {chromium,devices}=require('playwright'),path=require('path'),http=require('http'),fs=require('fs');
 const out=process.argv[2],part=process.argv[3],root=path.join(__dirname,'../game'),type={html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp'};
 let bad=0;const check=(n,ok,x='')=>{if(!ok)bad++;console.log((ok?'ok   ':'FAIL ')+n+(ok?'':' '+x))};
@@ -24,6 +24,9 @@ let bad=0;const check=(n,ok,x='')=>{if(!ok)bad++;console.log((ok?'ok   ':'FAIL '
     await drag([24,23,18]);check("stopped by another color's dot",(await note()).startsWith('17 of 25'),await note());await p.tap('#undo');
     await p.reload();await wait(400);check('a reload keeps the board',(await note()).startsWith('18 of 25')&&await T('#moves')=='3',await note()+await T('#moves'));
     await p.tap('#pause');const t0=await T('#time');await wait(1200);check('pause stops the clock',t0==await T('#time'));await shot('2-pause');await press('Keep playing');await wait(250);
+    const flat=()=>p.evaluate(()=>[...document.querySelectorAll('#stage *,#panel *')].filter(e=>[...e.childNodes].some(n=>n.nodeType==3&&n.data.trim())&&e.getBoundingClientRect().width&&!e.querySelector(':scope>canvas')).map(e=>e.textContent));
+    check('all lettering is raised',!(await flat()).length,JSON.stringify(await flat()));
+    const ink=()=>p.evaluate(()=>{const c=document.querySelector('#time canvas');return c.toDataURL()}),i0=await ink();await wait(1100);check('raised clock keeps ticking',i0!=await ink());
     await p.tap('#menu');await wait(250);check('menu opens',(await T('#panel h1'))=='Menu');await shot('3-menu');await press('How to play');await wait(100);await shot('3-rules');await press('Got it');await wait(250);
     await p.tap('#hint');check('hint draws a line and is used up',await T('#left')=='2'&&(await note()).includes('4 of 5'),await note());
     await p.tap('#restart');check('restart clears',(await note()).startsWith('0 of 25')&&await T('#moves')=='0');await p.tap('#undo');check('restart can be undone',(await note()).includes('4 of 5'),await note());
@@ -40,6 +43,10 @@ let bad=0;const check=(n,ok,x='')=>{if(!ok)bad++;console.log((ok?'ok   ':'FAIL '
       await wait(450);await shot(`6-level${N}-solved`);await wait(1900);check(`level ${N} completes with 3 stars`,(await T('#panel h1'))==`Level ${N} complete!`&&await p.locator('#won .on').count()==3,await T('#panel h1'));await shot(`7-level${N}-done`);
       if(i<LEVELS.length-1){await press('Next level');await wait(250);check('next level opens',(await T('#where')).endsWith('Level '+(i+2)),await T('#where'));if(await p.locator('#shade.open').count()){await shot('4-valve-lesson');await press('Start');await wait(250)}}
       else{await press('Pick a level');await wait(250);await shot('8-levels')}}
+  }else if(part=='speed'){await first();const cd=await ctx.newCDPSession(p);await cd.send('Emulation.setCPUThrottlingRate',{rate:6});
+    // an average, because the slow-phone simulator freezes the page in bursts and any single update can catch one
+    const ms=await p.evaluate(async()=>{const n=document.getElementById('note'),N=325,a=performance.now();for(let i=0;i<N;i++){n.textContent=`${i%25} of 25 squares filled  •  ${i%5} of 5 colors`;await null;await null}return (performance.now()-a)/N});
+    check(`lettering is quick on a slow phone (${ms.toFixed(1)} ms an update)`,ms<8);
   }else if(part=='nogpu'){await first();await drag(A(0,1));await drag(A(0,2));await wait(200);await shot('nogpu');check('lines draw without the graphics chip',await p.evaluate(()=>{const c=document.getElementById('liquid');return c.getContext('2d')?.getImageData(c.width>>1,c.width*.13|0,1,1).data[3]>200}))
   }else{await first();await drag(A(0,1));
     for(const [n,w,h] of [['small',320,520],['tall',412,915],['tablet',820,1180],['desktop',1280,800],['sideways',844,390]]){await p.setViewportSize({width:w,height:h});await wait(200);await shot('9-'+n);

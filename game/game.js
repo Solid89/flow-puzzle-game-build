@@ -19,21 +19,22 @@ function start(i,was){
   $('under').innerHTML=L.valves.map(v=>`<div class="s" style="${at(v.at,100,200,200)}background-image:url(art/valve-${v.to}-under.webp)"></div>`).join('');
   $('over').innerHTML=L.valves.map(v=>`<div class="s valve" data-c="${v.at}" style="${at(v.at,100,200,200)}--dx:${TO[v.to][0]};--dy:${TO[v.to][1]};background-image:url(art/valve-${v.to}-over.webp)"></div>`).join('')
     +L.lines.map((l,j)=>[l.path[0],l.path[l.path.length-1]].map(c=>`<div class="s dot" data-j="${j}" data-c="${c}" style="${at(c,80,200,210)}background-image:url(art/dot${l.color}.webp)"></div>`).join('')).join('');
-  $('where').textContent=`World 1  •  Level ${L.level}`;$('par').textContent=`3 stars: ${L.lines.length} moves`;
+  write('where',`World 1  •  Level ${L.level}`);write('par',`3 stars: ${L.lines.length} moves`);
   close();hud();keep();
   const intro=L.valves.length?'valve':'draw';if(!save.seen[intro])rules(intro);
 }
 const done=j=>{const p=G.paths[j];return p.length>1&&G.dot[p[p.length-1]]===j};
 const starsFor=m=>{const k=G.L.lines.length;return m<=k?3:m<=k+3?2:1};
+const write=(id,t)=>{const e=$(id);if(e.textContent!==String(t))e.textContent=t};   // leave unchanged text alone
 function hud(){
   const k=G.L.lines.length,fill=G.paths.reduce((s,p)=>s+p.length,0),all=G.n**2,ok=G.L.lines.filter((l,j)=>done(j)).length;
   const need=G.L.lines.filter((l,j)=>!done(j)&&j!==G.last).length,s=starsFor(G.moves+need); // the best result still possible
   document.querySelectorAll('#hud .star').forEach((e,i)=>e.classList.toggle('on',i<s));
-  $('moves').textContent=G.moves;$('left').textContent=G.hints;
+  write('moves',G.moves);write('left',G.hints);
   $('bar').style.setProperty('--w',784*fill/all);$('bar').style.visibility=fill?'visible':'hidden';
-  if(!G.say)$('note').textContent=ok==k&&fill<all?`All joined! Now fill the last ${all-fill} square${all-fill>1?'s':''}`:`${fill} of ${all} squares filled  •  ${ok} of ${k} colors`;
+  if(!G.say)write('note',ok==k&&fill<all?`All joined! Now fill the last ${all-fill} square${all-fill>1?'s':''}`:`${fill} of ${all} squares filled  •  ${ok} of ${k} colors`);
 }
-function say(t){clearTimeout(G.say);$('note').textContent=t;G.say=setTimeout(()=>{G.say=0;hud()},2600)}
+function say(t){clearTimeout(G.say);write('note',t);G.say=setTimeout(()=>{G.say=0;hud()},2600)}
 const id=L=>'1-'+L.level;    // world-level, the name progress is saved under
 const clock=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const state=()=>({...save,now:G.won?{id:id(G.L)}:{id:id(G.L),paths:G.paths,moves:G.moves,last:G.last,ms:Math.round(G.ms),hints:G.hints}});
