@@ -155,6 +155,8 @@ def panels():
 @piece
 def board6(): board5(6)
 @piece
+def board7(): board5(7)
+@piece
 def board5(n=5):   # the square playing area is 840 wide, starting at (80,80) of a 1110x1170 picture
     p=Piece(1110,1170,f'board{n}'); O,S=80,840; b=p.rrect(O-42,O-42,S+84,S+84,60); p.shadow(b,30,70,30,.65); alb,th,sp,pw=p.material(*WOOD)
     for dz in range(38,0,-1): p.over(alb*(.34+.2*(1-dz/38)),p.shift(b,0,dz))

@@ -1,9 +1,11 @@
 """Checks every level in game/levels.js. Run from the project root: python3 tools/check_levels.py
 Method: list EVERY possible route for each colour, then count the ways to fit one route per colour
-that cover the whole board with no overlap. (The generator searches differently, so the two check each other.)"""
+that cover the whole board with no overlap. (The generator searches differently, so the two check each other.)
+Boards over 6x6 have too many routes to list, so there sweep.py counts alone; on smaller boards both must agree."""
 import json,re,sys
 from pathlib import Path
-root=Path(__file__).resolve().parent.parent
+root=Path(__file__).resolve().parent.parent; sys.path.insert(0,str(root/'tools'))
+from sweep import count
 src=(root/'game/levels.js').read_text(); L=json.loads(src[src.index('['):src.rindex(']')+1])
 STEP=lambda n:{'right':1,'left':-1,'down':n,'up':-n}
 def near(n): return [[b for b,ok in ((i-n,i>=n),(i+n,i<n*n-n),(i-1,i%n>0),(i+1,i%n<n-1)) if ok] for i in range(n*n)]
@@ -46,6 +48,10 @@ def answers(n,ends,V,cap=1000):
             for m,p in by[i][c]:
                 if not m&mask: got[i]=p; go(mask|m,left-{i},got); del got[i]
     go(0,frozenset(range(len(R))),{}); return found
+def total(n,E,V,err):
+    k=count(n,E,V)
+    if n<7 and len(answers(n,E,V))!=min(k,1000): err.append('the two ways of counting disagree')
+    return k
 bad=0
 for lv in L:
     n=lv['size']; P=[l['path'] for l in lv['lines']]; V={v['at']:STEP(n)[v['to']] for v in lv['valves']}; N=near(n); err=[]
@@ -61,18 +67,18 @@ for lv in L:
         if any(a and b for a,b in zip(t,t[1:])): err.append(f'line {p} zigzags')
         for a,b in zip(p,p[1:]):
             if any(c in V and b-a!=V[c] for c in (a,b)): err.append(f'line {p} goes the wrong way through a valve')
-    E=[(p[0],p[-1]) for p in P]; A=answers(n,E,V)
-    if len(A)!=1: err.append(f'{len(A)} answers')
-    elif any(tuple(P[i])!=tuple(A[0][i]) for i in range(len(P))): err.append('stored answer is not the real answer')
+    E=[(p[0],p[-1]) for p in P]; k=total(n,E,V,err)
+    if k!=1: err.append(f'{k} answers')
+    elif n<7 and any(tuple(P[i])!=tuple(answers(n,E,V)[0][i]) for i in range(len(P))): err.append('stored answer is not the real answer')
     note=''
     if V:
-        free=len(answers(n,E,{})); note=f', {free} without the valves'
+        free=total(n,E,{},err); note=f', {free} without the valves'
         if free<2: err.append('valves are not needed')
         for v in V:
-            if len(answers(n,E,{k:d for k,d in V.items() if k!=v}))<2: err.append(f'valve at {v} is not needed')
+            if total(n,E,{c:d for c,d in V.items() if c!=v},err)<2: err.append(f'valve at {v} is not needed')
     else:
         sys.path.insert(0,str(root)); import lv as old
         if old.solve(n,old.nb(n),E)[0]!=1: err.append('lv.py disagrees')
     bad+=bool(err)
-    print(f"Level {lv['level']}: {n}x{n}, {len(P)} colours, {len(V)} valves - {len(A)} answer{note} - {'OK' if not err else 'FAIL: '+'; '.join(err)}")
+    print(f"Level {lv['level']}: {n}x{n}, {len(P)} colours, {len(V)} valves - {k} answer{note} - {'OK' if not err else 'FAIL: '+'; '.join(err)}")
 sys.exit(1 if bad else 0)

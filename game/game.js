@@ -189,8 +189,9 @@ function award(all,s){
 /* ---------- main page: the level map ---------- */
 // A glass tube winds up a 3-wide slate with a level on every second square. Potion fills it as levels are finished.
 const spots=LEVELS.length+1,stops=2*(spots-1),rows=(stops/3|0)+1,trail=[...Array(stops+1)].map((_,k)=>{const r=k/3|0,c=k%3;return(rows-1-r)*3+(r%2?2-c:c)});
-const EDGE=31,tall=rows*270+2*EDGE,map=new Liquid($('roadliquid'),$('roadshadow'),EDGE,872,tall),doneCount=()=>{let i=0;while(i<LEVELS.length&&save.best[id(LEVELS[i])])i++;return i};
-let flow=0,reach=-1,next=null,wait=0,roadDirty=true; // squares the potion has reached; medallion it has reached; level to open when it arrives
+// Only the stretch in the window (1154 tall) and a margin is drawn, so a long map costs no more than a short one.
+const EDGE=31,tall=rows*270+2*EDGE,BAND=Math.min(tall,1154+2*330),map=new Liquid($('roadliquid'),$('roadshadow'),EDGE,872,BAND),doneCount=()=>{let i=0;while(i<LEVELS.length&&save.best[id(LEVELS[i])])i++;return i};
+let bandTop=-1,flow=0,reach=-1,next=null,wait=0,roadDirty=true; // squares the potion has reached; medallion it has reached; level to open when it arrives
 const ready=i=>i===0||!!save.best[id(LEVELS[i-1])]||!!save.best[id(LEVELS[i])];
 function tally(t){clearTimeout(tally.t);const n=LEVELS.reduce((a,l)=>a+(save.best[id(l)]?.stars||0),0);write('tally',t||`World 1  •  ${n} of ${LEVELS.length*3} stars`);if(t)tally.t=setTimeout(tally,2400)}
 function nodes(){ // medallions light up when the potion gets to them
@@ -199,7 +200,7 @@ function nodes(){ // medallions light up when the potion gets to them
     return`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="${L?`Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}`:'More levels soon'}"><b class="serif">${L?L.level:''}</b>${stars(b?b.stars:0)}</button>`}).join('');
   const e=$('nodes').children[got];if(!first&&e&&!calm.matches){e.animate([{transform:'scale(.7)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:480,easing:'ease-out'});if(LEVELS[got])sparks(e,16,190)}
 }
-$('track').style.height=`calc(${tall}*var(--u))`;
+$('track').style.height=`calc(${tall}*var(--u))`;for(const c of [map.c,map.sc])c.style.height=`calc(${BAND}*var(--u))`;
 // keep the end of the potion in the middle of the window
 function look(){const a=trail[Math.floor(flow)],b=trail[Math.min(stops,Math.ceil(flow))],y=c=>(c/3|0)*270+135,f=flow%1;$('road').scrollTop=(24+EDGE+y(a)+(y(b)-y(a))*f)*unit()-$('road').clientHeight/2}
 const half=()=>!G.won&&G.paths.some(p=>p.length);
@@ -220,8 +221,10 @@ let roadDrawn=0;
 function road(now,dt){
   const to=2*doneCount(),moving=flow<to;if(moving){flow=Math.min(to,flow+dt/520*Math.max(1,(to-flow)/1.6));nodes();look();if(flow>=to){save.flow=flow;keep()}}
   else if(next!==null&&!wait)wait=setTimeout(()=>{wait=0;if(home&&next!==null)enter(next)},650);
+  const at=Math.round(Math.max(0,Math.min(tall-BAND,$('road').scrollTop/unit()-24+577-BAND/2)));
+  if(bandTop<0||Math.abs(at-bandTop)>110||at!=bandTop&&(at==0||at==tall-BAND)){bandTop=at;roadDirty=true;for(const c of [map.c,map.sc])c.style.top=`calc(${at}*var(--u))`}
   if(!moving&&!roadDirty&&(calm.matches||now-roadDrawn<32))return;
-  const all=Liquid.curve(trail,3,810),L=[{color:'#8fb3b5',glass:1,pts:all}];if(flow>.02)L.push({color:4,pts:Liquid.cut(all,flow)});
+  const all=Liquid.curve(trail,3,810).map(p=>[p[0],p[1]-bandTop,p[2]]),L=[{color:'#8fb3b5',glass:1,pts:all}];if(flow>.02)L.push({color:4,pts:Liquid.cut(all,flow)});
   map.draw(L,36,calm.matches?0:now/1000,roadDirty);roadDrawn=now;roadDirty=false;
 }
 
