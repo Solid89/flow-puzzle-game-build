@@ -1,0 +1,78 @@
+"""Checks every level in game/levels.js. Run from the project root: python3 tools/check_levels.py
+Method: list EVERY possible route for each colour, then count the ways to fit one route per colour
+that cover the whole board with no overlap. (The generator searches differently, so the two check each other.)"""
+import json,re,sys
+from pathlib import Path
+root=Path(__file__).resolve().parent.parent
+src=(root/'game/levels.js').read_text(); L=json.loads(src[src.index('['):src.rindex(']')+1])
+STEP=lambda n:{'right':1,'left':-1,'down':n,'up':-n}
+def near(n): return [[b for b,ok in ((i-n,i>=n),(i+n,i<n*n-n),(i-1,i%n>0),(i+1,i%n<n-1)) if ok] for i in range(n*n)]
+def flows(p,V):
+    """a route obeys the valves if it runs straight through each one, all in the same drawing direction"""
+    signs=set()
+    for a,b in zip(p,p[1:]):
+        for c in (a,b):
+            if c in V:
+                if b-a==V[c]: signs.add(1)
+                elif a-b==V[c]: signs.add(-1)
+                else: return False
+    return len(signs)<2
+def routes(n,N,a,b,blocked,V):
+    out=[]; path=[a]; used={a}|blocked
+    def go(u):
+        for v in N[u]:
+            if v==b:
+                if flows(path+[b],V): out.append(tuple(path+[b]))
+            elif v not in used:
+                used.add(v); path.append(v); go(v); path.pop(); used.discard(v)
+    go(a); return out
+def answers(n,ends,V,cap=1000):
+    N=near(n); dots={c for e in ends for c in e}; full=(1<<n*n)-1; R=[]
+    for a,b in ends: R.append([(sum(1<<c for c in p),p) for p in routes(n,N,a,b,dots-{a,b},V)])
+    R=[sorted(r) for r in R]; order=sorted(range(len(R)),key=lambda i:len(R[i])); found=[]
+    # every square must be covered: always branch on the first empty square
+    by=[[[] for _ in range(n*n)] for _ in R]
+    for i,r in enumerate(R):
+        for m,p in r:
+            for c in p: by[i][c].append((m,p))
+    def go(mask,left,got):
+        if len(found)>=cap: return
+        if not left:
+            if mask==full: found.append(dict(got))
+            return
+        if mask==full: return
+        c=next(c for c in range(n*n) if not mask>>c&1)
+        for i in left:
+            for m,p in by[i][c]:
+                if not m&mask: got[i]=p; go(mask|m,left-{i},got); del got[i]
+    go(0,frozenset(range(len(R))),{}); return found
+bad=0
+for lv in L:
+    n=lv['size']; P=[l['path'] for l in lv['lines']]; V={v['at']:STEP(n)[v['to']] for v in lv['valves']}; N=near(n); err=[]
+    if sorted(c for p in P for c in p)!=list(range(n*n)): err.append('does not fill every square exactly once')
+    if any(b not in N[a] for p in P for a,b in zip(p,p[1:])): err.append('broken line')
+    if len({l['color'] for l in lv['lines']})!=len(P): err.append('colour used twice')
+    ends={c for p in P for c in (p[0],p[-1])}
+    if ends&set(V): err.append('valve on a dot')
+    for p in P:
+        s=set(p)
+        if any(sum(x in s for x in N[c])>(1 if c in (p[0],p[-1]) else 2) for c in p): err.append(f'line {p} folds back beside itself')
+        t=[p[i]-p[i-1]!=p[i+1]-p[i] for i in range(1,len(p)-1)]
+        if any(a and b for a,b in zip(t,t[1:])): err.append(f'line {p} zigzags')
+        for a,b in zip(p,p[1:]):
+            if any(c in V and b-a!=V[c] for c in (a,b)): err.append(f'line {p} goes the wrong way through a valve')
+    E=[(p[0],p[-1]) for p in P]; A=answers(n,E,V)
+    if len(A)!=1: err.append(f'{len(A)} answers')
+    elif any(tuple(P[i])!=tuple(A[0][i]) for i in range(len(P))): err.append('stored answer is not the real answer')
+    note=''
+    if V:
+        free=len(answers(n,E,{})); note=f', {free} without the valves'
+        if free<2: err.append('valves are not needed')
+        for v in V:
+            if len(answers(n,E,{k:d for k,d in V.items() if k!=v}))<2: err.append(f'valve at {v} is not needed')
+    else:
+        sys.path.insert(0,str(root)); import lv as old
+        if old.solve(n,old.nb(n),E)[0]!=1: err.append('lv.py disagrees')
+    bad+=bool(err)
+    print(f"Level {lv['level']}: {n}x{n}, {len(P)} colours, {len(V)} valves - {len(A)} answer{note} - {'OK' if not err else 'FAIL: '+'; '.join(err)}")
+sys.exit(1 if bad else 0)

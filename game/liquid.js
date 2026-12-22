@@ -1,0 +1,77 @@
+// Draws the colour lines live as round glass tubes of bubbling liquid.
+// Same light direction, shine and mottling as the "liquid" style in tex/render2.py. Lengths are design units.
+const COLORS=['#e3173e','#1673f0','#0ea653','#ffb000','#9a35dd','#ff5f0d','#12c4d4','#ff4fae'];
+const TUBE=.21;                       // half the tube's width, as a share of one square
+class Liquid{
+  constructor(canvas,shadow,pad){this.c=canvas;this.sc=shadow;this.pad=pad;this.s2=shadow.getContext('2d');
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.gl=null});
+    canvas.addEventListener('webglcontextrestored',()=>{this.start();this.onready&&this.onready()});this.start()}
+  start(){
+    const gl=this.c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false});
+    if(!gl){this.flat=this.c.getContext('2d');return}
+    const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));gl.attachShader(p,s)},p=gl.createProgram();
+    sh(gl.VERTEX_SHADER,`attribute vec4 A;attribute vec3 B;uniform vec2 uView;varying vec2 vT;varying vec3 vQ;
+      void main(){vT=A.zw;vQ=B;vec2 q=(A.xy+uView.y)/uView.x*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1.);}`);
+    sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 vT;varying vec3 vQ;  // vQ = across, past-the-end, along
+      uniform vec3 uCol;uniform float uW,uPx,uTime,uPulse,uSeed;uniform sampler2D uTex;
+      const vec3 L=vec3(-.5007,-.6509,.5708),H=vec3(-.2825,-.3672,.8862);
+      float hash(float n){return fract(sin(n*12.9898+uSeed*4.1)*43758.5453);}
+      vec2 bubbles(float gap,float speed,float k){       // x = rim, y = glint
+        float s=vQ.z-uTime*speed,id=floor(s/gap),r=mix(2.6,7.5,pow(hash(id+k),2.));
+        vec2 c=vec2((id+.5+(hash(id+k+.3)-.5)*.5)*gap,(hash(id+k+.6)-.5)*1.5*uW+sin(uTime*1.7+id)*1.5),d=vec2(s,vQ.x*uW)-c;
+        float on=step(.22,hash(id+k+.8))*step(abs(vQ.y),.01);
+        return on*vec2(1.-smoothstep(.5,1.7,abs(length(d)-r)),1.-smoothstep(.0,r*.45,length(d+r*.35)));}
+      void main(){
+        vec2 T=normalize(vT),N=vec2(-T.y,T.x);float d=length(vQ.xy),a=clamp((1.-d)*uW*uPx+.5,0.,1.);if(a<=0.)discard;
+        vec3 n=normalize(vec3(N*vQ.x+T*vQ.y,sqrt(max(0.,1.-min(d*d,1.)))+.02));
+        float m=texture2D(uTex,vec2(vQ.z-uTime*16.,vQ.x*uW+uSeed*57.)/352.).r;
+        float side=dot(N,vec2(-.61,-.79)),tip=1.-smoothstep(.1,.85,abs(vQ.y));
+        float strip=exp(-pow((vQ.x-side*.5)/.13,2.))*tip*(.55+.45*abs(side)),far=exp(-pow((vQ.x+side*.62)/.2,2.))*tip;
+        vec2 b=bubbles(52.,20.,0.)+bubbles(71.,33.,9.);
+        vec3 col=uCol*(.72+.5*m)+strip*.55+b.x*.3+b.y*.28;
+        col=col*(.4+.81*max(dot(n,L),0.))+pow(max(dot(n,H),0.),90.)*(.65+.35*(1.-tip));
+        col+=uCol*far*.2+exp(-pow((vQ.z-uPulse)/46.,2.))*.55;
+        a*=.94;gl_FragColor=vec4(clamp(col,0.,1.)*a,a);}`);
+    gl.linkProgram(p);gl.useProgram(p);this.u=n=>this['_'+n]||(this['_'+n]=gl.getUniformLocation(p,n));
+    for(const k in this)if(k[0]=='_')delete this[k];
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    for(const [n,size,off] of [['A',4,0],['B',3,16]]){const i=gl.getAttribLocation(p,n);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,28,off)}
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    // mottled noise that repeats without a seam
+    const S=256,px=new Uint8Array(S*S*4),grid=[16,32,64,128].map(g=>[g,Float32Array.from({length:g*g},Math.random)]),e=t=>t*t*(3-2*t);
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){let v=0,a=1,t=0;for(const [g,r] of grid){const X=x*g/S,Y=y*g/S,i=X|0,j=Y|0,fx=e(X-i),fy=e(Y-j),q=(i,j)=>r[(j%g)*g+i%g];
+      v+=a*((q(i,j)*(1-fx)+q(i+1,j)*fx)*(1-fy)+(q(i,j+1)*(1-fx)+q(i+1,j+1)*fx)*fy);t+=a;a*=.55}px.fill(v/t*255,(y*S+x)*4,(y*S+x)*4+4)}
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);this.gl=gl}
+  size(css){const d=Math.min(window.devicePixelRatio||1,3),w=Math.min(1500,Math.round(css*d));if(this.c.width!=w){this.c.width=this.c.height=w;this.sc.width=this.sc.height=Math.round(w/2)}}
+  // Centre line through the squares with rounded corners. t counts squares, so the tube can be cut anywhere.
+  static curve(cells,n,size){const C=size/n,P=cells.map(c=>[(c%n+.5)*C,((c/n|0)+.5)*C]),r=.4,out=[[...P[0],0]];
+    for(let i=1;i<P.length-1;i++){const [a,b,c]=[P[i-1],P[i],P[i+1]];if(a[0]+c[0]==2*b[0]&&a[1]+c[1]==2*b[1])continue;
+      for(let k=0;k<=14;k++){const t=k/14,q=j=>(b[j]+(a[j]-b[j])*r)*(1-t)**2+b[j]*2*t*(1-t)+(b[j]+(c[j]-b[j])*r)*t*t;out.push([q(0),q(1),i-r+2*r*t])}}
+    out.push([...P[P.length-1],P.length-1]);return out}
+  static cut(pts,T){const out=[pts[0]];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(b[2]<T){out.push(b);continue}
+    const k=(T-a[2])/(b[2]-a[2]||1);if(k>.001)out.push(a.map((v,j)=>v+(b[j]-v)*k));break}return out}
+  // lines: [{color,pts,pulse}]
+  draw(lines,W,time,moved){
+    const view=this.view||920,k=this.c.width/view;
+    if(moved){const s=this.s2,q=this.sc.width/view;s.setTransform(1,0,0,1,0,0);s.clearRect(0,0,this.sc.width,this.sc.height);
+      s.setTransform(q,0,0,q,(this.pad-5000)*q,this.pad*q);s.lineWidth=W*2;s.lineCap=s.lineJoin='round';s.beginPath();
+      for(const l of lines)l.pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
+      if(lines.length)for(const [x,y,b,o] of [[16,22,11,.55],[4,6,3,.45]]){s.shadowColor=`rgba(0,0,0,${o})`;s.shadowBlur=b*2*q;s.shadowOffsetX=(x+5000)*q;s.shadowOffsetY=y*q;s.stroke()}}
+    if(this.flat)return this.simple(lines,W,k);
+    const gl=this.gl;if(!gl)return;gl.viewport(0,0,this.c.width,this.c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(this.u('uView'),view,this.pad);gl.uniform1f(this.u('uW'),W);gl.uniform1f(this.u('uPx'),k);gl.uniform1f(this.u('uTime'),time%1800);
+    const e=1+2/(W*k);
+    for(const l of lines){const v=[],P=l.pts,N=P.length;let s=0;
+      const put=(p,tx,ty,a)=>{for(const u of [-e,e])v.push(p[0]-ty*u*W+tx*a*W,p[1]+tx*u*W+ty*a*W,tx,ty,u,a,s+a*W)};
+      for(let i=0;i<N;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(N-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,tx=dx/L,ty=dy/L;
+        if(i)s+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);else put(P[0],tx,ty,-e);
+        put(P[i],tx,ty,0);if(i==N-1)put(P[i],tx,ty,e)}
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STREAM_DRAW);const c=COLORS[l.color];
+      gl.uniform3f(this.u('uCol'),...[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255));gl.uniform1f(this.u('uSeed'),l.color+1);gl.uniform1f(this.u('uPulse'),l.pulse??-999);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,v.length/7)}}
+  // Rounded look for the rare phone without WebGL
+  simple(lines,W,k){const g=this.flat;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,this.c.width,this.c.height);g.lineCap=g.lineJoin='round';
+    const pass=(l,w,col,o,dx)=>{g.setTransform(k,0,0,k,(this.pad+dx)*k,(this.pad+dx*1.3)*k);g.globalAlpha=o;g.strokeStyle=col;g.lineWidth=w;g.beginPath();l.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
+    for(const l of lines){const c=COLORS[l.color];pass(l,W*2,c,1,0);pass(l,W*2,'#000',.55,0);for(let i=0;i<10;i++)pass(l,W*(1.8-i*.15),c,.35,-i*W*.028);for(let i=0;i<4;i++)pass(l,W*(.34-i*.07),'#fff',.24,-W*.33)}g.globalAlpha=1}
+}

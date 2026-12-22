@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Potion Works</title>
+<meta name="claude:search" content="A connect-the-matching-dots puzzle game for phones. Draw glossy tubes of bubbling liquid between matching dots with a finger, fill every square, and send lines the right way through brass one-way valves. Dark carved wood, cracked slate tiles and five levels with stars, a timer, undo and hints. Similar to flow, pipe or link puzzles.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b323b">
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* --u is one unit of the 1000-wide screen design; everything is placed in those units */
+:root{color-scheme:dark;--u:min(.1vw,100vh/1810);--ink:#fff6dc}
+@supports(height:100dvh){:root{--u:min(.1vw,100dvh/1810)}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#062129}
+body{position:fixed;inset:0;display:grid;place-items:center;background:#062129 url(art/backdrop.webp) center/cover;color:var(--ink);font:700 calc(28*var(--u))/1.35 Label,"DejaVu Sans",Verdana,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:none}
+#stage{position:relative;width:calc(1000*var(--u));height:calc(1810*var(--u))}
+.a{position:absolute;left:calc(var(--x)*var(--u));top:calc((var(--y) - 20)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
+.pic{background:center/100% 100% no-repeat}
+.t{color:var(--ink);text-align:center;white-space:nowrap;text-shadow:0 0 calc(3*var(--u)) #2d190a,0 0 calc(3*var(--u)) #2d190a,0 calc(4*var(--u)) 0 #000,0 calc(7*var(--u)) calc(6*var(--u)) #0009}
+.serif{font-family:Title,"DejaVu Serif",Georgia,serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .09s,filter .09s}
+button:active{transform:translateY(calc(7*var(--u)));filter:brightness(.82)}
+button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(-14*var(--u));border-radius:calc(60*var(--u))}
+.name{position:absolute;left:0;width:calc(244*var(--u));top:calc(222*var(--u));font-size:calc(33*var(--u))}
+.star{background-image:url(art/star-off.webp)}
+.star i{position:absolute;inset:0;background:url(art/star-on.webp) center/100% 100%;opacity:0;transform:scale(.4) rotate(-40deg);transition:opacity .25s,transform .35s cubic-bezier(.3,1.7,.5,1)}
+.star.on i{opacity:1;transform:none}
+#bar{border:solid transparent;border-width:0 calc(23*var(--u));border-image:url(art/bar.webp) 0 30 fill/0 calc(23*var(--u)) stretch;transition:width .18s;min-width:calc(46*var(--u))}
+#play{touch-action:none;cursor:grab}#play *{pointer-events:none}
+#play canvas{position:absolute;inset:0;width:100%;height:100%}
+.s{position:absolute;left:calc((40 + var(--x))*var(--u));top:calc((40 + var(--y))*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u));background:center/100% 100%;transform-origin:40% 38%}
+.dot{transition:transform .16s cubic-bezier(.3,1.8,.5,1)}.dot.on{transform:scale(1.13)}
+.dot.pop{animation:pop .42s}@keyframes pop{35%{transform:scale(1.25)}70%{transform:scale(.95)}}
+.valve{transform-origin:50%}.valve.no{animation:no .4s}@keyframes no{20%,60%{transform:translate(calc(var(--dx)*-9*var(--u)),calc(var(--dy)*-9*var(--u)))}40%,80%{transform:translate(calc(var(--dx)*6*var(--u)),calc(var(--dy)*6*var(--u)))}}
+#shade{position:fixed;inset:0;display:grid;place-items:center;background:#020c10b8;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#shade.open{opacity:1;visibility:visible}#shade.dark{background:#020c10f2}
+#panel{width:calc(860*var(--u));padding:calc(72*var(--u)) calc(70*var(--u)) calc(92*var(--u));border-image:url(art/panel.webp) 100 100 135 100 fill/calc(77*var(--u)) calc(77*var(--u)) calc(104*var(--u)) calc(77*var(--u)) stretch;display:grid;justify-items:center;gap:calc(20*var(--u));text-align:center;filter:drop-shadow(0 calc(40*var(--u)) calc(34*var(--u)) #000c);transform:translateY(calc(50*var(--u)));transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.open #panel{transform:none}
+#panel h1{font-size:calc(58*var(--u));line-height:1.15;white-space:normal}
+#panel p{font-size:calc(37*var(--u));line-height:1.4;white-space:normal;text-wrap:balance}
+.wide{margin-left:calc(20*var(--u));width:calc(660*var(--u));height:calc(170*var(--u));margin-bottom:calc(-26*var(--u));background:url(art/wide-wood.webp) center/100% 100%;font-size:calc(42*var(--u));padding-bottom:calc(26*var(--u))}
+.wide.go{background-image:url(art/wide-go.webp)}
+.stars{display:flex;align-items:end;gap:calc(6*var(--u))}.stars .star{position:relative;width:calc(170*var(--u));height:calc(170*var(--u));background-size:100% 100%}.stars .star:nth-child(2){width:calc(215*var(--u));height:calc(215*var(--u))}
+.score{display:flex;justify-content:space-around;width:100%}.score b{display:block;font-size:calc(54*var(--u));line-height:1.2}
+.rule{display:grid;grid-template-columns:calc(200*var(--u)) 1fr;align-items:center;gap:calc(18*var(--u));width:100%;text-align:left}.rule p{text-align:left;text-wrap:wrap!important}
+.rule div{position:relative;height:calc(130*var(--u))}.rule i{position:absolute;top:50%;left:50%;background:center/100% 100%;width:calc(150*var(--u));height:calc(157*var(--u));margin:calc(-61*var(--u)) 0 0 calc(-60*var(--u))}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:calc(6*var(--u))}
+.levels button{position:relative;height:calc(250*var(--u));background:url(art/tile.webp) center/calc(230*var(--u)) calc(240*var(--u)) no-repeat}
+.levels b{display:block;font-size:calc(76*var(--u));line-height:1;margin-top:calc(-8*var(--u))}.levels .now{color:#ffd640}
+.levels small{display:block;font-size:calc(31*var(--u));line-height:1.1}
+.levels .stars{justify-content:center;gap:0}.levels .star,.levels .star:nth-child(2){width:calc(52*var(--u));height:calc(52*var(--u))}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main id="stage">
+ <button class="a pic" id="menu" aria-label="Menu" style="--x:4;--y:10;--w:220;--h:230;background-image:url(art/btn-menu.webp)"></button>
+ <div class="a pic" style="--x:185;--y:28;--w:650;--h:208;background-image:url(art/plaque-title.webp)"></div>
+ <h1 class="a t serif" style="--x:205;--y:66;--w:590;--h:60;font-size:calc(46*var(--u));line-height:calc(60*var(--u))">Potion Works</h1>
+ <div class="a t" id="where" style="--x:205;--y:118;--w:590;--h:40;font-size:calc(28*var(--u))"></div>
+ <button class="a pic" id="pause" aria-label="Pause" style="--x:794;--y:10;--w:220;--h:230;background-image:url(art/btn-pause.webp)"></button>
+ <div class="a pic" style="--x:35;--y:215;--w:310;--h:230;background-image:url(art/plaque-time.webp)"></div>
+ <div class="a t" style="--x:55;--y:271;--w:250;--h:40;font-size:calc(28*var(--u))">TIME</div>
+ <div class="a t" id="time" style="--x:55;--y:302;--w:250;--h:60;font-size:calc(48*var(--u));font-variant-numeric:tabular-nums">00:00</div>
+ <div class="a pic" style="--x:675;--y:215;--w:310;--h:230;background-image:url(art/plaque-moves.webp)"></div>
+ <div class="a t" style="--x:695;--y:271;--w:250;--h:40;font-size:calc(28*var(--u))">MOVES</div>
+ <div class="a t" id="moves" style="--x:695;--y:302;--w:250;--h:60;font-size:calc(50*var(--u))">0</div>
+ <div class="a pic" style="--x:305;--y:200;--w:410;--h:260;background-image:url(art/plaque-stars.webp)"></div>
+ <div id="hud">
+  <div class="a pic star" style="--x:350;--y:256;--w:110;--h:110"><i></i></div>
+  <div class="a pic star" style="--x:434;--y:226;--w:140;--h:140"><i></i></div>
+  <div class="a pic star" style="--x:546;--y:256;--w:110;--h:110"><i></i></div>
+ </div>
+ <div class="a t" id="par" style="--x:345;--y:342;--w:310;--h:40;font-size:calc(27*var(--u))"></div>
+ <div class="a pic" id="board" style="--x:0;--y:400;--w:1110;--h:1170"></div>
+ <div class="a pic" style="--x:60;--y:1370;--w:900;--h:176;background-image:url(art/plaque-trough.webp)"></div>
+ <div class="a" id="bar" style="--x:106;--y:1415;--w:0;--h:46"></div>
+ <div class="a" id="play" style="--x:40;--y:440;--w:920;--h:920"><div id="under"></div><canvas id="shadow"></canvas><canvas id="liquid"></canvas><div id="over"></div></div>
+ <div class="a t" id="note" role="status" style="--x:0;--y:1499;--w:1000;--h:44;font-size:calc(31*var(--u))"></div>
+ <button class="a pic" id="undo" style="--x:26;--y:1538;--w:270;--h:280;background-image:url(art/btn-undo.webp)"><span class="t name">Undo</span></button>
+ <button class="a pic" id="hint" style="--x:260;--y:1538;--w:270;--h:280;background-image:url(art/btn-hint.webp)"><span class="t name">Hint</span><span class="a pic t" id="left" style="--x:148;--y:36;--w:84;--h:90;background-image:url(art/badge.webp);font-size:calc(34*var(--u));line-height:calc(76*var(--u));padding-right:calc(8*var(--u))">3</span></button>
+ <button class="a pic" id="restart" style="--x:496;--y:1538;--w:270;--h:280;background-image:url(art/btn-restart.webp)"><span class="t name">Restart</span></button>
+ <button class="a pic" id="levels" style="--x:730;--y:1538;--w:270;--h:280;background-image:url(art/btn-levels.webp)"><span class="t name">Levels</span></button>
+</main>
+<div id="shade"><section id="panel" class="t" role="dialog" aria-modal="true"></section></div>
+<script src="levels.js"></script>
+<script src="liquid.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
