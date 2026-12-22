@@ -27,9 +27,10 @@ class Piece:
     def voro(s,density):
         p=s.rng.random((max(3,int(density*s.w*s.h/1.12e6)),2))*[s.w,s.h]
         d,i=cKDTree(p).query(np.stack([s.xx+s.noise(60)*30,s.yy+s.noise(60)*30],-1),k=2); return (d[...,1]-d[...,0]).astype(np.float32)
-    def rrect(s,x,y,w,h,r):   # soft-edged rounded box
+    def edge(s,x,y,w,h,r):    # distance to the outline of a rounded box, negative inside
         qx=np.abs(s.xx-(x+w/2))-w/2+r; qy=np.abs(s.yy-(y+h/2))-h/2+r
-        d=np.hypot(np.maximum(qx,0),np.maximum(qy,0))+np.minimum(np.maximum(qx,qy),0)-r; return np.clip(.5-d*K,0,1)
+        return np.hypot(np.maximum(qx,0),np.maximum(qy,0))+np.minimum(np.maximum(qx,qy),0)-r
+    def rrect(s,*box): return np.clip(.5-s.edge(*box)*K,0,1)   # soft-edged rounded box
     def disc(s,x,y,r): return np.clip((r-np.hypot(s.xx-x,s.yy-y))*K+.5,0,1)
     def drawn(s,fn):          # any shape, drawn 4x too big and shrunk so its edge is smooth
         q=4; im=Image.new('L',(s.W*q,s.H*q),0); fn(ImageDraw.Draw(im),K*q); return np.asarray(im.resize((s.W,s.H),Image.LANCZOS),np.float32)/255
@@ -56,9 +57,23 @@ class Piece:
     def slab(s,m,depth=14,rad=20):
         alb,th,sp,pw=s.material(*WOOD); s.shadow(m,8,depth+14,10,.5)
         for dz in range(depth,0,-1): s.over(alb*.32,s.shift(m,0,dz))
-        s.over(s.light(alb,s.bevel(m,rad)+th,sp,pw),m)
-    def recess(s,m,k=.58):    # sunk panel: darker, with a shadow under its top-left lip
+        s.over(s.light(alb,s.bevel(m,rad)+th,sp,pw),m); s.wood=alb
+    def sink(s,m,k=.6):       # simple dark bed (under the valves)
         s.shade(m,k); lip=np.clip(m-cv2.GaussianBlur(s.shift(m,5,8),(0,0),5*K),0,1); s.shade(lip*m,.6)
+    def facing(s,alb,nx,ny,nz,amb,spec=0,pw=30):   # light a surface whose direction we already know
+        L=np.sqrt(nx*nx+ny*ny+nz*nz); d=(nx*LD[0]+ny*LD[1]+nz*LD[2])/L; h=(nx*HV[0]+ny*HV[1]+nz*HV[2])/L
+        return np.clip(alb*(amb+(1-amb)*1.5*np.clip(d,0,1))[...,None]+(spec*np.clip(h,0,1)**pw)[...,None],0,1)
+    def carve(s,x,y,w,h,r,top=18,side=11,bottom=12,lip=6,dark=.2):
+        """a tray cut into the wood: rounded lip, four walls you can see, and a separate dark floor.
+        The top and left walls are in shade, the bottom and right walls catch the light."""
+        o=s.edge(x,y,w,h,r); f=s.edge(x+side,y+top,w-2*side,h-top-bottom,max(r-side,4)); M=np.clip(.5-o*K,0,1); F=np.clip(.5-f*K,0,1)
+        gy,gx=np.gradient(o); L=np.hypot(gx,gy)+1e-6; gx,gy=cv2.GaussianBlur(gx/L,(0,0),1.2*K),cv2.GaussianBlur(gy/L,(0,0),1.2*K)
+        t=np.clip(1-o/lip,0,1); a=t*1.25; s.over(s.facing(s.wood*1.12,-gx*np.sin(a),-gy*np.sin(a),np.cos(a),.36,.55,26),np.clip(t*2.2,0,1)*(1-M))
+        q=np.clip(-o/np.maximum(-o+np.maximum(f,0),1e-3),0,1)                        # 0 at the lip, 1 at the floor
+        s.over(s.facing(s.wood*1.15,-gx*.86,-gy*.86,.5,.42)*(1-.5*q)[...,None],M)
+        alb,th,sp,pw=s.material('wood','#24120a','#5a3218'); s.over(s.light(alb*(dark/.42),th*.8,.06,20),F)
+        s.shade(F*np.exp(np.minimum(f,0)/7),.62)                                      # corners collect dark
+        s.shade(cv2.GaussianBlur(s.shift(1-M,top*.8,top*1.25),(0,0),top*.42*K)*F,.8)   # shadow thrown by the top and left walls
     def inlay(s,m,c=IVORY,r=5,edge=3):   # raised ivory symbol with a dark edge
         ring=np.clip(cv2.GaussianBlur(cv2.dilate(m,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(round(edge*2*K)|1,)*2)),(0,0),.6),0,1)
         s.shadow(ring,2,5,3,.6); s.over(hexc('#2d190a'),ring); s.over(s.light(s.solid(c),s.bevel(m,r)*1.1,.35,30,.62),m)
@@ -92,7 +107,7 @@ def buttons():
     for n in ('menu','pause'):      # disc centre (101,100) in a 220x230 picture
         p=Piece(220,230,n); p.slab(p.disc(101,100,62)); p.inlay(p.drawn(ICON[n])); p.save('btn-'+n)
     for n in ('undo','hint','restart','levels'):   # disc centre (122,122) in 270x280
-        p=Piece(270,280,n); p.slab(p.disc(122,122,84),18); p.recess(p.disc(122,122,66),.38)
+        p=Piece(270,280,n); p.slab(p.disc(122,122,84),18); p.carve(54,54,136,136,68,13,9,9,5,.3)
         if n=='hint':
             g=p.disc(122,108,27); p.inlay(p.drawn(lambda d,k:rr(d,k,107,132,30,31,6))); p.inlay(g,'#ffd640',26)
             glow=cv2.GaussianBlur(g,(0,0),14*K)*.35; p.over(hexc('#ffd640'),glow*(1-g))
@@ -100,20 +115,20 @@ def buttons():
         p.save('btn-'+n)
 @piece
 def plaques():   # all sit 20 units in from the picture's top-left
-    for n,w,h,r,rec in (('title',590,128,44,(20,18,550,92,30)),('time',250,150,38,(22,27,206,104,24)),('moves',250,150,38,(22,27,206,104,24)),
-                        ('stars',350,180,44,(20,20,310,140,30)),('trough',840,96,48,(20,20,800,56,28))):
-        p=Piece(w+60,h+80,n); p.slab(p.rrect(20,20,w,h,r),10 if n=='trough' else 14); x,y,a,b,c=rec; p.recess(p.rrect(20+x,20+y,a,b,c),.65 if n=='trough' else .58); p.save('plaque-'+n)
+    for n,w,h,r,rec in (('title',590,128,44,(18,13,554,102,32)),('time',250,150,38,(18,19,214,116,26)),('moves',250,150,38,(18,19,214,116,26)),
+                        ('stars',350,180,44,(18,16,314,150,32)),('trough',840,96,48,(20,20,800,56,28))):
+        p=Piece(w+60,h+80,n); p.slab(p.rrect(20,20,w,h,r),10 if n=='trough' else 14); x,y,a,b,c=rec; p.carve(20+x,20+y,a,b,c,*((10,8,6,5) if n=='trough' else (15,10,9))); p.save('plaque-'+n)
 @piece
 def small():
     for n,c,sp in (('on','#ffc41f',.9),('off','#4a4a52',.25)):
         p=Piece(140,140,'star'); m=star(p,66,68,56); p.shadow(m,5,9,5,.6); p.over(p.light(p.solid(c),p.bevel(m,18)*1.6+p.noise(9)*1.2,sp,35),m); p.save('star-'+n)
-    p=Piece(788,46,'bar'); m=p.rrect(0,0,788,46,23); p.over(p.light(p.solid('#35d06a'),p.bevel(m,22),.8,30),m); p.save('bar')
+    p=Piece(784,40,'bar'); m=p.rrect(0,0,784,40,20); p.over(p.light(p.solid('#35d06a'),p.bevel(m,19),.8,30),m); p.save('bar')
     p=Piece(84,90,'badge'); m=p.disc(38,38,32); p.shadow(m,3,6,4,.5); p.over(p.light(p.solid('#e8263f'),p.bevel(m,28),.8,30),m); p.save('badge')
 @piece
 def panels():
     p=Piece(860,1000,'panel'); m=p.rrect(0,0,860,970,64); alb,th,sp,pw=p.material(*WOOD)
     for dz in range(30,0,-1): p.over(alb*(.34+.2*(1-dz/30)),p.shift(m,0,dz))
-    p.over(p.light(alb,p.bevel(m,26)+th,sp,pw),m); p.recess(p.rrect(34,34,792,902,38),.66); p.save('panel',84)
+    p.over(p.light(alb,p.bevel(m,26)+th,sp,pw),m); p.wood=alb; p.carve(34,34,792,902,38,24,15,16,7); p.save('panel',84)
     for n,c in (('go','#23b457'),('wood',None)):
         p=Piece(660,170,n); m=p.rrect(20,16,600,112,50)
         if c:
@@ -129,11 +144,12 @@ def panels():
 def board5(n=5):   # the square playing area is 840 wide, starting at (80,80) of a 1110x1170 picture
     p=Piece(1110,1170,f'board{n}'); O,S=80,840; b=p.rrect(O-42,O-42,S+84,S+84,60); p.shadow(b,30,70,30,.65); alb,th,sp,pw=p.material(*WOOD)
     for dz in range(38,0,-1): p.over(alb*(.34+.2*(1-dz/38)),p.shift(b,0,dz))
-    p.over(p.light(alb,p.bevel(b,26)+th,sp,pw),b); p.shade(p.rrect(O-12,O-12,S+24,S+24,34),.62)
+    p.over(p.light(alb,p.bevel(b,26)+th,sp,pw),b); p.wood=alb; p.carve(O-14,O-14,S+28,S+28,34,18,13,13,6,.2); well=p.rrect(O-14,O-14,S+28,S+28,34)
     c=S/n; t=np.zeros((p.H,p.W),np.float32)
     for j in range(n):
         for i in range(n): t=np.maximum(t,p.rrect(O+i*c+6,O+j*c+6,c-12,c-12,c*.16))
-    alb,th,sp,pw=p.material(*SLATE); p.shadow(t,5,9,4,.5); p.over(p.light(alb,p.bevel(t,13)+th,sp,pw),t); p.save(f'board{n}',86)
+    alb,th,sp,pw=p.material(*SLATE); p.shadow(t,5,9,4,.5); p.over(p.light(alb,p.bevel(t,13)+th,sp,pw),t)
+    p.shade(cv2.GaussianBlur(p.shift(1-well,13,20),(0,0),8*K)*well,.6); p.save(f'board{n}',86)   # the frame is taller, so it shades the first tiles
 @piece
 def dots(c=168):   # centre (80,80) in a 200x210 picture
     r=c*.29
@@ -146,7 +162,7 @@ def valves(c=168):   # brass one-way fitting: `under` is the dark pipe bed, `ove
     for n,(dx,dy) in {'right':(1,0),'left':(-1,0),'down':(0,1),'up':(0,-1)}.items():
         def box(p,a,b,w,h,r):   # a box given along/across the flow, centred at (a,b)
             x,y=100+a*dx-b*dy,100+a*dy+b*dx; W,H=(w,h) if dx else (h,w); return p.rrect(x-W/2,y-H/2,W,H,r)
-        p=Piece(200,200,'valve'+n); p.recess(box(p,0,0,156,72,14),.6); p.save(f'valve-{n}-under')
+        p=Piece(200,200,'valve'+n); p.sink(box(p,0,0,156,72,14)); p.save(f'valve-{n}-under')
         p=Piece(200,200,'valve'+n)
         rails=np.maximum(box(p,0,-46,104,13,4),box(p,0,46,104,13,4)); collars=np.maximum(box(p,-58,0,26,112,10),box(p,58,0,26,112,10)); m=np.maximum(rails,collars)
         p.shadow(m,10,15,8,.6); p.shadow(m,3,5,3,.45); alb,th,sp,pw=p.material('brass','#8f5a1f','#eebf62')

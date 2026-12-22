@@ -26,7 +26,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .star{background-image:url(art/star-off.webp)}
 .star i{position:absolute;inset:0;background:url(art/star-on.webp) center/100% 100%;opacity:0;transform:scale(.4) rotate(-40deg);transition:opacity .25s,transform .35s cubic-bezier(.3,1.7,.5,1)}
 .star.on i{opacity:1;transform:none}
-#bar{border:solid transparent;border-width:0 calc(23*var(--u));border-image:url(art/bar.webp) 0 30 fill/0 calc(23*var(--u)) stretch;transition:width .18s;min-width:calc(46*var(--u))}
+#bar{border:solid transparent;border-width:0 calc(20*var(--u));border-image:url(art/bar.webp) 0 26 fill/0 calc(20*var(--u)) stretch;transition:width .18s;min-width:calc(40*var(--u))}
 #play{touch-action:none;cursor:grab}#play *{pointer-events:none}
 #play canvas{position:absolute;inset:0;width:100%;height:100%}
 .s{position:absolute;left:calc((40 + var(--x))*var(--u));top:calc((40 + var(--y))*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u));background:center/100% 100%;transform-origin:40% 38%}
@@ -35,7 +35,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .valve{transform-origin:50%}.valve.no{animation:no .4s}@keyframes no{20%,60%{transform:translate(calc(var(--dx)*-9*var(--u)),calc(var(--dy)*-9*var(--u)))}40%,80%{transform:translate(calc(var(--dx)*6*var(--u)),calc(var(--dy)*6*var(--u)))}}
 #shade{position:fixed;inset:0;display:grid;place-items:center;background:#020c10b8;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #shade.open{opacity:1;visibility:visible}#shade.dark{background:#020c10f2}
-#panel{width:calc(860*var(--u));padding:calc(72*var(--u)) calc(70*var(--u)) calc(92*var(--u));border-image:url(art/panel.webp) 100 100 135 100 fill/calc(77*var(--u)) calc(77*var(--u)) calc(104*var(--u)) calc(77*var(--u)) stretch;display:grid;justify-items:center;gap:calc(20*var(--u));text-align:center;filter:drop-shadow(0 calc(40*var(--u)) calc(34*var(--u)) #000c);transform:translateY(calc(50*var(--u)));transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+#panel{width:calc(860*var(--u));padding:calc(86*var(--u)) calc(74*var(--u)) calc(108*var(--u));border-image:url(art/panel.webp) 105 105 160 105 fill/calc(81*var(--u)) calc(81*var(--u)) calc(123*var(--u)) calc(81*var(--u)) stretch;display:grid;justify-items:center;gap:calc(20*var(--u));text-align:center;filter:drop-shadow(0 calc(40*var(--u)) calc(34*var(--u)) #000c);transform:translateY(calc(50*var(--u)));transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
 .open #panel{transform:none}
 #panel h1{font-size:calc(58*var(--u));line-height:1.15;white-space:normal}
 #panel p{font-size:calc(37*var(--u));line-height:1.4;white-space:normal;text-wrap:balance}
@@ -57,8 +57,8 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 <main id="stage">
  <button class="a pic" id="menu" aria-label="Menu" style="--x:4;--y:10;--w:220;--h:230;background-image:url(art/btn-menu.webp)"></button>
  <div class="a pic" style="--x:185;--y:28;--w:650;--h:208;background-image:url(art/plaque-title.webp)"></div>
- <h1 class="a t serif" style="--x:205;--y:66;--w:590;--h:60;font-size:calc(46*var(--u));line-height:calc(60*var(--u))">Potion Works</h1>
- <div class="a t" id="where" style="--x:205;--y:118;--w:590;--h:40;font-size:calc(28*var(--u))"></div>
+ <h1 class="a t serif" style="--x:205;--y:68;--w:590;--h:60;font-size:calc(45*var(--u));line-height:calc(60*var(--u))">Potion Works</h1>
+ <div class="a t" id="where" style="--x:205;--y:117;--w:590;--h:40;font-size:calc(27*var(--u))"></div>
  <button class="a pic" id="pause" aria-label="Pause" style="--x:794;--y:10;--w:220;--h:230;background-image:url(art/btn-pause.webp)"></button>
  <div class="a pic" style="--x:35;--y:215;--w:310;--h:230;background-image:url(art/plaque-time.webp)"></div>
  <div class="a t" style="--x:55;--y:271;--w:250;--h:40;font-size:calc(28*var(--u))">TIME</div>
@@ -72,10 +72,10 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
   <div class="a pic star" style="--x:434;--y:226;--w:140;--h:140"><i></i></div>
   <div class="a pic star" style="--x:546;--y:256;--w:110;--h:110"><i></i></div>
  </div>
- <div class="a t" id="par" style="--x:345;--y:342;--w:310;--h:40;font-size:calc(27*var(--u))"></div>
+ <div class="a t" id="par" style="--x:345;--y:340;--w:310;--h:40;font-size:calc(27*var(--u))"></div>
  <div class="a pic" id="board" style="--x:0;--y:400;--w:1110;--h:1170"></div>
  <div class="a pic" style="--x:60;--y:1370;--w:900;--h:176;background-image:url(art/plaque-trough.webp)"></div>
- <div class="a" id="bar" style="--x:106;--y:1415;--w:0;--h:46"></div>
+ <div class="a" id="bar" style="--x:108;--y:1420;--w:0;--h:40"></div>
  <div class="a" id="play" style="--x:40;--y:440;--w:920;--h:920"><div id="under"></div><canvas id="shadow"></canvas><canvas id="liquid"></canvas><div id="over"></div></div>
  <div class="a t" id="note" role="status" style="--x:0;--y:1499;--w:1000;--h:44;font-size:calc(31*var(--u))"></div>
  <button class="a pic" id="undo" style="--x:26;--y:1538;--w:270;--h:280;background-image:url(art/btn-undo.webp)"><span class="t name">Undo</span></button>

@@ -30,7 +30,7 @@ function hud(){
   const need=G.L.lines.filter((l,j)=>!done(j)&&j!==G.last).length,s=starsFor(G.moves+need); // the best result still possible
   document.querySelectorAll('#hud .star').forEach((e,i)=>e.classList.toggle('on',i<s));
   $('moves').textContent=G.moves;$('left').textContent=G.hints;
-  $('bar').style.setProperty('--w',788*fill/all);$('bar').style.visibility=fill?'visible':'hidden';
+  $('bar').style.setProperty('--w',784*fill/all);$('bar').style.visibility=fill?'visible':'hidden';
   if(!G.say)$('note').textContent=ok==k&&fill<all?`All joined! Now fill the last ${all-fill} square${all-fill>1?'s':''}`:`${fill} of ${all} squares filled  •  ${ok} of ${k} colors`;
 }
 function say(t){clearTimeout(G.say);$('note').textContent=t;G.say=setTimeout(()=>{G.say=0;hud()},2600)}
