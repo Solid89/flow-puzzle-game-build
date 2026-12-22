@@ -44,7 +44,8 @@ class Liquid{
       v+=a*((q(i,j)*(1-fx)+q(i+1,j)*fx)*(1-fy)+(q(i,j+1)*(1-fx)+q(i+1,j+1)*fx)*fy);t+=a;a*=.55}px.fill(v/t*255,(y*S+x)*4,(y*S+x)*4+4)}
     gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,px);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);this.gl=gl}
-  size(css){const d=Math.min(window.devicePixelRatio||1,3),w=Math.min(1500,Math.round(css*d));if(this.c.width!=w){const r=this.vh/this.vw;this.c.width=w;this.c.height=Math.round(w*r);this.sc.width=Math.round(w/2);this.sc.height=Math.round(w/2*r)}}
+  size(css){const d=Math.min(window.devicePixelRatio||1,3),w=Math.round(Math.min(1500,css*d,4000*this.vw/this.vh));   // phones refuse pictures taller than about 4000
+   if(this.c.width!=w){const r=this.vh/this.vw;this.c.width=w;this.c.height=Math.round(w*r);this.sc.width=Math.round(w/2);this.sc.height=Math.round(w/2*r)}}
   // Centre line through the squares with rounded corners. t counts squares, so the tube can be cut anywhere.
   static curve(cells,n,size){const C=size/n,P=cells.map(c=>[(c%n+.5)*C,((c/n|0)+.5)*C]),r=.4,out=[[...P[0],0]];
     for(let i=1;i<P.length-1;i++){const [a,b,c]=[P[i-1],P[i],P[i+1]];if(a[0]+c[0]==2*b[0]&&a[1]+c[1]==2*b[1])continue;

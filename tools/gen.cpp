@@ -1,4 +1,4 @@
-// Finds candidate Potion Works boards. Usage: gen5 n k valves seconds seed
+// Finds candidate Potion Works boards. Usage: gen size colours valves seconds seed
 #include <bits/stdc++.h>
 using namespace std; typedef vector<int> P; int n,K,V; mt19937 R; vector<vector<int>> N;
 struct Valve{int c,d;}; // d = step (+1,-1,+n,-n)
@@ -14,14 +14,14 @@ bool part(vector<P>&ps){vector<char>fr(n*n,1);int left=n*n;ps.clear();
   while(p.size()<L){int b=-1;double bb=1e9;for(int x:N[p.back()])if(fr[x]&&!in[x]){p.push_back(x);bool ok=clean(p);p.pop_back();if(!ok)continue;int k=0;for(int y:N[x])k+=fr[y]&&!in[y];double v=k+(R()%1300)/1000.;if(v<bb)bb=v,b=x;}if(b<0)break;p.push_back(b);in[b]=1;}
   if(p.size()<3)return false;for(int c:p)fr[c]=0;left-=p.size();ps.push_back(p);}
  return (int)ps.size()==K;}
-struct Solver{vector<int>g,vd,sg;vector<int>a,b;int sols=0,lim=60;long nodes=0;int empt;vector<vector<P>>all;vector<P>cur;
+struct Solver{vector<int>g,vd,sg;vector<int>a,b;int sols=0,lim=60;long nodes=0,cap=400000;int empt;vector<vector<P>>all;vector<P>cur;
  bool dead(int i,int h){ // every empty cell needs two ways in and out
   for(int c=0;c<n*n;c++)if(g[c]<0){int f=0;for(int x:N[c]){if(g[x]<0||x==h)f++;else for(size_t j=i;j<a.size();j++)if(x==b[j]||(j>(size_t)i&&x==a[j])){f++;break;}}if(f<2)return true;}return false;}
  bool step(int i,int u,int v,int&s){int d=v-u;for(int c:{u,v})if(vd[c]){if(vd[c]==d){if(s<0)return false;s=1;}else if(vd[c]==-d){if(s>0)return false;s=-1;}else return false;}return true;}
- void go(int i,int h,int s){nodes++;if(sols>=lim)return;
+ void go(int i,int h,int s){nodes++;if(sols>=lim||nodes>cap)return;
   for(int v:N[h]){int t=s;if(v==b[i]){if(!step(i,h,v,t))continue;cur[i].push_back(v);if(i+1==(int)a.size()){if(!empt){sols++;all.push_back(cur);}}else if(!dead(i+1,a[i+1])){cur[i+1]={a[i+1]};go(i+1,a[i+1],0);}cur[i].pop_back();}
    else if(g[v]<0){if(!step(i,h,v,t))continue;g[v]=i;empt--;cur[i].push_back(v);if(!dead(i,v))go(i,v,t);cur[i].pop_back();g[v]=-1;empt++;}}}
- int run(const vector<P>&ps,const vector<Valve>&vs){g.assign(n*n,-1);vd.assign(n*n,0);for(auto&v:vs)vd[v.c]=v.d;a.clear();b.clear();for(size_t i=0;i<ps.size();i++){a.push_back(ps[i][0]);b.push_back(ps[i].back());g[a[i]]=g[b[i]]=i;}empt=n*n-2*ps.size();cur.assign(ps.size(),{});cur[0]={a[0]};go(0,a[0],0);return sols;}};
+ int run(const vector<P>&ps,const vector<Valve>&vs){g.assign(n*n,-1);vd.assign(n*n,0);for(auto&v:vs)vd[v.c]=v.d;a.clear();b.clear();for(size_t i=0;i<ps.size();i++){a.push_back(ps[i][0]);b.push_back(ps[i].back());g[a[i]]=g[b[i]]=i;}empt=n*n-2*ps.size();cur.assign(ps.size(),{});cur[0]={a[0]};go(0,a[0],0);return nodes>cap?999:sols;}};
 int main(int c,char**v){n=atoi(v[1]);K=atoi(v[2]);V=atoi(v[3]);double sec=atof(v[4]);R.seed(atoi(v[5]));N.resize(n*n);for(int i=0;i<n*n;i++){if(i>=n)N[i].push_back(i-n);if(i<n*n-n)N[i].push_back(i+n);if(i%n)N[i].push_back(i-1);if(i%n<n-1)N[i].push_back(i+1);}
  auto t=chrono::steady_clock::now();set<string>seen;vector<P>ps;
  while(chrono::duration<double>(chrono::steady_clock::now()-t).count()<sec){if(!part(ps))continue;

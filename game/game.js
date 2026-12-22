@@ -116,7 +116,7 @@ function commit(before,j){
 const play=$('play');
 play.addEventListener('pointerdown',grab);play.addEventListener('pointermove',move);
 for(const t of ['pointerup','pointercancel','lostpointercapture'])play.addEventListener(t,drop);
-for(const t of ['touchmove','gesturestart','contextmenu','dblclick'])document.addEventListener(t,e=>{if(!open||t!='touchmove')e.preventDefault()},{passive:false});
+for(const t of ['touchmove','gesturestart','contextmenu','dblclick'])document.addEventListener(t,e=>{if(t!='touchmove'||!open&&!e.target.closest?.('#road'))e.preventDefault()},{passive:false});
 
 /* ---------- buttons ---------- */
 const free=()=>!stroke&&!open&&!home&&!G.won;
@@ -189,21 +189,24 @@ function award(all,s){
 /* ---------- main page: the level map ---------- */
 // A glass tube winds up a 3-wide slate with a level on every second square. Potion fills it as levels are finished.
 const spots=LEVELS.length+1,stops=2*(spots-1),rows=(stops/3|0)+1,trail=[...Array(stops+1)].map((_,k)=>{const r=k/3|0,c=k%3;return(rows-1-r)*3+(r%2?2-c:c)});
-const map=new Liquid($('roadliquid'),$('roadshadow'),PAD,890,rows*270+80),doneCount=()=>{let i=0;while(i<LEVELS.length&&save.best[id(LEVELS[i])])i++;return i};
+const EDGE=31,tall=rows*270+2*EDGE,map=new Liquid($('roadliquid'),$('roadshadow'),EDGE,872,tall),doneCount=()=>{let i=0;while(i<LEVELS.length&&save.best[id(LEVELS[i])])i++;return i};
 let flow=0,reach=-1,next=null,wait=0,roadDirty=true; // squares the potion has reached; medallion it has reached; level to open when it arrives
 const ready=i=>i===0||!!save.best[id(LEVELS[i-1])]||!!save.best[id(LEVELS[i])];
 function tally(t){clearTimeout(tally.t);const n=LEVELS.reduce((a,l)=>a+(save.best[id(l)]?.stars||0),0);write('tally',t||`World 1  •  ${n} of ${LEVELS.length*3} stars`);if(t)tally.t=setTimeout(tally,2400)}
 function nodes(){ // medallions light up when the potion gets to them
   const got=Math.floor(flow/2+.02);if(got===reach)return;const first=reach<0;reach=got;
   $('nodes').innerHTML=[...Array(spots)].map((_,i)=>{const c=trail[i*2],L=LEVELS[i],b=L&&save.best[id(L)],k=b&&(i<=got||i>doneCount())?'done':L&&i<=got?'now':'lock';
-    return`<button class="node t ${k}" data-i="${i}" style="--x:${PAD+(c%3+.5)*270};--y:${PAD+((c/3|0)+.5)*270}" aria-label="${L?`Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}`:'More levels soon'}"><b class="serif">${L?L.level:''}</b>${stars(b?b.stars:0)}</button>`}).join('');
+    return`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="${L?`Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}`:'More levels soon'}"><b class="serif">${L?L.level:''}</b>${stars(b?b.stars:0)}</button>`}).join('');
   const e=$('nodes').children[got];if(!first&&e&&!calm.matches){e.animate([{transform:'scale(.7)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:480,easing:'ease-out'});if(LEVELS[got])sparks(e,16,190)}
 }
+$('track').style.height=`calc(${tall}*var(--u))`;
+// keep the end of the potion in the middle of the window
+function look(){const a=trail[Math.floor(flow)],b=trail[Math.min(stops,Math.ceil(flow))],y=c=>(c/3|0)*270+135,f=flow%1;$('road').scrollTop=(24+EDGE+y(a)+(y(b)-y(a))*f)*unit()-$('road').clientHeight/2}
 const half=()=>!G.won&&G.paths.some(p=>p.length);
 const suggest=()=>{const d=doneCount();if(half())return G.i;if(d<LEVELS.length)return d;let w=0;LEVELS.forEach((l,i)=>{if(save.best[id(l)].stars<save.best[id(LEVELS[w])].stars)w=i});return w};
 function goHome(then){
   close();home=true;$('home').className='';$('stage').inert=true;reach=-1;next=typeof then=='number'?then:null;wait=0;roadDirty=true;
-  const to=2*doneCount();if(calm.matches||flow>to)flow=to;nodes();tally();
+  const to=2*doneCount();if(calm.matches||flow>to)flow=to;nodes();tally();look();
   const i=suggest();write('go',half()?`Keep playing level ${LEVELS[i].level}`:save.best[id(LEVELS[i])]?`Play level ${LEVELS[i].level} again`:`Play level ${LEVELS[i].level}`);
 }
 function enter(i){
@@ -215,7 +218,7 @@ $('nodes').addEventListener('click',e=>{const b=e.target.closest('.node');if(!b)
   b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tally(LEVELS[i]?`Finish level ${LEVELS[i-1].level} first`:'More levels are on the way')});
 let roadDrawn=0;
 function road(now,dt){
-  const to=2*doneCount(),moving=flow<to;if(moving){flow=Math.min(to,flow+dt/520*Math.max(1,(to-flow)/1.6));nodes();if(flow>=to){save.flow=flow;keep()}}
+  const to=2*doneCount(),moving=flow<to;if(moving){flow=Math.min(to,flow+dt/520*Math.max(1,(to-flow)/1.6));nodes();look();if(flow>=to){save.flow=flow;keep()}}
   else if(next!==null&&!wait)wait=setTimeout(()=>{wait=0;if(home&&next!==null)enter(next)},650);
   if(!moving&&!roadDirty&&(calm.matches||now-roadDrawn<32))return;
   const all=Liquid.curve(trail,3,810),L=[{color:'#8fb3b5',glass:1,pts:all}];if(flow>.02)L.push({color:4,pts:Liquid.cut(all,flow)});
@@ -255,7 +258,7 @@ function frame(now){
   liquid.draw(G.show.map((d,j)=>d.T>.02?{color:G.L.lines[j].color,pts:Liquid.cut(Liquid.curve(d.cells,G.n,BOARD),d.T),pulse:G.pulse?(now-G.pulse)*1.6-120:undefined}:null).filter(Boolean),TUBE*G.C,calm.matches?0:now/1000,busy);
   drawn=now;G.dirty=false;
 }
-const fit=()=>{liquid.size($('play').offsetWidth);map.size($('road').offsetWidth);G.dirty=roadDirty=true};
+const fit=()=>{liquid.size($('play').offsetWidth);map.size($('road').offsetWidth);if(home)look();G.dirty=roadDirty=true};
 liquid.onready=map.onready=fit;new ResizeObserver(fit).observe(play);
 addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)keep()});
 window.claude?.hot?.snapshot?.(state);

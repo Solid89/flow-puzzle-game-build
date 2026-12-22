@@ -43,6 +43,8 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 #home{position:fixed;inset:0;display:grid;place-items:center;background:#062129 url(art/backdrop.webp) center/cover;transition:opacity .3s,visibility .3s,transform .3s}
 #home.gone{opacity:0;visibility:hidden;transform:scale(1.06)}
 #home>div{position:relative;width:calc(1000*var(--u));height:calc(1810*var(--u))}
+#road{overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}#road::-webkit-scrollbar{display:none}
+#strip{padding:calc(24*var(--u)) 0;background:url(art/slate.webp) 0 100%/100% auto repeat-y}#track{position:relative}
 #road canvas{position:absolute;inset:0;width:100%;height:100%}
 .node{position:absolute;width:calc(270*var(--u));height:calc(280*var(--u));left:calc((var(--x) - 120)*var(--u));top:calc((var(--y) - 120)*var(--u));background:url(art/node-lock.webp) center/100% 100%;border-radius:50%}
 .node:focus-visible{border-radius:50%;outline-offset:calc(-26*var(--u))}
@@ -104,8 +106,8 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
  <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
  <h1 class="a t serif" style="--x:60;--y:96;--w:880;--h:90;font-size:calc(80*var(--u));line-height:calc(90*var(--u))">Potion Works</h1>
  <div class="a t" id="tally" role="status" style="--x:60;--y:184;--w:880;--h:44;font-size:calc(34*var(--u))"></div>
- <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;background-image:url(art/home-map.webp)"></div>
- <div class="a" id="road" style="--x:55;--y:317;--w:890;--h:1160"><canvas id="roadshadow"></canvas><canvas id="roadliquid"></canvas><div id="nodes"></div></div>
+ <div class="a" id="road" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip"><div id="track"><canvas id="roadshadow"></canvas><canvas id="roadliquid"></canvas><div id="nodes"></div></div></div></div>
+ <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
  <button class="wide go t" id="go"></button>
 </div></section>
 <div id="shade"><section id="panel" class="t" role="dialog" aria-modal="true"></section></div>

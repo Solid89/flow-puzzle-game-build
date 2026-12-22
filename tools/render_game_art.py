@@ -73,7 +73,8 @@ class Piece:
         t=np.clip(1-o/lip,0,1); a=t*1.25; s.over(s.facing(s.wood*1.12,-gx*np.sin(a),-gy*np.sin(a),np.cos(a),.36,.55,26),np.clip(t*2.2,0,1)*(1-M))
         q=np.clip(-o/np.maximum(-o+np.maximum(f,0),1e-3),0,1)                        # 0 at the lip, 1 at the floor
         s.over(s.facing(s.wood*1.15,-gx*.86,-gy*.86,.5,.42)*(1-.5*q)[...,None],M)
-        alb,th,sp,pw=s.material(*floor); s.over(s.light(alb*(dark/.42),th*.8,.06,20),F)
+        if floor is None: s.rgb*=(1-F)[...,None]; s.a*=1-F                           # a hole: something else shows through
+        else: alb,th,sp,pw=s.material(*floor); s.over(s.light(alb*(dark/.42),th*.8,.06,20),F)
         s.shade(F*np.exp(np.minimum(f,0)/7),.62)                                      # corners collect dark
         s.shade(cv2.GaussianBlur(s.shift(1-M,top*.8,top*1.25),(0,0),top*.42*K)*F,.8)   # shadow thrown by the top and left walls
     def puff(s,m):            # height of a shape blown up like putty: a line becomes a half-round tube, a blob a dome
@@ -152,6 +153,8 @@ def panels():
     for dz in range(12,0,-1): p.over(alb*.35,p.shift(m,0,dz))
     p.over(p.light(alb,p.bevel(m,13)+th,sp,pw),m); p.save('tile')
 @piece
+def board6(): board5(6)
+@piece
 def board5(n=5):   # the square playing area is 840 wide, starting at (80,80) of a 1110x1170 picture
     p=Piece(1110,1170,f'board{n}'); O,S=80,840; b=p.rrect(O-42,O-42,S+84,S+84,60); p.shadow(b,30,70,30,.65); alb,th,sp,pw=p.material(*WOOD)
     for dz in range(38,0,-1): p.over(alb*(.34+.2*(1-dz/38)),p.shift(b,0,dz))
@@ -184,11 +187,14 @@ def valves(c=168):   # brass one-way fitting: `under` is the dark pipe bed, `ove
         pts=[(-34,-11),(-1,-11),(-1,-31),(38,0),(-1,31),(-1,11),(-34,11)]
         p.putty(p.drawn(lambda d,k:d.polygon([((100+a*dx-b*dy)*k,(100+a*dy+b*dx)*k) for a,b in pts],fill=255)),edge=4,soft=4); p.save(f'valve-{n}-over')
 @piece
-def home():   # the main page: name sign and the big slate the level tube lies on
+def home():   # the main page: name sign, the frame of the level map, and the slate that scrolls behind it
     p=Piece(920,290,'sign'); p.slab(p.rrect(20,20,860,210,60),22,26); p.carve(46,42,808,160,44,18,13,12); p.save('home-sign')
     p=Piece(1110,1360,'map'); b=p.rrect(38,40,924,1210,60); p.shadow(b,30,60,28,.65); alb,th,sp,pw=p.material(*WOOD); p.wood=alb
     for dz in range(34,0,-1): p.over(alb*(.34+.2*(1-dz/34)),p.shift(b,0,dz))
-    p.over(p.light(alb,p.bevel(b,26)+th,sp,pw),b); p.carve(68,70,864,1146,36,24,15,15,7,.3,SLATE); p.save('home-map',84)
+    p.over(p.light(alb,p.bevel(b,26)+th,sp,pw),b); p.carve(68,70,864,1146,36,24,15,15,7,.3,None); p.save('home-map',84)
+    p=Piece(872,1080+240,'slate'); alb,th,sp,pw=p.material(*SLATE); H=round(1080*K); m=p.H-H; t=np.linspace(0,1,m,dtype=np.float32)[:,None]; t=t*t*(3-2*t)
+    for x in (alb,th): u=t[...,None] if x.ndim==3 else t; x[:m]=x[H:H+m]*(1-u)+x[:m]*u     # the top continues the bottom, so it can repeat
+    w=30; roll=lambda x:np.concatenate([x[H-w:H],x[:H],x[:w]]); q=Piece(872,1080,'slate'); q.over(p.light(roll(alb)*.71,roll(th),sp,pw)[w:w+H],np.ones((H,q.W),np.float32)); q.save('slate',84)
 @piece
 def nodes():   # the level medallions: filled with potion, next to play, locked
     for n,rim,k in (('done',RIM,1),('now','#e2b04e',1),('lock','#59626a',.55)):   # centre (120,120) in 270x280

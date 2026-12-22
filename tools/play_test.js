@@ -1,5 +1,5 @@
 // Plays the game in a phone-sized browser with real touch events.
-// node tools/play_test.js <picture folder> <part>   parts: basics, levels:1,2  sizes  nogpu  (run them side by side)  speed (run it alone)
+// node tools/play_test.js <picture folder> <part>   parts: basics  stars  levels:1,2  sizes  nogpu  (run them side by side)  speed (run it alone)
 const {chromium,devices}=require('playwright'),path=require('path'),http=require('http'),fs=require('fs');
 const out=process.argv[2],part=process.argv[3],root=path.join(__dirname,'../game'),type={html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp'};
 let bad=0;const check=(n,ok,x='')=>{if(!ok)bad++;console.log((ok?'ok   ':'FAIL ')+n+(ok?'':' '+x))};
@@ -7,7 +7,7 @@ process.on('unhandledRejection',e=>{console.log('FAIL '+part+' stopped: '+String
 (async()=>{
   const srv=http.createServer((q,r)=>{const f=path.join(root,q.url=='/'?'index.html':q.url.split('?')[0]);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':type[f.split('.').pop()]||'text/plain'});r.end(fs.readFileSync(f))}).listen(0);
   const url=`http://localhost:${srv.address().port}/`,b=await chromium.launch(part=='nogpu'?{args:['--disable-3d-apis']}:{}),LEVELS=new Function(fs.readFileSync(root+'/levels.js','utf8')+';return LEVELS')();
-  const ctx=await b.newContext({...devices['iPhone 13']}),p=await ctx.newPage(),errs=[],_=p.setDefaultTimeout(6000),skip=part.startsWith('levels')?+part.split(':')[1][0]-1:0;p.on('console',m=>m.type()=='error'&&errs.push(m.text()));p.on('pageerror',e=>errs.push(String(e)));p.on('response',r=>r.status()>=400&&errs.push(r.url()));
+  const ctx=await b.newContext({...devices['iPhone 13']}),p=await ctx.newPage(),errs=[],_=p.setDefaultTimeout(6000),skip=part.startsWith('levels')?parseInt(part.split(':')[1])-1:0;p.on('console',m=>m.type()=='error'&&errs.push(m.text()));p.on('pageerror',e=>errs.push(String(e)));p.on('response',r=>r.status()>=400&&errs.push(r.url()));
   await p.addInitScript(n=>{if(n&&!localStorage.getItem('flowpuzzle.v1'))localStorage.setItem('flowpuzzle.v1',JSON.stringify({best:Object.fromEntries([...Array(n)].map((_,i)=>['1-'+(i+1),{stars:3-i%3,ms:9000+i*4000}])),flow:2*n,seen:{draw:1}}))},skip);await p.goto(url);const cdp=await ctx.newCDPSession(p),shot=n=>out&&p.screenshot({path:`${out}/${n}.png`}),T=s=>p.textContent(s);
   const xy=(c,n)=>p.evaluate(([c,n])=>{const r=document.getElementById('play').getBoundingClientRect(),k=r.width/920,C=840/n;return[r.left+(40+(c%n+.5)*C)*k,r.top+(40+((c/n|0)+.5)*C)*k]},[c,n]);
   const touch=(type,pt)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pt?[{x:pt[0],y:pt[1]}]:[]});
@@ -33,7 +33,8 @@ process.on('unhandledRejection',e=>{console.log('FAIL '+part+' stopped: '+String
     await p.tap('#menu');await wait(250);check('menu opens',(await T('#panel h1'))=='Menu');await shot('3-menu');await press('How to play');await wait(100);await shot('3-rules');await press('Got it');await wait(250);
     await p.tap('#hint');check('hint draws a line and is used up',await T('#left')=='2'&&(await note()).includes('4 of 5'),await note());
     await p.tap('#restart');check('restart clears',(await note()).startsWith('0 of 25')&&await T('#moves')=='0');await p.tap('#undo');check('restart can be undone',(await note()).includes('4 of 5'),await note());
-    await p.tap('#restart');const on=()=>p.locator('#hud .on').count(),bits=()=>p.locator('#hud .shard').count();
+  }else if(part=='stars'){await first();
+    const on=()=>p.locator('#hud .on').count(),bits=()=>p.locator('#hud .shard').count();
     await drag(A(0,1).slice(0,3));check('no star lost yet',await on()==3);await drag(A(0,3).slice(0,3),{hold:1});check('stars wait until the finger lifts',await on()==3&&await bits()==0);
     await touch('touchEnd');check('a lost star cracks into pieces',await on()==2&&await bits()==5&&(await note()).startsWith('Star lost'),await on()+' '+await bits()+' '+await note());
     for(const n of ['a','b','c']){await wait(n=='a'?150:180);await shot('star-'+n)}await wait(1000);check('the pieces are cleared away',await bits()==0&&await p.locator('#hud .spark').count()==0);
@@ -46,15 +47,16 @@ process.on('unhandledRejection',e=>{console.log('FAIL '+part+' stopped: '+String
     await drag([20,15,10,5,0,1,2,3,4,9,14]);await drag([19,24,23]);await drag([6,7,8,13,18,17]);await drag([12,11,16,21,22]);
     await wait(1700);await shot('win-a');await wait(650);await shot('win-b');await wait(300);await shot('win-c');await wait(1700);
     check('lines may be drawn from either dot',(await T('#panel h1'))=='Level 2 complete!');check('the win screen keeps only the stars earned',await p.locator('#won .on').count()==1&&await p.locator('#won .shard').count()==0);
-    await p.reload();await wait(1500);check('stars are remembered on the map',(await T('#tally')).includes('4 of 15')&&await p.locator('.node.done').count()==2&&await p.locator('.node.now').count()==1,await T('#tally'));
+    await p.reload();await wait(1500);check('stars are remembered on the map',(await T('#tally')).includes(`4 of ${LEVELS.length*3}`)&&await p.locator('.node.done').count()==2&&await p.locator('.node.now').count()==1,await T('#tally'));
   }else if(part.startsWith('levels')){await first();
     for(const N of part.split(':')[1].split(',')){const i=N-1;await go(i);
       if(i==2){const r=A(2,2).slice().reverse();await drag(r);check('wrong way through a valve is refused',(await note()).startsWith('Wrong way'),await note());await p.tap('#restart');await wait(2700);
         await drag([2,7,12]);check('sideways through a valve is refused',(await note()).startsWith('Valves only')&&await T('#moves')=='0',await note());await p.tap('#restart')}
-      for(let j=0;j<LEVELS[i].lines.length;j++){await drag(A(i,j));if(j==LEVELS[i].lines.length-2){await wait(200);await shot(`5-level${N}`)}}
+      for(let j=0;j<LEVELS[i].lines.length;j++){await drag(A(i,j),{n:LEVELS[i].size});if(j==LEVELS[i].lines.length-2){await wait(200);await shot(`5-level${N}`)}}
       await wait(450);await shot(`6-level${N}-solved`);await wait(1900);check(`level ${N} completes with 3 stars`,(await T('#panel h1'))==`Level ${N} complete!`&&await p.locator('#won .on').count()==3,await T('#panel h1'));await shot(`7-level${N}-done`);
       if(i<LEVELS.length-1){await press('Next level');await wait(2500);check('next level opens',(await T('#where')).endsWith('Level '+(i+2)),await T('#where'));if(await p.locator('#shade.open').count()){await shot('4-valve-lesson');await press('Start');await wait(250)}}
-      else{await press('Level map');await wait(1500);await shot('8-levels');check('the map shows every level done',await p.locator('.node.done').count()==5&&(await T('#go')).endsWith('again'),await T('#go'))}}
+      else{await press('Level map');await wait(1500);await shot('8-levels');const top=()=>p.evaluate(()=>document.getElementById('road').scrollTop),t0=await top();await touch('touchStart',[195,250]);for(let k=1;k<=12;k++){await touch('touchMove',[195,250+k*25]);await wait(16)}await touch('touchEnd');await wait(500);
+        check('the map stays put at its end',await top()<=t0+1);await touch('touchStart',[195,480]);for(let k=1;k<=12;k++){await touch('touchMove',[195,480-k*28]);await wait(16)}await touch('touchEnd');await wait(600);check('a swipe scrolls the map and opens nothing',await top()>t0+150&&await p.locator('#home:not(.gone)').count()==1,t0+' '+await top());await shot('8-scrolled');check('the map shows every level done',await p.locator('.node.done').count()==LEVELS.length&&(await T('#go')).endsWith('again'),await T('#go'))}}
   }else if(part=='speed'){await first();const cd=await ctx.newCDPSession(p);await cd.send('Emulation.setCPUThrottlingRate',{rate:6});
     // an average, because the slow-phone simulator freezes the page in bursts and any single update can catch one
     const ms=await p.evaluate(async()=>{const n=document.getElementById('note'),N=325,a=performance.now();for(let i=0;i<N;i++){n.textContent=`${i%25} of 25 squares filled  •  ${i%5} of 5 colors`;await null;await null}return (performance.now()-a)/N});
