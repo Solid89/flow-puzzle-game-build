@@ -36,9 +36,10 @@ function hud(fresh){
   if(!G.say)write('note',ok==k&&fill<all?`All joined! Now fill the last ${all-fill} square${all-fill>1?'s':''}`:`${fill} of ${all} squares filled  •  ${ok} of ${k} colors`);
 }
 function say(t){clearTimeout(G.say);write('note',t);G.say=setTimeout(()=>{G.say=0;hud()},2600)}
+const board=L=>L.size+':'+L.lines.map(l=>l.path[0]+'-'+l.path[l.path.length-1]).join();   // tells a board from the one it replaced
 const id=L=>'1-'+L.level;    // world-level, the name progress is saved under
 const clock=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-const state=()=>({...save,now:G.won?{id:id(G.L)}:{id:id(G.L),paths:G.paths,moves:G.moves,last:G.last,ms:Math.round(G.ms),hints:G.hints,used:G.used}});
+const state=()=>({...save,now:G.won?{id:id(G.L)}:{id:id(G.L),board:board(G.L),paths:G.paths,moves:G.moves,last:G.last,ms:Math.round(G.ms),hints:G.hints,used:G.used}});
 function keep(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}}
 
 /* ---------- drawing with a finger ---------- */
@@ -300,7 +301,7 @@ function boot(d){
   if(d&&d.now)save={...save,...d};
   const w=save.now,i=w?LEVELS.findIndex(L=>id(L)==w.id):-1,L=LEVELS[i];
   // only bring back a half-played board if it still fits the level
-  const fits=L&&Array.isArray(w.paths)&&w.paths.length==L.lines.length&&w.paths.every((p,j)=>!p.length||[L.lines[j].path[0],L.lines[j].path[L.lines[j].path.length-1]].includes(p[0]));
+  const fits=L&&(w.board?w.board==board(L):i==0||i>19)&&Array.isArray(w.paths)&&w.paths.length==L.lines.length&&w.paths.every((p,j)=>!p.length||[L.lines[j].path[0],L.lines[j].path[L.lines[j].path.length-1]].includes(p[0]));
   start(Math.max(0,i),fits?{paths:w.paths,moves:w.moves,last:w.last,ms:w.ms,hints:w.hints,used:w.used||0}:undefined);
   flow=Math.min(save.flow||0,goal());goHome();requestAnimationFrame(frame);
 }

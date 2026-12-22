@@ -13,11 +13,13 @@ Adds to DESIGN.md; where the two differ, this file is newer.
 - Levels earn money, spent on items to use in the game.
 
 ## Built
-- Potion Works, all 50 levels: 1-5 on 5x5, 6-10 on 6x6, 11-20 on 7x7, 21-35 on 8x8, 36-50 on 9x9.
+- Potion Works, all 50 levels: 1 on 5x5 (a lesson; 5x5 is too easy), 2-7 on 6x6, 8-20 on 7x7, 21-35 on 8x8, 36-50 on 9x9.
 - Star animations, the level map, and pages for the other nine worlds (locked, showing their approved art).
 
 ## Next, one checkpoint at a time
-1. The garden: seeds, water, growing plants.
-2. Money and a shop for items used in levels.
-3. Seasons and day/night for the garden.
-4. Tiny Railway (bridges).
+1. The garden: seeds, water, growing plants, reached by a sprout button beside Play. One garden of 12 plots per world, so
+   it never gets crowded. Rewards are spread along the levels, so seeds are still earned in late worlds.
+2. Music and sound effects: calm and natural, never grating or childish, each with an off switch.
+3. Money and a shop for items used in levels.
+4. Seasons and day/night for the garden.
+5. Tiny Railway (bridges).
