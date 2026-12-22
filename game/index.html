@@ -66,9 +66,18 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .node.now{animation:beat 1.5s ease-in-out infinite}@keyframes beat{50%{transform:scale(1.07)}}
 .node.now{filter:drop-shadow(0 0 calc(16*var(--u)) #5dff9a) drop-shadow(0 0 calc(30*var(--u)) #2fe07088)}
 .node.no{animation:shy .4s}@keyframes shy{20%,60%{transform:translateX(calc(-9*var(--u)))}40%,80%{transform:translateX(calc(9*var(--u)))}}
-#go{position:absolute;left:calc(160*var(--u));top:calc(1546*var(--u));width:calc(670*var(--u));height:calc(200*var(--u));margin:0;padding:0 calc(24*var(--u)) calc(32*var(--u)) 0;font-size:calc(41*var(--u))}
-#fresh[hidden]{display:none}#prize{display:flex;align-items:center;justify-content:center;gap:calc(20*var(--u));opacity:0;position:relative}#prize img{width:calc(150*var(--u));height:calc(192*var(--u))}#prize p{text-align:left}
-.seal{position:absolute;width:calc(70*var(--u));height:calc(70*var(--u));background:url(art/star-on.webp) center/100% 100%}#prize .seal{left:calc(35*var(--u));top:calc(100*var(--u))}
+#go{position:absolute;left:calc(308*var(--u));top:calc(1546*var(--u));width:calc(520*var(--u));height:calc(200*var(--u));margin:0;padding:0 calc(24*var(--u)) calc(32*var(--u)) 0;font-size:calc(40*var(--u))}
+.pic[hidden]{display:none}#prize{display:flex;align-items:center;justify-content:center;gap:calc(26*var(--u));opacity:0}.gain{display:flex;align-items:center;gap:calc(4*var(--u));position:relative}.gain img{width:calc(200*var(--u));height:calc(200*var(--u));margin:calc(-22*var(--u)) calc(-34*var(--u)) calc(-22*var(--u)) calc(-40*var(--u))}.gain .flask{width:calc(134*var(--u));height:calc(171*var(--u));margin:0}#panel .gain p{text-align:left;font-size:calc(33*var(--u));white-space:nowrap}
+#beds{overflow:hidden}.bed{position:absolute;width:calc(230*var(--u));height:calc(230*var(--u));left:calc((var(--x) - 115)*var(--u));top:calc((var(--y) - 115)*var(--u));border-radius:50%}.bed:focus-visible{border-radius:50%;outline-offset:0}
+.bed img{position:absolute;left:calc(-35*var(--u));top:calc(-41*var(--u));width:calc(300*var(--u));height:calc(260*var(--u));transform-origin:50% 73%;pointer-events:none}
+.grow .bed .s1,.grow .bed .s2{animation:sway 4.6s ease-in-out infinite}@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.8deg)}}
+.grow .can::after{content:"";position:absolute;inset:calc(24*var(--u));border-radius:50%;box-shadow:0 0 calc(26*var(--u)) calc(9*var(--u)) #ffe27acc,inset 0 0 calc(30*var(--u)) #ffe27a99;animation:glow 1.7s ease-in-out infinite}@keyframes glow{50%{opacity:.25}}
+.pips{position:absolute;left:50%;translate:-50%;bottom:calc(-4*var(--u));display:flex;gap:calc(13*var(--u));padding:calc(12*var(--u)) calc(17*var(--u)) calc(8*var(--u));border-radius:calc(30*var(--u));background:linear-gradient(#6b3b1a,#3a1c0a);box-shadow:inset 0 calc(3*var(--u)) calc(3*var(--u)) #c98a4a99,inset 0 calc(-3*var(--u)) calc(4*var(--u)) #0009,0 calc(5*var(--u)) calc(8*var(--u)) #000a}.pips i,.drip{width:calc(26*var(--u));height:calc(26*var(--u));border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+.pips i{background:#1c0f07;box-shadow:inset calc(4*var(--u)) calc(4*var(--u)) calc(6*var(--u)) #000,0 0 calc(2*var(--u)) #b98a5a}
+.pips .on,.drip{opacity:1;background:radial-gradient(circle at 34% 50%,#f2fbff 0 10%,#6cc0ff 26%,#2387f0 62%,#0d4aa0);box-shadow:0 0 calc(5*var(--u)) #000}.drip{position:absolute;top:50%;box-shadow:none;border-radius:50%}
+.plants button{height:calc(170*var(--u));position:relative}.ledge.plants img{width:calc(192*var(--u));height:calc(166*var(--u));margin:calc(20*var(--u)) calc(-13*var(--u)) 0}
+.gift{position:absolute;left:calc(-60*var(--u));top:calc(-62*var(--u));width:calc(196*var(--u));height:calc(196*var(--u));pointer-events:none}.node.now .gift{transform:scale(1.1)}
+.seal{position:absolute;width:calc(70*var(--u));height:calc(70*var(--u));background:url(art/star-on.webp) center/100% 100%}#prize .seal{left:calc(28*var(--u));top:calc(88*var(--u))}
 .ledge{display:flex;justify-content:center;width:100%;padding-bottom:calc(26*var(--u));background:linear-gradient(#c07a3c,#7a4420 18%,#4a2610 70%,#1a0c04) 0 100%/100% calc(34*var(--u)) no-repeat;border-radius:calc(10*var(--u));filter:drop-shadow(0 calc(10*var(--u)) calc(8*var(--u)) #0009)}
 .ledge button{width:calc(166*var(--u));height:calc(206*var(--u))}.ledge img{width:calc(162*var(--u));height:calc(207*var(--u))}.ledge .seal{left:calc(44*var(--u));top:calc(112*var(--u))}
 .none img,img.none{filter:brightness(0) opacity(.5)}.ledge .none img{filter:brightness(0) invert(.32) opacity(.6)}
@@ -119,13 +128,22 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
  <button class="a pic" id="restart" style="--x:496;--y:1538;--w:270;--h:280;background-image:url(art/btn-restart.webp)"><span class="t name">Restart</span></button>
  <button class="a pic" id="levels" style="--x:730;--y:1538;--w:270;--h:280;background-image:url(art/btn-levels.webp)"><span class="t name">Levels</span></button>
 </main>
-<section id="home" aria-label="Level map"><div id="worlds"><div class="world"><div class="sheet">
+<section id="home" aria-label="Level map"><div id="worlds"><div class="world" id="garden"><div class="sheet">
+ <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
+ <h2 class="a t serif" style="--x:60;--y:96;--w:880;--h:90;font-size:calc(80*var(--u));line-height:calc(90*var(--u))">Potion Garden</h2>
+ <div class="a t" id="gtally" role="status" style="--x:60;--y:184;--w:880;--h:44;font-size:calc(34*var(--u))"></div>
+ <img class="a" alt="" src="art/garden.webp" style="--x:64;--y:316;--w:872;--h:1154"><div class="a" id="beds" style="--x:64;--y:316;--w:872;--h:1154"></div>
+ <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
+ <button class="a pic" id="water" style="--x:90;--y:1520;--w:270;--h:280;background-image:url(art/btn-water.webp)"><span class="t name">Water</span><span class="a pic t" id="wet" style="--x:148;--y:36;--w:84;--h:90;background-image:url(art/badge.webp);font-size:calc(34*var(--u));line-height:calc(76*var(--u));padding-right:calc(8*var(--u))">0</span></button>
+ <button class="a pic" id="seeds" style="--x:378;--y:1520;--w:270;--h:280;background-image:url(art/btn-seeds.webp)"><span class="t name">Plants</span><span class="a pic t" id="sown" hidden style="--x:148;--y:36;--w:84;--h:90;background-image:url(art/badge.webp);font-size:calc(34*var(--u));line-height:calc(76*var(--u));padding-right:calc(8*var(--u))">0</span></button>
+ <button class="a pic" data-to="0" id="leave" style="--x:666;--y:1520;--w:270;--h:280;background-image:url(art/btn-levels.webp)"><span class="t name">Levels</span></button>
+</div></div><div class="world" id="map"><div class="sheet">
  <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
  <h1 class="a t serif" style="--x:60;--y:96;--w:880;--h:90;font-size:calc(80*var(--u));line-height:calc(90*var(--u))">Potion Works</h1>
  <div class="a t" id="tally" role="status" style="--x:60;--y:184;--w:880;--h:44;font-size:calc(34*var(--u))"></div>
  <div class="a" id="road" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip"><div id="track"><canvas id="roadshadow"></canvas><canvas id="roadliquid"></canvas><div id="nodes"></div></div></div></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
- <button class="a pic" id="shelf" aria-label="Potion shelf" style="--x:-14;--y:1524;--w:243;--h:252;background-image:url(art/btn-shelf.webp)"><span class="a pic t" id="fresh" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button><button class="wide go t" id="go"></button><button class="a pic turn next" data-to="1" aria-label="Next world"></button>
+ <button class="a pic" id="sprout" data-to="-1" aria-label="Garden" style="--x:-22;--y:1524;--w:243;--h:252;background-image:url(art/btn-garden.webp)"><span class="a pic t" id="sow" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button><button class="a pic" id="shelf" aria-label="Potion shelf" style="--x:134;--y:1524;--w:243;--h:252;background-image:url(art/btn-shelf.webp)"><span class="a pic t" id="fresh" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button><button class="wide go t" id="go"></button><button class="a pic turn next" data-to="1" aria-label="Next world"></button>
 </div></div></div></section>
 <div id="shade"><section id="panel" class="t" role="dialog" aria-modal="true"></section></div>
 <div id="fx" aria-hidden="true"></div>

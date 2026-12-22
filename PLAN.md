@@ -12,16 +12,18 @@ Adds to DESIGN.md; where the two differ, this file is newer.
   Each world is to have its own set.
 - The main page gets a garden to collect and grow: seeds to plant, water to grow them, and later the power to change
   the season and day/night.
+- Arrows (one-way valves) made boards easier: a line may start from either dot, so an arrow only gives a straight stretch away.
+  Levels 1-20 have none; from 21 every third level has a single one, and difficulty is measured with the arrow's help counted.
 - Levels earn money, spent on items to use in the game.
 
 ## Built
 - Potion Works, all 50 levels: 1 on 5x5 (a lesson; 5x5 is too easy), 2-7 on 6x6, 8-20 on 7x7, 21-35 on 8x8, 36-50 on 9x9.
+- The Potion Garden, left of the map: 12 beds, 11 seeds plus a rare one at level 50. Each level gives water, a seed or coins,
+  and every tenth a chest; three stars add 5 coins. What was won is worked out from the finished levels, never stored.
 - Star animations, the level map, and pages for the other nine worlds (locked, showing their approved art).
 
 ## Next, one checkpoint at a time
-1. The garden: seeds, water, growing plants, reached by a sprout button beside Play. One garden of 12 plots per world, so
-   it never gets crowded. Rewards are spread along the levels, so seeds are still earned in late worlds.
-2. Music and sound effects: calm and natural, never grating or childish, each with an off switch.
-3. Money and a shop for items used in levels.
-4. Seasons and day/night for the garden.
-5. Tiny Railway (bridges).
+1. Music and sound effects: calm and natural, never grating or childish, each with an off switch.
+2. Money and a shop for items used in levels.
+3. Seasons and day/night for the garden.
+4. Tiny Railway (bridges).

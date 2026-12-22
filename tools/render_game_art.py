@@ -249,6 +249,127 @@ def flasks():   # the ten bottles of the potion shelf: a half-width for each hei
         p=Piece(270,280,n); p.slab(p.disc(122,122,84),18); p.carve(54,54,136,136,68,13,9,9,5,.3)
         m=np.maximum(p.disc(122,136,32),p.rrect(112,84,20,34,4)); p.shadow(m,4,6,4,.6); p.over(p.light(p.solid('#9a35dd')*(.8+.4*p.noise(20)[...,None]),p.puff(m)*1.2,.95,40,.5),m)
         k=p.rrect(109,76,26,15,5); p.over(p.light(p.solid('#c08a50'),p.bevel(k,7),.2,12),k); p.over(np.ones(3,np.float32),p.disc(110,125,6)*.8); p.save('btn-'+n)
+# ---------- the garden ----------
+def part(p,m,c,r=14,spec=.45,pw=26,h=1.5,sh=.5,rough=2):   # one rounded piece of a plant
+    p.shadow(m,5,8,6,sh); p.over(hexc(c)*.3,np.clip(p.shift(m,0,3),0,1))
+    p.over(p.light(p.solid(c)*(.8+.35*p.noise(26)[...,None]),p.bevel(m,r)*h+p.noise(6)*rough,spec,pw),m)
+def leaf(p,x,y,a,l,w,c,spec=.3):   # a pointed leaf from (x,y) towards angle a, with a midrib
+    a=np.radians(a); u=np.array([np.cos(a),np.sin(a)]); v=np.array([-u[1],u[0]]); t=np.linspace(0,1,24); b=np.array([x,y])
+    s=np.sin(np.pi*t**.8)*w/2; L=[b+u*l*i+v*j for i,j in zip(t,s)]+[b+u*l*i-v*j for i,j in zip(t[::-1],s[::-1])]
+    part(p,p.drawn(lambda d,q:d.polygon([tuple(z*q) for z in L],fill=255)),c,w*.45,spec)
+    p.shade(p.drawn(lambda d,q:d.line([tuple(b*q),tuple((b+u*l*.85)*q)],fill=255,width=round(2.2*q))),.4)
+def ell(p,x,y,a,rx,ry): c,s=np.cos(np.radians(a)),np.sin(np.radians(a)); X=(p.xx-x)*c+(p.yy-y)*s; Y=-(p.xx-x)*s+(p.yy-y)*c; return np.clip((1-np.hypot(X/rx,Y/ry))*min(rx,ry)*K+.5,0,1)
+def stem(p,pts,w=11,c='#3f8a2c'): part(p,p.drawn(lambda d,q:(d.line([(x*q,y*q) for x,y in pts],fill=255,width=round(w*q),joint='curve'),[d.ellipse([(x-w/2)*q,(y-w/2)*q,(x+w/2)*q,(y+w/2)*q],fill=255) for x,y in pts])),c,w/2,.25)
+def ball(p,x,y,r,c): part(p,p.disc(x,y,r),c,r,.9,40,1.1,rough=.6)
+def shine(p,x,y,r): p.over(np.ones(3,np.float32),ell(p,x-r*.35,y-r*.42,-40,r*.27,r*.15)*.8)
+G='#4c9a30'; X,Y=150,190          # foot of a plant in its 300x260 picture
+def petals(p,x,y,c,mid,n,r,w,off=0):
+    for i in range(n): a=360/n*i+off; t=np.radians(a); part(p,ell(p,x+np.cos(t)*r,y+np.sin(t)*r*.9,a,r*.86,w),c,w,.5)
+    ball(p,x,y,r*.5,mid)
+def base(p,n=5,l=62,c=G):
+    for i in range(n): a=-168+i*156/(n-1); leaf(p,X,Y+4,a+(8 if a<-90 else -8),l,25,c)
+def f_sun(p): stem(p,[(X,Y),(X-3,140),(X,88)]); base(p); petals(p,X,86,'#ffb412','#8a4312',11,41,14)
+def f_moon(p): stem(p,[(X,Y),(X+4,130),(X,92)]); base(p); petals(p,X,90,'#9a3fe0','#ffd23c',6,36,22,30)
+def f_rose(p):
+    stem(p,[(X,Y),(X,100)]); base(p,5,66)
+    for k,(n,r,w) in enumerate(((6,34,25),(5,20,20),(3,9,14))):
+        for i in range(n): a=360/n*i+k*31; t=np.radians(a); part(p,ell(p,X+np.cos(t)*r,94+np.sin(t)*r*.92,a+90,w*1.15,w*.8),('#e8488f','#f0609f','#f884b4')[k],w,.45)
+def caps(p,L):
+    for x,y,r,h in L:
+        part(p,p.rrect(x-r*.3,y,r*.6,h,r*.28),'#f1dfc0',r*.3,.25); part(p,ell(p,x,y,0,r,r*.78)*np.clip((y+r*.34-p.yy)*K*.5+.5,0,1),'#e02a3c',r*.8,.7,34)
+        for dx,dy,s in ((-.45,-.05,.15),(.02,-.4,.19),(.48,-.02,.14),(-.05,.06,.12)): part(p,p.disc(x+dx*r,y+dy*r,r*s),'#fff3da',r*s,.3,sh=.2)
+def f_caps(p): caps(p,((108,150,31,46),(196,158,26,36),(152,112,47,78)))
+def bush(p,k): 
+    for i,(x,y,r) in enumerate(((105,160,38),(196,160,38),(118,112,40),(184,114,40),(150,140,48),(150,88,34))): part(p,p.disc(X+(x-X)*k,Y+(y-Y)*k,r*k),('#2f7a34','#3b8c3a')[i%2],r*.8*k,.2,rough=26)
+def f_berry(p):
+    bush(p,1)
+    for x,y in ((100,150),(130,100),(168,82),(196,118),(150,136),(205,166),(118,176),(170,170)): ball(p,x,y,12,'#2b7bf2')
+def f_bubble(p):
+    B=((104,104,25),(196,96,28),(150,66,33),(84,148,17),(214,146,19))
+    for x,y,r in B: stem(p,[(X,Y),((X+x)/2+(x-X)*.12,(Y+y)/2),(x,y)],7,'#2b8a7a')
+    base(p,5,54,'#2f9a78')
+    for x,y,r in B: ball(p,x,y,r,'#17c6cf'); shine(p,x,y,r)
+def f_bells(p):
+    t=np.linspace(0,1,14); arc=lambda g:[(X+g*(4+78*u**1.5),Y-128*np.sin(u*2.0)) for u in t]
+    for g in (-1,1): stem(p,arc(g),8)
+    base(p,5,60)
+    for g,u,z in ((-1,.55,1),(1,.5,1),(-1,1,1.05),(1,.97,1.1)):
+        x,y=X+g*(4+78*u**1.5),Y-128*np.sin(u*2.0)+6; w=20*z; h=44*z
+        H=[(0,.25),(.12,.55),(.4,.72),(.75,.85),(1,1.12)]; part(p,p.drawn(lambda d,q:d.polygon([((x+w*b)*q,(y+h*a)*q) for a,b in H]+[((x-w*b)*q,(y+h*a)*q) for a,b in H[::-1]],fill=255)),'#4b5cf5',w*.8,.6); ball(p,x,y+h*1.02,5.5*z,'#ffd23c')
+def f_tulip(p):
+    for x,y,z in ((104,118,.86),(198,112,.9),(150,82,1.12)):
+        stem(p,[(X+(x-X)*.15,Y),(X+(x-X)*.8,(Y+y)/2+14),(x,y+16)],9)
+        for dx,a,c in ((-15,-14,'#ff6a1f'),(15,14,'#ff6a1f'),(0,0,'#ff9140')): part(p,ell(p,x+dx*z,y,a+90,33*z,16*z),c,15*z,.5)
+    base(p,4,58)
+def curl(p,x0,y0,x,y,r,g,c,w):
+    t=np.linspace(0,1,46); a=np.pi/2+g*(t*4.1*np.pi/1.55); q=r*(1-t*.82); S=[(x+g*r*0+q_*np.cos(b)*g*g,y+q_*np.sin(b)) for q_,b in zip(q,a)]; stem(p,[(x0,y0),((x0+x)/2+g*3,(y0+S[0][1])/2+6),*S],w,c); ball(p,*S[-1],w*.72,'#e7ff7a')
+def f_fern(p):
+    curl(p,X,Y,98,122,25,1,'#6fae1f',9); curl(p,X,Y,204,116,27,-1,'#6fae1f',9); curl(p,X,Y,150,74,33,1,'#8ccf2b',11); base(p,5,50,'#5f9f22')
+def f_star(p):
+    stem(p,[(X,Y),(X-4,135),(X,92)]); base(p)
+    for n,l,w,c,o in ((5,66,32,'#8fd0ff',-90),(5,46,26,'#f4fbff',-54)):
+        for i in range(n): leaf(p,X,88,360/n*i+o,l,w,c,.6)
+    ball(p,X,88,13,'#ffd23c')
+def cactus(p,k):
+    def pad(x,y,rx,ry):
+        x,y,rx,ry=X+(x-X)*k,Y+(y-Y)*k,rx*k,ry*k; m=ell(p,x,y,0,rx,ry); part(p,m,'#2fa05a',rx*.9,.35,rough=1)
+        for i in (-.55,0,.55):
+            p.shade(np.clip(1-np.abs(p.xx-x-i*rx*np.sqrt(np.clip(1-((p.yy-y)/ry)**2,0,1)))/2.4,0,1)*m,.35)
+        for i in (-.3,.3):
+            for j in np.arange(-.7,.8,.28): p.over(hexc('#fff3da'),p.disc(x+i*rx*np.sqrt(max(0,1-j*j)),y+j*ry,2.1)*m)
+    pad(100,146,19,30); pad(199,138,20,34); pad(150,136,38,60)
+def f_cactus(p):
+    cactus(p,1)
+    for x,y,r in ((150,72,17),(199,102,10),(100,114,9)): petals(p,x,y,'#ff5fae','#ffe07a',7,r,r*.45)
+def f_tree(p):
+    stem(p,[(X,Y+6),(X-3,150),(X,112)],24,'#8a5226'); stem(p,[(X,150),(112,112)],12,'#8a5226'); stem(p,[(X,142),(190,106)],12,'#8a5226')
+    for i,(x,y,r) in enumerate(((94,104,34),(206,102,35),(118,66,36),(184,64,36),(150,92,40),(150,42,32))): part(p,p.disc(x,y,r),('#e59a12','#ffc02e')[i%2],r*.8,.75,26,rough=24)
+    for x,y,c in ((88,112,'#e3173e'),(122,58,'#12c4d4'),(152,98,'#9a35dd'),(184,72,'#0ea653'),(212,108,'#ff4fae'),(152,34,'#1673f0')): ball(p,x,y,12,c); shine(p,x,y,12)
+def bud(c):
+    def f(p): stem(p,[(X,Y),(X+2,116)]); base(p,4,52); part(p,ell(p,X+2,104,90,30,19),c,19,.5); leaf(p,X+2,130,-125,42,20,G); leaf(p,X+2,130,-55,42,20,G)
+    return f
+def b_tree(p):
+    stem(p,[(X,Y),(X-2,150),(X,108)],11,'#8a5226')
+    for a,y in ((-150,146),(-30,140),(-140,122),(-40,118),(-90,112)): leaf(p,X,y,a,40,24,'#f0a91c',.6)
+# in the order their seeds are won; the last one is the rare one
+PLANTS=[(f_sun,bud('#ffb412')),(f_caps,lambda p:caps(p,((128,166,20,24),(172,158,25,32)))),(f_moon,bud('#9a3fe0')),(f_berry,lambda p:bush(p,.68)),(f_tulip,bud('#ff7a2a')),(f_bubble,bud('#17c6cf')),
+  (f_rose,bud('#f0609f')),(f_fern,lambda p:(curl(p,X,Y,150,128,24,1,'#8ccf2b',10),base(p,4,46,'#5f9f22'))),(f_bells,bud('#4b5cf5')),(f_cactus,lambda p:cactus(p,.62)),(f_star,bud('#cfeaff')),(f_tree,b_tree)]
+@piece
+def plants():
+    for i,(full,half) in enumerate(PLANTS):
+        for n,f in (('plant',full),('bud',half)): p=Piece(300,260,f'{n}{i}'); f(p); p.save(f'{n}{i+1}')
+    p=Piece(300,260,'sprout'); stem(p,[(X,Y),(X,158)],9,'#6abf3a'); leaf(p,X,160,-150,44,25,'#74c93f'); leaf(p,X,160,-30,44,25,'#74c93f'); p.save('sprout')
+@piece
+def garden():   # mossy ground with twelve stone-ringed beds: centres (158+278c, 196+272r); the gold one is for the rare plant
+    W,H=872,1154; p=Piece(W,H,'garden'); g=p.noise(110,oct=5); f=p.noise(4,oct=3); rg=np.random.default_rng(4); C=[(158+c*278,196+r*272) for r in range(4) for c in range(3)]
+    p.over(p.light(mix('#1c3a18','#5f9434',np.clip((g-.3)*1.5+(f-.5)*.9+.1,0,1)),g*26+f*9,.05,12),np.ones((p.H,p.W),np.float32))
+    for i,(x,y) in enumerate(C):
+        gold=i==2; o=p.disc(x,y,112); p.shadow(o,4,9,9,.6)
+        for k in range(15):
+            a=360/15*k+i*7; r=99; m=ell(p,x+np.cos(np.radians(a))*r,y+np.sin(np.radians(a))*r,a+90,22+rg.uniform(-2,2),16+rg.uniform(-2,2)); part(p,m,'#dba53c' if gold else ('#8d9398','#767f86','#9fa29c')[rg.integers(3)],14,.8 if gold else .15,24,1.6,.55,5)
+        s=p.disc(x,y,84); n1=p.noise(16,oct=4); p.over(p.light(mix('#1d0f08','#5b3519',np.clip((n1-.3)*1.7,0,1)),n1*22+p.noise(5)*5,.04,10),s); p.shade(np.clip(s-cv2.GaussianBlur(p.shift(s,7,11),(0,0),8*K),0,1)*s,.7)
+        m=np.exp(-(((p.xx-x)/52)**2+((p.yy-y-22)/34)**2)**2); p.over(np.clip(p.rgb*1.22,0,1),m*.6)
+    for _ in range(34):
+        x,y=rg.uniform(20,W-20),rg.uniform(20,H-20)
+        if min(np.hypot(x-a,y-b) for a,b in C)<131: continue
+        c=('#fff3da','#ffd23c','#f884b4','#b98cf5')[rg.integers(4)]
+        for k in range(5): part(p,p.disc(x+np.cos(k*1.257)*7,y+np.sin(k*1.257)*7,5),c,5,.2,sh=.3)
+        ball(p,x,y,4,'#e09a1c')
+    p.save('garden',80)
+def drop(p,x=122,y=134): part(p,np.maximum(p.disc(x,y,29),p.drawn(lambda d,q:d.polygon([(x*q,(y-56)*q),((x+26)*q,(y-12)*q),((x-26)*q,(y-12)*q)],fill=255))),'#2f9bff',29,.95,34); p.over(np.ones(3,np.float32),ell(p,x-12,y-2,70,11,4.5)*.75)
+def seeds(p):
+    for x,y,a in ((104,132,-60),(142,132,60),(122,108,90)): part(p,ell(p,x,y,a,23,14),'#c98436',14,.5); p.shade(ell(p,x,y,a,17,1.8),.4)
+def coins(p):
+    for y in (144,131,118): p.over(hexc('#5a3508'),ell(p,122,y+6,0,37,20)); part(p,ell(p,122,y,0,36,19),'#f3b323',7,.9,30)
+def chest(p):
+    b=p.rrect(80,118,84,48,8); l=p.rrect(76,84,92,40,18); part(p,b,'#8a4a1e',10,.2,rough=5); part(p,l,'#a65a26',18,.3,rough=5)
+    for x in (92,142): part(p,p.rrect(x,84,11,82,3),'#e0a83a',5,.9,30,sh=.25)
+    part(p,p.rrect(76,113,92,10,4),'#e0a83a',5,.9,30,sh=.25); part(p,p.rrect(111,107,22,28,6),'#ffd04a',8,.9,30); p.shade(p.disc(122,121,4.5),.85)
+@piece
+def gifts():
+    for n,f in (('water',drop),('seeds',seeds),('coins',coins),('chest',chest)): p=Piece(244,244,n); f(p); p.save('gift-'+n)
+    def small(p): stem(p,[(122,150),(122,118)],9,'#6abf3a'); leaf(p,122,120,-150,40,24,'#74c93f'); leaf(p,122,120,-30,40,24,'#74c93f'); part(p,ell(p,122,154,0,32,11),'#6b3f1d',11,.1)
+    for n,f in (('water',drop),('seeds',seeds),('garden',small)): p=Piece(270,280,n); p.slab(p.disc(122,122,84),18); p.carve(54,54,136,136,68,13,9,9,5,.3); f(p); p.save('btn-'+n)
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True); 
     for k in (sys.argv[1:] or P): P[k]()

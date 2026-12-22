@@ -149,18 +149,19 @@ function rules(kind){acts=[];
   show(kind=='valve'?'New: one-way valve':'How to play',kind=='valve'?R.valve+'<p>Blocked? Start from the other dot.</p>':R.join+R.fill+(kind=='all'?R.valve:'')+R.star);
   $('panel').insertAdjacentHTML('beforeend',btn(kind=='all'?'Got it':'Start',()=>{if(kind!='all')save.seen[kind]=1;close();keep()},1))}
 function win(){
-  G.won=true;G.pulse=performance.now();const set=G.i/5|0,had=bottle(set);const s=starsFor(G.moves),k=id(G.L),old=save.best[k],fast=old&&G.ms>=old.ms;
+  G.won=true;G.pulse=performance.now();const set=G.i/5|0,had=bottle(set),was=earned();const s=starsFor(G.moves),k=id(G.L),old=save.best[k],fast=old&&G.ms>=old.ms;
   save.best[k]={stars:Math.max(s,old?.stars||0),ms:Math.min(G.ms,old?.ms??1/0)};keep();
-  const got=bottle(set),prize=got>had?`<div id="prize"><img alt="" src="art/flask${set+1}.webp">${got>1?STAR:''}<p>${had?'Gold star for':'New potion:'}<br>${POTIONS[set]}${had?'':'!'}</p></div>`:'';
+  const got=bottle(set),now=earned(),fresh=now.kinds.find(k=>!was.kinds.includes(k)),loot=[fresh===undefined?'':`${PLANTS[fresh]} seed`,now.water>was.water?`+${now.water-was.water} water`:'',now.coins>was.coins?`+${now.coins-was.coins} coins`:''].filter(Boolean),
+    cells=(loot.length?`<div class="gain"><img alt="" src="art/gift-${old?'coins':GIFT[gift(G.i)]}.webp"><p>${loot.join('<br>')}</p></div>`:'')+(got>had?`<div class="gain"><img class="flask" alt="" src="art/flask${set+1}.webp">${got>1?STAR:''}<p>${had?'Gold star for':'New potion:'}<br>${POTIONS[set]}${had?'':'!'}</p></div>`:''),prize=cells&&`<div id="prize">${cells}</div>`;
   const i=G.i,more=G.moves-G.L.lines.length,count=(n,w)=>n>0?`${n} ${w}${n>1?'s':''}`:'',cause=[count(more,'extra move'),count(G.used,'hint')].filter(Boolean).join(' and ');
   setTimeout(()=>{if(G.i!==i||!G.won)return;acts=[];const last=i==LEVELS.length-1;
     show(`Level ${G.L.level} complete!`,stars(0,'id="won"')+`<p id="why">${s==3?'Perfect!':`${cause}: ${3-s} star${s<2?'s':''} lost`}</p>${prize}<div class="score"><p>Moves<b>${G.moves}</b></p><p>Time<b>${clock(G.ms)}</b></p><p>Best time<b>${clock(save.best[k].ms)}</b></p></div>`
       +(last?btn('See the next world',()=>{goHome();setTimeout(()=>home&&turn(1),900)},1):btn('Next level',()=>goHome(i+1),1))+btn('Play again',()=>{close();start(i)}));
     if(!fast&&old)$('panel').querySelector('.score p:last-child').firstChild.data='New best';
-    award([...$('won').querySelectorAll('.star')],s);if(prize){const me=award.n;setTimeout(()=>{const e=$('prize');if(award.n!=me||!e)return;e.style.opacity=1;if(calm.matches)return;const r=e.firstChild.getBoundingClientRect();
+    award([...$('won').querySelectorAll('.star')],s);if(prize){const me=award.n;setTimeout(()=>{const e=$('prize');if(award.n!=me||!e)return;e.style.opacity=1;if(calm.matches)return;const r=e.querySelector('img').getBoundingClientRect();
       e.animate([{transform:'scale(.2) rotate(-14deg)',opacity:0},{transform:'scale(1.18) rotate(5deg)',opacity:1,offset:.55},{transform:'none',opacity:1}],{duration:620,easing:'ease-out'});burst(r.left+r.width/2,r.top+r.height/2,24,260)},1900+(3-s)*750)}},Math.max(1250,G.lostAt+2300-performance.now()));
 }
-addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused','Potion shelf'].includes(open))close()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused','Potion shelf','My plants','Plant a seed'].includes(open))close()});
 
 /* ---------- stars ---------- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),unit=()=>$('stage').offsetWidth/1000,rnd=(a,b)=>a+Math.random()*(b-a);
@@ -209,12 +210,53 @@ function shelf(){acts=[];next=null;clearTimeout(wait);wait=0;   // looking at th
   save.shelf=shelfFull();keep();badge();
   show('Potion shelf',`<p>${shelfFull()} of ${POTIONS.length} collected</p>`+[[0,1,2],[3,4,5,6],[7,8,9]].map(r=>`<div class="ledge">${r.map(k=>{const b=bottle(k);return`<button data-k="${k}" class="${b?'':'none'}" aria-label="${about(k)}"><img alt="" src="art/flask${k+1}.webp">${b>1?STAR:''}</button>`}).join('')}</div>`).join('')+`<p id="about">${about(Math.min(shelfFull(),POTIONS.length-1))}</p>`+btn('Back',close,1));}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)write('about',about(+b.dataset.k))});
-function badge(){const n=shelfFull()-(save.shelf||0);$('fresh').hidden=n<1;write('fresh',Math.max(n,0))}
+function badge(){const n=shelfFull()-(save.shelf||0);$('fresh').hidden=n<1;write('fresh',Math.max(n,0));
+  const s=waiting().length,w=water();$('sown').hidden=$('sow').hidden=!s;$('sow').hidden=!s&&!(w&&thirsty());write('sow',s||'!');write('sown',s);write('wet',w)}   // the sprout button: seeds to plant, or ! when a plant could be watered
 $('shelf').onclick=shelf;
+
+/* ---------- the garden: levels give water, seeds and coins, and a chest every tenth level ---------- */
+// What was won is always worked out from the finished levels, and what was used from the garden itself, so the two can't disagree.
+const GIFT={W:'water',S:'seeds',C:'coins',X:'chest'},GIFTS='SWCSWWSCWX'+'WSWCWSWCWX'.repeat(4),gift=i=>GIFTS[i];
+const PLANTS=['Sunburst','Giggle Caps','Moonpetal','Fizzberry','Ember Tulip','Bubble Bloom','Blushing Rose','Curly Fern','Night Bells','Prickle Posy','Starflower','Golden Tree'],RARE=PLANTS.length-1,GOLD=2;
+const seedLevel=[...GIFTS].flatMap((g,i)=>g=='S'?[i]:[]).concat(LEVELS.length-1),need=k=>k==RARE?[4,10]:[3,6];   // water to become a bud, and to bloom
+function earned(){let water=0,coins=0;LEVELS.forEach((l,i)=>{const b=save.best[id(l)],g=gift(i);if(!b)return;water+=g=='W'?3:g=='X'?4:0;coins+=(g=='C'?20:g=='X'?30:0)+(b.stars==3?5:0)});
+  return{water,coins,kinds:seedLevel.flatMap((l,k)=>save.best[id(LEVELS[l])]?[k]:[])}}
+const beds=()=>{if(!Array.isArray(save.beds)||save.beds.length!=PLANTS.length)save.beds=PLANTS.map(()=>null);return save.beds};   // each bed: [plant, water it has had]
+const water=()=>earned().water-beds().reduce((n,b)=>n+(b?b[1]:0),0),waiting=()=>earned().kinds.filter(k=>!beds().some(b=>b&&b[0]==k)),grown=b=>{const [a,z]=need(b[0]);return b[1]<a?0:b[1]<z?1:2},thirsty=()=>beds().some(b=>b&&grown(b)<2);
+const picture=b=>['sprout','bud'+(b[0]+1),'plant'+(b[0]+1)][grown(b)],drops=n=>`${n} more drop${n>1?'s':''}`,left=b=>need(b[0])[1]-b[1];
+$('beds').innerHTML=PLANTS.map((_,i)=>`<button class="bed" data-i="${i}" style="--x:${158+i%3*278};--y:${196+(i/3|0)*272}"></button>`).join('');
+function gsay(t){clearTimeout(gsay.t);const n=beds().filter(Boolean).length,w=waiting().length;write('gtally',t||`${n} of ${PLANTS.length} plants  •  ${earned().coins} coins`);if(t)gsay.t=setTimeout(gsay,3200)}
+function bed(i){const b=beds()[i],e=$('beds').children[i],w=waiting(),can=!b&&w.some(k=>(k==RARE)==(i==GOLD));let h='';
+  if(b){const s=grown(b),[a,z]=need(b[0]),from=s?a:0,to=s?z:a;h=`<img class="s${s}" alt="" src="art/${picture(b)}.webp" style="animation-delay:${-i*1.7}s">`+(s<2?`<span class="pips">${[...Array(to-from)].map((_,k)=>`<i class="${k<b[1]-from?'on':''}"></i>`).join('')}</span>`:'')}
+  if(e.was!==h){e.was=h;e.innerHTML=h}e.classList.toggle('can',can);e.setAttribute('aria-label',b?`${PLANTS[b[0]]}, ${left(b)?drops(left(b))+' to bloom':'in full bloom'}`:i==GOLD?'Gold bed, empty':'Empty bed')}
+function garden(){PLANTS.forEach((_,i)=>bed(i));gsay();badge()}
+function plant(i,k){beds()[i]=[k,0];keep();garden();gsay('Planted! Tap it to water it');const e=$('beds').children[i];if(calm.matches)return;sparks(e,12,120);
+  e.querySelector('img').animate([{transform:'scale(.1)'},{transform:'scale(1.25)',offset:.6},{transform:'none'}],{duration:560,easing:'ease-out'})}
+function pour(i){const b=beds()[i],s=grown(b),e=$('beds').children[i];b[1]++;keep();badge();
+  const show=()=>{bed(i);const now=grown(b);if(!thirsty()||!water()||now>s)gsay(now==2&&s<2?`${PLANTS[b[0]]} is in full bloom!`:now>s?`${PLANTS[b[0]]} is growing!`:!water()?'Out of water. Win more in levels':'');
+    if(calm.matches)return;const im=e.querySelector('img');if(now>s){sparks(e,now==2?30:16,now==2?230:150);im.animate([{transform:'scale(.45,.3)'},{transform:'scale(1.12,1.22)',offset:.55},{transform:'scale(.97,.95)',offset:.78},{transform:'none'}],{duration:760,easing:'ease-out'})}
+    else im.animate([{transform:'none'},{transform:'scale(1.07,.9)'},{transform:'scale(.97,1.08)'},{transform:'none'}],{duration:380})};
+  if(calm.matches)return show();
+  for(let k=0;k<5;k++){const d=document.createElement('u');d.className='drip';d.style.left=30+k*10+'%';e.append(d);d.animate([{transform:'translateY(-520%) scale(.7)',opacity:0},{opacity:1,offset:.25},{transform:'translateY(60%)',opacity:1,offset:.85,easing:'ease-out'},{transform:'translateY(90%) scale(1.9,.2)',opacity:0}],{duration:430,delay:[60,0,110,30,90][k],fill:'both',easing:'ease-in'}).onfinish=()=>d.remove()}
+  setTimeout(show,470)}
+function tend(i){const b=beds()[i],e=$('beds').children[i],ok=waiting().filter(k=>(k==RARE)==(i==GOLD));
+  if(b){if(grown(b)==2){gsay(`${PLANTS[b[0]]}, in full bloom`);if(!calm.matches)e.querySelector('img').animate([{transform:'none'},{transform:'rotate(-7deg)'},{transform:'rotate(6deg)'},{transform:'rotate(-3deg)'},{transform:'none'}],700);return}
+    return water()>0?pour(i):gsay('Out of water. Win more in levels')}
+  if(ok.length==1)return plant(i,ok[0]);
+  if(ok.length){acts=[];show('Plant a seed','<p>Tap the one you want here</p>'+ledges(ok,k=>`<button data-a="${acts.push(()=>{close();plant(i,k)})-1}" aria-label="${PLANTS[k]}"><img alt="" src="art/plant${k+1}.webp"></button>`)+btn('Not now',close));return}
+  if(i==GOLD)return gsay(`For the rare seed from level ${LEVELS.length}`);
+  const k=seedLevel.find(l=>!save.best[id(LEVELS[l])]);gsay(k===undefined||k==seedLevel[RARE]?'All your seeds are planted':`Your next seed is at level ${k+1}`)}
+$('beds').addEventListener('click',e=>{const b=e.target.closest('.bed');if(b)tend(+b.dataset.i)});
+const ledges=(a,f)=>[0,4,8].map(n=>a.slice(n,n+4)).filter(r=>r.length).map(r=>`<div class="ledge plants">${r.map(f).join('')}</div>`).join('');
+function tell(k){const b=beds().find(b=>b&&b[0]==k);return b?left(b)?`${PLANTS[k]}: ${drops(left(b))} to full bloom`:`${PLANTS[k]}: in full bloom`:waiting().includes(k)?`${PLANTS[k]}: tap ${k==RARE?'the gold':'an empty'} bed to plant it`:`${PLANTS[k]}: win its seed at level ${seedLevel[k]+1}`}
+$('seeds').onclick=()=>{acts=[];const got=earned().kinds,w=waiting();show('My plants',`<p>${got.length} of ${PLANTS.length} seeds found</p>`+ledges(PLANTS.map((_,k)=>k),k=>`<button data-s="${k}" class="${got.includes(k)?'':'none'}" aria-label="${tell(k)}"><img alt="" src="art/plant${k+1}.webp"></button>`)+`<p id="about">${tell(w[0]??Math.min(got.length,RARE))}</p>`+btn('Back',close,1))};
+$('panel').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)write('about',tell(+b.dataset.s))});
+$('water').onclick=()=>gsay(!water()?'Out of water. Win more in levels':thirsty()?'Tap a plant to water it':'Plant a seed first, then water it');
 
 /* ---------- the worlds, side by side ---------- */
 const WORLDS=['Potion Works','Tiny Railway','Prism Caves','Frost Lake','Star Portals','Lantern Garden','Sky Islands','Ember Forge','Coral Current','Gear City'];
-const pages=$('worlds'),turn=i=>pages.scrollTo({left:i*pages.clientWidth,behavior:calm.matches?'auto':'smooth'});
+const pages=$('worlds'),turn=i=>pages.scrollTo({left:(i+1)*pages.clientWidth,   // the garden is page -1, left of Potion Works
+  behavior:calm.matches?'auto':'smooth'});
 pages.insertAdjacentHTML('beforeend',WORLDS.map((w,i)=>i?`<div class="world" id="world${i+1}"><div class="sheet">
  <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
  <h2 class="a t serif" style="--x:60;--y:96;--w:880;--h:90;font-size:calc(80*var(--u));line-height:calc(90*var(--u))">${w}</h2>
@@ -225,7 +267,7 @@ pages.insertAdjacentHTML('beforeend',WORLDS.map((w,i)=>i?`<div class="world" id=
  <button class="a pic lock" aria-label="${w} is locked"></button>
  <button class="a pic turn prev" data-to="${i-1}" aria-label="Previous world"></button><button class="wide t back" data-to="0">Back to ${WORLDS[0]}</button>${i<WORLDS.length-1?`<button class="a pic turn next" data-to="${i+1}" aria-label="Next world"></button>`:''}
 </div></div>`:'').join(''));
-pages.addEventListener('scroll',()=>{const was=page;page=Math.round(pages.scrollLeft/pages.clientWidth);if(was&&!page)roadDirty=true},{passive:true});
+pages.addEventListener('scroll',()=>{const was=page;page=Math.round(pages.scrollLeft/pages.clientWidth)-1;if(was&&!page)roadDirty=true;if(page){next=null;clearTimeout(wait);wait=0}pages.classList.toggle('grow',page<0)},{passive:true});
 pages.addEventListener('click',e=>{const b=e.target.closest('[data-to],.lock');if(!b)return;if(b.dataset.to)return turn(+b.dataset.to);b.classList.remove('no');void b.offsetWidth;b.classList.add('no')});
 function gates(){const n=LEVELS.filter(l=>save.best[id(l)]).length,all=n==LEVELS.length,w=$('world2');write('sub2',`World 2  •  ${all?'Opening soon':'Locked'}`);write('need2',all?`You did it! ${WORLDS[1]} is still being built`:`Finish all ${LEVELS.length} levels of ${WORLDS[0]} to open`);write('toopen',all?'':`${n} of ${LEVELS.length} finished`);w.querySelector('.lock').hidden=all}
 
@@ -241,7 +283,7 @@ const made=[];
 function nodes(){ // medallions light up when the potion gets to them
   const got=Math.floor(flow/2+.02);if(got===reach)return;const first=reach<0;reach=got;
   const box=$('nodes');for(let i=0;i<spots;i++){const c=trail[i*2],L=LEVELS[i],b=save.best[id(L)],k=b&&(i<=got||i>doneCount())?'done':i<=got?'now':'lock';
-    const html=`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}"><b class="serif">${L.level}</b>${stars(b?b.stars:0)}${i%5==4?`<img class="hang${bottle(i/5|0)?'':' none'}" alt="" src="art/flask${(i+1)/5}.webp">`:''}</button>`;
+    const html=`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}"><b class="serif">${L.level}</b>${stars(b?b.stars:0)}${i%5==4?`<img class="hang${bottle(i/5|0)?'':' none'}" alt="" src="art/flask${(i+1)/5}.webp">`:''}${b?'':`<img class="gift" alt="" src="art/gift-${GIFT[gift(i)]}.webp">`}</button>`;
     if(made[i]===html)continue;made[i]=html;const t=document.createElement('template');t.innerHTML=html;box.children[i]?box.children[i].replaceWith(t.content):box.append(t.content)}
   const e=$('nodes').children[got];if(!first&&e&&!calm.matches){e.animate([{transform:'scale(.7)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:480,easing:'ease-out'});sparks(e,16,190)}
 }
@@ -251,9 +293,9 @@ function look(){const a=trail[Math.floor(flow)],b=trail[Math.min(stops,Math.ceil
 const half=()=>!G.won&&G.paths.some(p=>p.length);
 const suggest=()=>{const d=doneCount();if(half())return G.i;if(d<LEVELS.length)return d;let w=0;LEVELS.forEach((l,i)=>{if(save.best[id(l)].stars<save.best[id(LEVELS[w])].stars)w=i});return w};
 function goHome(then){
-  close();home=true;$('home').className='';$('stage').inert=true;$('worlds').scrollLeft=0;gates();badge();reach=-1;next=typeof then=='number'?then:null;wait=0;roadDirty=true;
+  close();home=true;$('home').className='';$('stage').inert=true;pages.scrollLeft=pages.clientWidth;gates();garden();reach=-1;next=typeof then=='number'?then:null;wait=0;roadDirty=true;
   const to=goal();if(calm.matches||flow>to)flow=to;nodes();tally();look();
-  const i=suggest();write('go',half()?`Keep playing level ${LEVELS[i].level}`:save.best[id(LEVELS[i])]?`Play level ${LEVELS[i].level} again`:`Play level ${LEVELS[i].level}`);
+  const i=suggest();write('go',half()?`Continue level ${LEVELS[i].level}`:save.best[id(LEVELS[i])]?`Replay level ${LEVELS[i].level}`:`Play level ${LEVELS[i].level}`);
 }
 function enter(i){
   if(i!==G.i||G.won)start(i);home=false;next=null;$('home').className='gone';$('stage').inert=false;close();prev=performance.now();G.dirty=true;
@@ -307,7 +349,7 @@ function frame(now){
   liquid.draw(G.show.map((d,j)=>d.T>.02?{color:G.L.lines[j].color,pts:Liquid.cut(Liquid.curve(d.cells,G.n,BOARD),d.T),pulse:G.pulse?(now-G.pulse)*1.6-120:undefined}:null).filter(Boolean),TUBE*G.C,calm.matches?0:now/1000,busy);
   drawn=now;G.dirty=false;
 }
-const fit=()=>{liquid.size($('play').offsetWidth);map.size($('road').offsetWidth);if(home)look();G.dirty=roadDirty=true};
+const fit=()=>{liquid.size($('play').offsetWidth);map.size($('road').offsetWidth);if(home)look();if(fit.w!=pages.clientWidth){fit.w=pages.clientWidth;pages.scrollLeft=(page+1)*fit.w}G.dirty=roadDirty=true};
 liquid.onready=map.onready=fit;new ResizeObserver(fit).observe(play);
 addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)keep()});
 window.claude?.hot?.snapshot?.(state);
@@ -315,7 +357,7 @@ function boot(d){
   if(d&&d.now)save={...save,...d};
   const w=save.now,i=w?LEVELS.findIndex(L=>id(L)==w.id):-1,L=LEVELS[i];
   // only bring back a half-played board if it still fits the level
-  const fits=L&&(w.board?w.board==board(L):i==0||i>19)&&Array.isArray(w.paths)&&w.paths.length==L.lines.length&&w.paths.every((p,j)=>!p.length||[L.lines[j].path[0],L.lines[j].path[L.lines[j].path.length-1]].includes(p[0]));
+  const fits=L&&(w.board?w.board==board(L):i==0)&&Array.isArray(w.paths)&&w.paths.length==L.lines.length&&w.paths.every((p,j)=>!p.length||[L.lines[j].path[0],L.lines[j].path[L.lines[j].path.length-1]].includes(p[0]));
   start(Math.max(0,i),fits?{paths:w.paths,moves:w.moves,last:w.last,ms:w.ms,hints:w.hints,used:w.used||0}:undefined);
   flow=Math.min(save.flow||0,goal());goHome();requestAnimationFrame(frame);
 }

@@ -15,6 +15,7 @@ struct Solver{int K,lim;long nodes=0,guess=0,cap;vector<int>g,vd;vector<array<in
  bool step(int u,int v,int side,int&s){int d=v-u;for(int c:{u,v})if(vd[c]){int x=vd[c]==d?1:vd[c]==-d?-1:0;if(!x)return false;if(side)x=-x;if(s&&s!=x)return false;s=x;}return true;}
  bool dead(){static int reg[100],st[100];fill(reg,reg+NN,-1);unsigned share=0;for(int i=0;i<K;i++)if(fin[i])share|=1u<<i;else for(int q=0;q<Nc[h[i][0]];q++)if(Nb[h[i][0]][q]==h[i][1])share|=1u<<i;
   for(int c=0;c<NN;c++)if(g[c]<0){int f=0;for(int q=0;q<Nc[c];q++){int x=Nb[c][q];if(g[x]<0||(!fin[g[x]]&&(x==h[g[x]][0]||x==h[g[x]][1])))f++;}if(f<2)return true;}
+  for(int c=0;c<NN;c++)if(vd[c]&&g[c]<0)for(int x:{c-vd[c],c+vd[c]})if(g[x]>=0&&(fin[g[x]]||(x!=h[g[x]][0]&&x!=h[g[x]][1])))return true;   // an unused valve needs both its ends open: a player sees that at once
   for(int c=0;c<NN;c++)if(g[c]<0&&reg[c]<0){unsigned a=0,b=0;int top=0;st[top++]=c;reg[c]=c;while(top){int u=st[--top];for(int q=0;q<Nc[u];q++){int x=Nb[u][q];if(g[x]<0){if(reg[x]<0)reg[x]=c,st[top++]=x;}else if(!fin[g[x]]){if(x==h[g[x]][0])a|=1u<<g[x];if(x==h[g[x]][1])b|=1u<<g[x];}}}if(!(a&b))return true;share|=a&b;}
   return share!=(1u<<K)-1;}
  void go(){nodes++;if(nodes>cap){over=true;return;}if((int)sols.size()>=lim)return;
