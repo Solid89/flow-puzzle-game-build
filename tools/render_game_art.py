@@ -228,6 +228,27 @@ def nodes():   # the level medallions: filled with potion, next to play, locked
             p.putty(p.drawn(lambda d,k:(d.arc([98*k,76*k,142*k,124*k],180,360,fill=255,width=round(11*k)),d.rectangle([98*k,98*k,109*k,116*k],fill=255),d.rectangle([131*k,98*k,142*k,116*k],fill=255),rr(d,k,86,112,68,50,11))),'#a9a493')
             q=np.maximum(p.disc(120,133,7),p.drawn(lambda d,k:d.polygon([(117*k,133*k),(123*k,133*k),(126*k,151*k),(114*k,151*k)],fill=255))); p.over(hexc('#1c1712'),q)
         p.save('node-'+n)
+@piece
+def flasks():   # the ten bottles of the potion shelf: a half-width for each height, blown glass, liquid, cork
+    S=[('#e3173e',lambda t:np.sqrt(np.clip(1-(2*t-1)**2,0,1))*62),('#1673f0',lambda t:18+50*t**1.1),('#0ea653',lambda t:52+0*t),('#ffb000',lambda t:62*np.sin(np.pi*np.clip(.12+t*.8,0,1))**.6),
+       ('#9a35dd',lambda t:34+26*np.cos(t*2*np.pi*1.5)**2),('#ff5f0d',lambda t:64-34*t),('#12c4d4',lambda t:np.where(t<.45,38*np.sqrt(np.clip(1-(t/.45*2-1)**2,.12,1)),60*np.sqrt(np.clip(1-((t-.45)/.55*2-1)**2,.05,1)))),
+       ('#ff4fae',lambda t:64*np.clip(np.sin(np.pi*(.25+.75*t)),0,1)**.8+4),('#8ed81f',lambda t:40+20*t**3),('#f4e9c8',lambda t:64*np.clip(1-np.abs(2*t-1),0,1)**.8+6)]
+    for i,(c,f) in enumerate(S):
+        p=Piece(180,230,'flask'); top,bot=84,204; t=np.clip((p.yy-top)/(bot-top),0,1); half=np.maximum(f(t),17*np.exp(-((p.yy-top)/14)**2)); X=np.abs(p.xx-84)
+        body=np.clip((half-X)*K+.5,0,1)*np.clip((p.yy-top)*K+.5,0,1)*np.clip((bot-p.yy)*K+.5,0,1); body=np.clip((cv2.GaussianBlur(body,(0,0),5*K)-.5)*7+.5,0,1); neck=p.rrect(68,46,32,52,6); m=np.maximum(body,neck)
+        p.shadow(m,8,12,8,.6); p.over(hexc('#0b1d22'),np.clip(p.shift(m,0,3),0,1))
+        dome=p.puff(m); glass=p.light(p.solid('#9fc6c8')*.55,dome*1.2,.9,40); p.over(glass,m)
+        liq=np.clip((cv2.erode(m,np.ones((9,9)))) *np.clip((p.yy-112-2*np.sin(p.xx/9))*K+.5,0,1),0,1); b=np.zeros_like(m)
+        for _ in range(9): b=np.maximum(b,p.disc(84+p.rng.uniform(-32,32),p.rng.uniform(126,192),p.rng.uniform(2,5)))
+        col=p.solid(c)*(.75+.45*p.noise(34)[...,None]); p.over(p.light(col,dome*1.2,.95,45,.5),cv2.GaussianBlur(liq,(0,0),1)); p.over(np.ones(3,np.float32),b*liq*.35)
+        p.over(np.ones(3,np.float32),cv2.GaussianBlur(np.clip(p.shift(m,7,5)*(1-p.shift(m,13,8)),0,1)*cv2.erode(m,np.ones((7,7))),(0,0),1.6*K)*.55)
+        lip=p.rrect(62,52,44,13,6); p.over(p.light(p.solid('#b8d8d8'),p.bevel(lip,6)*1.5,.9,30),lip)
+        cork=p.rrect(69,24,30,32,7); p.shadow(cork,2,3,2,.5); p.over(p.light(p.solid('#b07a42')*(.7+.6*p.noise(5)[...,None]),p.bevel(cork,9)*1.3+p.noise(4)*3,.1,12),cork)
+        p.save(f'flask{i+1}')
+    for n,g in (('shelf',0),):
+        p=Piece(270,280,n); p.slab(p.disc(122,122,84),18); p.carve(54,54,136,136,68,13,9,9,5,.3)
+        m=np.maximum(p.disc(122,136,32),p.rrect(112,84,20,34,4)); p.shadow(m,4,6,4,.6); p.over(p.light(p.solid('#9a35dd')*(.8+.4*p.noise(20)[...,None]),p.puff(m)*1.2,.95,40,.5),m)
+        k=p.rrect(109,76,26,15,5); p.over(p.light(p.solid('#c08a50'),p.bevel(k,7),.2,12),k); p.over(np.ones(3,np.float32),p.disc(110,125,6)*.8); p.save('btn-'+n)
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True); 
     for k in (sys.argv[1:] or P): P[k]()

@@ -7,7 +7,9 @@ Adds to DESIGN.md; where the two differ, this file is newer.
 - Only Potion Works is open at first. Finishing every level of a world opens the next one, which sits to its right.
   Levels climb upwards in every world, as they do in Potion Works.
 - Losing a star is animated when it happens, and again on the win page, where lost stars fall off.
-- Hints cost a star.
+- Hints cost a star. Every stroke counts as a move.
+- A collectible every 5 levels: the potion shelf, 10 bottles in Potion Works, with a gold star for all 15 stars.
+  Each world is to have its own set.
 - The main page gets a garden to collect and grow: seeds to plant, water to grow them, and later the power to change
   the season and day/night.
 - Levels earn money, spent on items to use in the game.

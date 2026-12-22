@@ -109,10 +109,10 @@ function drop(e){
   if(s.live){G.paths=G.paths.map(p=>p.length<2?[]:p);commit(s.snap,s.j)}
   G.dirty=true;
 }
-// One move = drawing one line. Carrying on with the same color does not cost another.
+// Every stroke that changes the board is one move, even when it carries on with the same color.
 function commit(before,j){
   if(JSON.stringify(before.paths)===JSON.stringify(G.paths))return hud();
-  G.undo.push(before);if(j!==G.last)G.moves++;G.last=j;hud();keep();if(full())win();
+  G.undo.push(before);G.moves++;G.last=j;hud();keep();if(full())win();
 }
 const play=$('play');
 play.addEventListener('pointerdown',grab);play.addEventListener('pointermove',move);
@@ -139,26 +139,28 @@ let acts=[];
 const btn=(t,f,go)=>`<button class="wide t${go?' go':''}" data-a="${acts.push(f)-1}">${t}</button>`;
 const stars=(s,id='')=>`<span class="stars" ${id}>${[0,1,2].map(i=>`<span class="pic star${i<s?' on':''}"><i></i></span>`).join('')}</span>`;
 function show(title,html,dark){$('panel').innerHTML=`<h1 class="serif">${title}</h1>${html}`;$('shade').className='open '+(dark||'');$('stage').inert=true;open=title;$('panel').querySelector('.go')?.focus({preventScroll:true,focusVisible:false})}
-function close(){award.n++;$('fx').replaceChildren();$('shade').className='';$('stage').inert=false;open=null;acts=[]}
+function close(){award.n++;$('fx').replaceChildren();$('shade').className='';$('stage').inert=home;open=null;acts=[]}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a]()});
 function rules(kind){acts=[];
   const pic=(...n)=>`<div>${n.map((f,i)=>`<i style="background-image:url(art/${f}.webp);${f[0]=='v'?'height:calc(150*var(--u));margin:calc(-75*var(--u)) 0 0 calc(-75*var(--u));':''}${n.length>1&&f[0]!='v'?`transform:translateX(calc(${i?38:-38}*var(--u))) scale(.8)`:''}"></i>`).join('')}</div>`;
   const R={join:`<div class="rule">${pic('dot0','dot0')}<p>Drag from a dot to its match.</p></div>`,fill:`<div class="rule">${pic('tile')}<p>Fill every square. Lines can’t cross.</p></div>`,
-    star:`<div class="rule">${pic('star-on')}<p>One line is one move. Extra moves and hints cost stars.</p></div>`,
+    star:`<div class="rule">${pic('star-on')}<p>Each time you draw is one move. Extra moves and hints cost stars.</p></div>`,
     valve:`<div class="rule">${pic('valve-right-under','valve-right-over')}<p>A valve only lets a line through the way its arrow points.</p></div>`};
   show(kind=='valve'?'New: one-way valve':'How to play',kind=='valve'?R.valve+'<p>Blocked? Start from the other dot.</p>':R.join+R.fill+(kind=='all'?R.valve:'')+R.star);
   $('panel').insertAdjacentHTML('beforeend',btn(kind=='all'?'Got it':'Start',()=>{if(kind!='all')save.seen[kind]=1;close();keep()},1))}
 function win(){
-  G.won=true;G.pulse=performance.now();const s=starsFor(G.moves),k=id(G.L),old=save.best[k],fast=old&&G.ms>=old.ms;
+  G.won=true;G.pulse=performance.now();const set=G.i/5|0,had=bottle(set);const s=starsFor(G.moves),k=id(G.L),old=save.best[k],fast=old&&G.ms>=old.ms;
   save.best[k]={stars:Math.max(s,old?.stars||0),ms:Math.min(G.ms,old?.ms??1/0)};keep();
+  const got=bottle(set),prize=got>had?`<div id="prize"><img alt="" src="art/flask${set+1}.webp">${got>1?STAR:''}<p>${had?'Gold star for':'New potion:'}<br>${POTIONS[set]}${had?'':'!'}</p></div>`:'';
   const i=G.i,more=G.moves-G.L.lines.length,count=(n,w)=>n>0?`${n} ${w}${n>1?'s':''}`:'',cause=[count(more,'extra move'),count(G.used,'hint')].filter(Boolean).join(' and ');
   setTimeout(()=>{if(G.i!==i||!G.won)return;acts=[];const last=i==LEVELS.length-1;
-    show(`Level ${G.L.level} complete!`,stars(0,'id="won"')+`<p id="why">${s==3?'Perfect!':`${cause}: ${3-s} star${s<2?'s':''} lost`}</p><div class="score"><p>Moves<b>${G.moves}</b></p><p>Time<b>${clock(G.ms)}</b></p><p>Best time<b>${clock(save.best[k].ms)}</b></p></div>`
+    show(`Level ${G.L.level} complete!`,stars(0,'id="won"')+`<p id="why">${s==3?'Perfect!':`${cause}: ${3-s} star${s<2?'s':''} lost`}</p>${prize}<div class="score"><p>Moves<b>${G.moves}</b></p><p>Time<b>${clock(G.ms)}</b></p><p>Best time<b>${clock(save.best[k].ms)}</b></p></div>`
       +(last?btn('See the next world',()=>{goHome();setTimeout(()=>home&&turn(1),900)},1):btn('Next level',()=>goHome(i+1),1))+btn('Play again',()=>{close();start(i)}));
     if(!fast&&old)$('panel').querySelector('.score p:last-child').firstChild.data='New best';
-    award([...$('won').querySelectorAll('.star')],s)},Math.max(1250,G.lostAt+2300-performance.now()));
+    award([...$('won').querySelectorAll('.star')],s);if(prize){const me=award.n;setTimeout(()=>{const e=$('prize');if(award.n!=me||!e)return;e.style.opacity=1;if(calm.matches)return;const r=e.firstChild.getBoundingClientRect();
+      e.animate([{transform:'scale(.2) rotate(-14deg)',opacity:0},{transform:'scale(1.18) rotate(5deg)',opacity:1,offset:.55},{transform:'none',opacity:1}],{duration:620,easing:'ease-out'});burst(r.left+r.width/2,r.top+r.height/2,24,260)},1900+(3-s)*750)}},Math.max(1250,G.lostAt+2300-performance.now()));
 }
-addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused'].includes(open))close()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused','Potion shelf'].includes(open))close()});
 
 /* ---------- stars ---------- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),unit=()=>$('stage').offsetWidth/1000,rnd=(a,b)=>a+Math.random()*(b-a);
@@ -198,6 +200,18 @@ function award(all,s){
 }
 award.n=0;
 
+/* ---------- the potion shelf: a bottle for every five levels, a gold star on it for all fifteen stars ---------- */
+const POTIONS=['Dragon Fizz','Moon Milk','Fern Tonic','Bottled Sun','Whisper Wine','Ember Syrup','Mermaid Dew','Heart Elixir','Goblin Gulp','Stardust'],STAR='<i class="seal"></i>';
+const bottle=k=>{const b=LEVELS.slice(k*5,k*5+5).map(l=>save.best[id(l)]);return b.every(Boolean)?b.every(x=>x.stars==3)?2:1:0},shelfFull=()=>POTIONS.filter((_,k)=>bottle(k)).length;
+function about(k){const L=LEVELS.slice(k*5,k*5+5),b=bottle(k),n=L.reduce((a,l)=>a+(save.best[id(l)]?.stars||0),0);
+  return b==2?`${POTIONS[k]}: all 15 stars!`:b?`${POTIONS[k]}: ${n} of 15 stars. Get all 15 for a gold star`:`Finish levels ${k*5+1} to ${k*5+5} to win this potion`}
+function shelf(){acts=[];next=null;clearTimeout(wait);wait=0;   // looking at the shelf stops the next level from opening by itself
+  save.shelf=shelfFull();keep();badge();
+  show('Potion shelf',`<p>${shelfFull()} of ${POTIONS.length} collected</p>`+[[0,1,2],[3,4,5,6],[7,8,9]].map(r=>`<div class="ledge">${r.map(k=>{const b=bottle(k);return`<button data-k="${k}" class="${b?'':'none'}" aria-label="${about(k)}"><img alt="" src="art/flask${k+1}.webp">${b>1?STAR:''}</button>`}).join('')}</div>`).join('')+`<p id="about">${about(Math.min(shelfFull(),POTIONS.length-1))}</p>`+btn('Back',close,1));}
+$('panel').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)write('about',about(+b.dataset.k))});
+function badge(){const n=shelfFull()-(save.shelf||0);$('fresh').hidden=n<1;write('fresh',Math.max(n,0))}
+$('shelf').onclick=shelf;
+
 /* ---------- the worlds, side by side ---------- */
 const WORLDS=['Potion Works','Tiny Railway','Prism Caves','Frost Lake','Star Portals','Lantern Garden','Sky Islands','Ember Forge','Coral Current','Gear City'];
 const pages=$('worlds'),turn=i=>pages.scrollTo({left:i*pages.clientWidth,behavior:calm.matches?'auto':'smooth'});
@@ -227,7 +241,7 @@ const made=[];
 function nodes(){ // medallions light up when the potion gets to them
   const got=Math.floor(flow/2+.02);if(got===reach)return;const first=reach<0;reach=got;
   const box=$('nodes');for(let i=0;i<spots;i++){const c=trail[i*2],L=LEVELS[i],b=save.best[id(L)],k=b&&(i<=got||i>doneCount())?'done':i<=got?'now':'lock';
-    const html=`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}"><b class="serif">${L.level}</b>${stars(b?b.stars:0)}</button>`;
+    const html=`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}"><b class="serif">${L.level}</b>${stars(b?b.stars:0)}${i%5==4?`<img class="hang${bottle(i/5|0)?'':' none'}" alt="" src="art/flask${(i+1)/5}.webp">`:''}</button>`;
     if(made[i]===html)continue;made[i]=html;const t=document.createElement('template');t.innerHTML=html;box.children[i]?box.children[i].replaceWith(t.content):box.append(t.content)}
   const e=$('nodes').children[got];if(!first&&e&&!calm.matches){e.animate([{transform:'scale(.7)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:480,easing:'ease-out'});sparks(e,16,190)}
 }
@@ -237,7 +251,7 @@ function look(){const a=trail[Math.floor(flow)],b=trail[Math.min(stops,Math.ceil
 const half=()=>!G.won&&G.paths.some(p=>p.length);
 const suggest=()=>{const d=doneCount();if(half())return G.i;if(d<LEVELS.length)return d;let w=0;LEVELS.forEach((l,i)=>{if(save.best[id(l)].stars<save.best[id(LEVELS[w])].stars)w=i});return w};
 function goHome(then){
-  close();home=true;$('home').className='';$('stage').inert=true;$('worlds').scrollLeft=0;gates();reach=-1;next=typeof then=='number'?then:null;wait=0;roadDirty=true;
+  close();home=true;$('home').className='';$('stage').inert=true;$('worlds').scrollLeft=0;gates();badge();reach=-1;next=typeof then=='number'?then:null;wait=0;roadDirty=true;
   const to=goal();if(calm.matches||flow>to)flow=to;nodes();tally();look();
   const i=suggest();write('go',half()?`Keep playing level ${LEVELS[i].level}`:save.best[id(LEVELS[i])]?`Play level ${LEVELS[i].level} again`:`Play level ${LEVELS[i].level}`);
 }

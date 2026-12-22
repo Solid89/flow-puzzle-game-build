@@ -66,7 +66,14 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .node.now{animation:beat 1.5s ease-in-out infinite}@keyframes beat{50%{transform:scale(1.07)}}
 .node.now{filter:drop-shadow(0 0 calc(16*var(--u)) #5dff9a) drop-shadow(0 0 calc(30*var(--u)) #2fe07088)}
 .node.no{animation:shy .4s}@keyframes shy{20%,60%{transform:translateX(calc(-9*var(--u)))}40%,80%{transform:translateX(calc(9*var(--u)))}}
-#go{position:absolute;left:calc(16*var(--u));top:calc(1546*var(--u));width:calc(780*var(--u));height:calc(200*var(--u));margin:0;padding:0 calc(24*var(--u)) calc(32*var(--u)) 0;font-size:calc(49*var(--u))}
+#go{position:absolute;left:calc(160*var(--u));top:calc(1546*var(--u));width:calc(670*var(--u));height:calc(200*var(--u));margin:0;padding:0 calc(24*var(--u)) calc(32*var(--u)) 0;font-size:calc(41*var(--u))}
+#fresh[hidden]{display:none}#prize{display:flex;align-items:center;justify-content:center;gap:calc(20*var(--u));opacity:0;position:relative}#prize img{width:calc(150*var(--u));height:calc(192*var(--u))}#prize p{text-align:left}
+.seal{position:absolute;width:calc(70*var(--u));height:calc(70*var(--u));background:url(art/star-on.webp) center/100% 100%}#prize .seal{left:calc(35*var(--u));top:calc(100*var(--u))}
+.ledge{display:flex;justify-content:center;width:100%;padding-bottom:calc(26*var(--u));background:linear-gradient(#c07a3c,#7a4420 18%,#4a2610 70%,#1a0c04) 0 100%/100% calc(34*var(--u)) no-repeat;border-radius:calc(10*var(--u));filter:drop-shadow(0 calc(10*var(--u)) calc(8*var(--u)) #0009)}
+.ledge button{width:calc(166*var(--u));height:calc(206*var(--u))}.ledge img{width:calc(162*var(--u));height:calc(207*var(--u))}.ledge .seal{left:calc(44*var(--u));top:calc(112*var(--u))}
+.none img,img.none{filter:brightness(0) opacity(.5)}.ledge .none img{filter:brightness(0) invert(.32) opacity(.6)}
+.hang{position:absolute;left:calc(172*var(--u));top:calc(-34*var(--u));width:calc(94*var(--u));height:calc(120*var(--u))}
+#panel #about{font-size:calc(32*var(--u));min-height:calc(92*var(--u))}
 #shade{position:fixed;inset:0;display:grid;place-items:center;background:#020c10b8;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #shade.open{opacity:1;visibility:visible}#shade.dark{background:#020c10f2}
 #panel{width:calc(860*var(--u));padding:calc(86*var(--u)) calc(74*var(--u)) calc(108*var(--u));border-image:url(art/panel.webp) 105 105 160 105 fill/calc(81*var(--u)) calc(81*var(--u)) calc(123*var(--u)) calc(81*var(--u)) stretch;display:grid;justify-items:center;gap:calc(20*var(--u));text-align:center;filter:drop-shadow(0 calc(40*var(--u)) calc(34*var(--u)) #000c);transform:translateY(calc(50*var(--u)));transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
@@ -118,7 +125,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
  <div class="a t" id="tally" role="status" style="--x:60;--y:184;--w:880;--h:44;font-size:calc(34*var(--u))"></div>
  <div class="a" id="road" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip"><div id="track"><canvas id="roadshadow"></canvas><canvas id="roadliquid"></canvas><div id="nodes"></div></div></div></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
- <button class="wide go t" id="go"></button><button class="a pic turn next" data-to="1" aria-label="Next world"></button>
+ <button class="a pic" id="shelf" aria-label="Potion shelf" style="--x:-14;--y:1524;--w:243;--h:252;background-image:url(art/btn-shelf.webp)"><span class="a pic t" id="fresh" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button><button class="wide go t" id="go"></button><button class="a pic turn next" data-to="1" aria-label="Next world"></button>
 </div></div></div></section>
 <div id="shade"><section id="panel" class="t" role="dialog" aria-modal="true"></section></div>
 <div id="fx" aria-hidden="true"></div>
