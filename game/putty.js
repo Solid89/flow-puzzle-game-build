@@ -28,7 +28,7 @@ function letter(font,px,ch,ink){
   const out={base:base.canvas,face:done.canvas,pad,up,share:m.fontBoundingBoxAscent/(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent)};
   if(letters.size>900)letters.clear();letters.set(key,out);return out}
 // a whole word, kept so that a changing counter only has to draw what is new
-function word(n,i,text,font,px,ink,k,at){
+function word(n,i,text,font,px,ink,k,at){   // k: real pixels per measured pixel
   const key=font+px+ink+' '+text;if(words.has(key))return words.get(key);
   const r=document.createRange(),parts=[...text].map((ch,j)=>{r.setStart(n,i+j);r.setEnd(n,i+j+1);return[letter(font,px,ch,ink),Math.round((r.getBoundingClientRect().left-at.left)*k)]});
   const pad=parts[0][0].pad,c=document.createElement('canvas');c.width=Math.max(...parts.map(([l,x])=>x+l.face.width));c.height=Math.max(...parts.map(([l])=>l.face.height));
@@ -38,9 +38,9 @@ function puff(el){
   const nodes=[...el.childNodes].filter(n=>n.nodeType==3&&n.data.trim());let c=sheets.get(el);
   if(!nodes.length){if(c)c.remove();el.classList.remove('puffed');return}
   const st=getComputedStyle(el),font=st.fontFamily,k=Math.max(2,Math.min(3,devicePixelRatio||1)),px=Math.round(parseFloat(st.fontSize)*k),ink=st.getPropertyValue('--ink').trim()||'#fff6dc',box=el.getBoundingClientRect(),todo=[],r=document.createRange();
-  if(!box.width||px<4)return;
+  if(!box.width||px<4)return;const q=k*(el.offsetWidth||box.width)/box.width;   // undo any zoom that is playing right now
   for(const n of nodes)for(const m of n.data.matchAll(/[^\s\u00a0]+/g)){r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const b=r.getBoundingClientRect();if(!b.width)continue;
-    const w=word(n,m.index,m[0],font,px,ink,k,b);todo.push([w.pic,Math.round((b.left-box.left)*k)-w.pad,Math.round((b.top-box.top+b.height*w.share)*k)-w.up-w.pad])}
+    const w=word(n,m.index,m[0],font,px,ink,q,b);todo.push([w.pic,Math.round((b.left-box.left)*q)-w.pad,Math.round((b.top-box.top+b.height*w.share)*q)-w.up-w.pad])}
   if(!todo.length)return;
   const x=Math.min(...todo.map(t=>t[1])),y=Math.min(...todo.map(t=>t[2])),w=Math.max(...todo.map(t=>t[1]+t[0].width))-x,h=Math.max(...todo.map(t=>t[2]+t[0].height))-y;
   if(!c)sheets.set(el,c=document.createElement('canvas'));const g=c.getContext('2d');
@@ -48,7 +48,7 @@ function puff(el){
   c.style.cssText=`left:${x/k}px;top:${y/k}px;width:${c.width/k}px;height:${c.height/k}px`;c.setAttribute('aria-hidden','true');
   for(const [pic,X,Y] of todo)g.drawImage(pic,X-x,Y-y);
   el.classList.add('puffed');if(c.parentNode!==el)el.append(c)}
-const roots=()=>['stage','panel'].map(i=>document.getElementById(i)),all=()=>roots().forEach(r=>{puff(r);r.querySelectorAll('*').forEach(e=>e.localName!='canvas'&&puff(e))});
+const roots=()=>['stage','panel','home'].map(i=>document.getElementById(i)),all=()=>roots().forEach(r=>{puff(r);r.querySelectorAll('*').forEach(e=>e.localName!='canvas'&&puff(e))});
 const watch=new MutationObserver(list=>{const hit=new Set();
   for(const m of list){if(m.type=='characterData'){if(m.target.parentElement)hit.add(m.target.parentElement);continue}
     const added=[...m.addedNodes],gone=[...m.removedNodes];if([...added,...gone].every(n=>n.localName=='canvas'))continue;

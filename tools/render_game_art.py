@@ -65,7 +65,7 @@ class Piece:
     def facing(s,alb,nx,ny,nz,amb,spec=0,pw=30):   # light a surface whose direction we already know
         L=np.sqrt(nx*nx+ny*ny+nz*nz); d=(nx*LD[0]+ny*LD[1]+nz*LD[2])/L; h=(nx*HV[0]+ny*HV[1]+nz*HV[2])/L
         return np.clip(alb*(amb+(1-amb)*1.5*np.clip(d,0,1))[...,None]+(spec*np.clip(h,0,1)**pw)[...,None],0,1)
-    def carve(s,x,y,w,h,r,top=18,side=11,bottom=12,lip=6,dark=.2):
+    def carve(s,x,y,w,h,r,top=18,side=11,bottom=12,lip=6,dark=.2,floor=('wood','#24120a','#5a3218')):
         """a tray cut into the wood: rounded lip, four walls you can see, and a separate dark floor.
         The top and left walls are in shade, the bottom and right walls catch the light."""
         o=s.edge(x,y,w,h,r); f=s.edge(x+side,y+top,w-2*side,h-top-bottom,max(r-side,4)); M=np.clip(.5-o*K,0,1); F=np.clip(.5-f*K,0,1)
@@ -73,7 +73,7 @@ class Piece:
         t=np.clip(1-o/lip,0,1); a=t*1.25; s.over(s.facing(s.wood*1.12,-gx*np.sin(a),-gy*np.sin(a),np.cos(a),.36,.55,26),np.clip(t*2.2,0,1)*(1-M))
         q=np.clip(-o/np.maximum(-o+np.maximum(f,0),1e-3),0,1)                        # 0 at the lip, 1 at the floor
         s.over(s.facing(s.wood*1.15,-gx*.86,-gy*.86,.5,.42)*(1-.5*q)[...,None],M)
-        alb,th,sp,pw=s.material('wood','#24120a','#5a3218'); s.over(s.light(alb*(dark/.42),th*.8,.06,20),F)
+        alb,th,sp,pw=s.material(*floor); s.over(s.light(alb*(dark/.42),th*.8,.06,20),F)
         s.shade(F*np.exp(np.minimum(f,0)/7),.62)                                      # corners collect dark
         s.shade(cv2.GaussianBlur(s.shift(1-M,top*.8,top*1.25),(0,0),top*.42*K)*F,.8)   # shadow thrown by the top and left walls
     def puff(s,m):            # height of a shape blown up like putty: a line becomes a half-round tube, a blob a dome
@@ -183,6 +183,27 @@ def valves(c=168):   # brass one-way fitting: `under` is the dark pipe bed, `ove
                 x,y=100+a*dx-b*dy,100+a*dy+b*dx; q=p.disc(x,y,7.5); p.shadow(q,2,3,2,.6); p.over(p.light(p.solid('#f3d48a'),p.bevel(q,7),.9,30),q)
         pts=[(-34,-11),(-1,-11),(-1,-31),(38,0),(-1,31),(-1,11),(-34,11)]
         p.putty(p.drawn(lambda d,k:d.polygon([((100+a*dx-b*dy)*k,(100+a*dy+b*dx)*k) for a,b in pts],fill=255)),edge=4,soft=4); p.save(f'valve-{n}-over')
+@piece
+def home():   # the main page: name sign and the big slate the level tube lies on
+    p=Piece(920,290,'sign'); p.slab(p.rrect(20,20,860,210,60),22,26); p.carve(46,42,808,160,44,18,13,12); p.save('home-sign')
+    p=Piece(1110,1360,'map'); b=p.rrect(38,40,924,1210,60); p.shadow(b,30,60,28,.65); alb,th,sp,pw=p.material(*WOOD); p.wood=alb
+    for dz in range(34,0,-1): p.over(alb*(.34+.2*(1-dz/34)),p.shift(b,0,dz))
+    p.over(p.light(alb,p.bevel(b,26)+th,sp,pw),b); p.carve(68,70,864,1146,36,24,15,15,7,.3,SLATE); p.save('home-map',84)
+@piece
+def nodes():   # the level medallions: filled with potion, next to play, locked
+    for n,rim,k in (('done',RIM,1),('now','#e2b04e',1),('lock','#59626a',.55)):   # centre (120,120) in 270x280
+        p=Piece(270,280,'node'); d=np.hypot(p.xx-120,p.yy-120); o=p.disc(120,120,98); p.shadow(o,16,24,10,.6)
+        for dz in range(12,0,-1): p.over(hexc(rim)*.32,p.shift(o,0,dz))
+        p.over(p.light(p.solid(rim),np.sqrt(np.clip(1-((d-88)/11)**2,0,1))*13+p.noise(6)*1.6,.9 if n!='lock' else .35,32),o); f=p.disc(120,120,79)
+        if n!='lock':
+            p.over(p.light(p.solid('#17a650' if n=='now' else '#7f2bc0')*(.85+.3*p.noise(30)[...,None]),np.sqrt(np.clip(110**2-d*d,0,None))*1.0,.9,50,.42),f)
+        else:
+            alb,th,sp,pw=p.material(*SLATE); p.over(p.light(alb*k,th,sp,pw),f)
+        p.shade(np.clip(f-cv2.GaussianBlur(p.shift(f,5,8),(0,0),6*K),0,1)*f,.75)      # the rim stands above the face
+        if n=='lock':
+            p.putty(p.drawn(lambda d,k:(d.arc([98*k,76*k,142*k,124*k],180,360,fill=255,width=round(11*k)),d.rectangle([98*k,98*k,109*k,116*k],fill=255),d.rectangle([131*k,98*k,142*k,116*k],fill=255),rr(d,k,86,112,68,50,11))),'#a9a493')
+            q=np.maximum(p.disc(120,133,7),p.drawn(lambda d,k:d.polygon([(117*k,133*k),(123*k,133*k),(126*k,151*k),(114*k,151*k)],fill=255))); p.over(hexc('#1c1712'),q)
+        p.save('node-'+n)
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True); 
     for k in (sys.argv[1:] or P): P[k]()

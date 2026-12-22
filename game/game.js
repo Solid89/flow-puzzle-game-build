@@ -4,7 +4,7 @@ const TO={right:[1,0],left:[-1,0],down:[0,1],up:[0,-1]};
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}};
 let save={best:{},seen:{},...load()};
 const G={};                 // the level being played
-let stroke=null,open=null;  // the line under the finger; the panel that is open
+let stroke=null,open=null,home=true;  // the line under the finger; the panel that is open; is the main page showing
 const liquid=new Liquid($('liquid'),$('shadow'),PAD);
 
 /* ---------- level ---------- */
@@ -20,16 +20,17 @@ function start(i,was){
   $('over').innerHTML=L.valves.map(v=>`<div class="s valve" data-c="${v.at}" style="${at(v.at,100,200,200)}--dx:${TO[v.to][0]};--dy:${TO[v.to][1]};background-image:url(art/valve-${v.to}-over.webp)"></div>`).join('')
     +L.lines.map((l,j)=>[l.path[0],l.path[l.path.length-1]].map(c=>`<div class="s dot" data-j="${j}" data-c="${c}" style="${at(c,80,200,210)}background-image:url(art/dot${l.color}.webp)"></div>`).join('')).join('');
   write('where',`World 1  •  Level ${L.level}`);write('par',`3 stars: ${L.lines.length} moves`);
-  close();hud();keep();
-  const intro=L.valves.length?'valve':'draw';if(!save.seen[intro])rules(intro);
+  hud(true);keep();
 }
 const done=j=>{const p=G.paths[j];return p.length>1&&G.dot[p[p.length-1]]===j};
 const starsFor=m=>{const k=G.L.lines.length;return m<=k?3:m<=k+3?2:1};
 const write=(id,t)=>{const e=$(id);if(e.textContent!==String(t))e.textContent=t};   // leave unchanged text alone
-function hud(){
+function hud(fresh){
   const k=G.L.lines.length,fill=G.paths.reduce((s,p)=>s+p.length,0),all=G.n**2,ok=G.L.lines.filter((l,j)=>done(j)).length;
   const need=G.L.lines.filter((l,j)=>!done(j)&&j!==G.last).length,s=starsFor(G.moves+need); // the best result still possible
-  document.querySelectorAll('#hud .star').forEach((e,i)=>e.classList.toggle('on',i<s));
+  // judged when the finger lifts, not halfway through a line
+  if(!stroke){let lost=0;document.querySelectorAll('#hud .star').forEach((e,i)=>{const on=i<s;if(on===e.classList.contains('on'))return;if(on){e.classList.add('on');clearTimeout(G.say);G.say=0}else{lost++;crack(e,!fresh)}});
+    if(lost&&!fresh&&!full())say('Star lost! Undo to win it back')}
   write('moves',G.moves);write('left',G.hints);
   $('bar').style.setProperty('--w',784*fill/all);$('bar').style.visibility=fill?'visible':'hidden';
   if(!G.say)write('note',ok==k&&fill<all?`All joined! Now fill the last ${all-fill} square${all-fill>1?'s':''}`:`${fill} of ${all} squares filled  •  ${ok} of ${k} colors`);
@@ -51,7 +52,7 @@ function stop(j,a,b){
 function where(e){const r=$('play').getBoundingClientRect(),k=920/r.width;return[((e.clientX-r.left)*k-PAD)/G.C,((e.clientY-r.top)*k-PAD)/G.C]}
 const clampCell=v=>Math.max(0,Math.min(G.n-1,Math.floor(v)));
 function grab(e){
-  if(stroke||open||G.won||e.button>0)return;
+  if(stroke||open||home||G.won||e.button>0)return;
   const [x,y]=where(e),c=clampCell(y)*G.n+clampCell(x);let j=G.dot[c],path=null;
   if(x<-.3||y<-.3||x>G.n+.3||y>G.n+.3)return;
   if(j!==undefined)path=[c];
@@ -118,7 +119,7 @@ for(const t of ['pointerup','pointercancel','lostpointercapture'])play.addEventL
 for(const t of ['touchmove','gesturestart','contextmenu','dblclick'])document.addEventListener(t,e=>{if(!open||t!='touchmove')e.preventDefault()},{passive:false});
 
 /* ---------- buttons ---------- */
-const free=()=>!stroke&&!open&&!G.won;
+const free=()=>!stroke&&!open&&!home&&!G.won;
 $('undo').onclick=()=>{if(!free())return;const u=G.undo.pop();if(!u)return say('Nothing to undo');Object.assign(G,u,{dirty:true});hud();keep()};
 $('restart').onclick=()=>{if(!free())return;if(!G.moves&&!G.paths.some(p=>p.length))return;G.undo.push({...snap(),ms:G.ms});Object.assign(G,{paths:G.L.lines.map(()=>[]),moves:0,last:-1,ms:0,dirty:true});hud();keep()};
 $('hint').onclick=()=>{if(!free())return;
@@ -128,19 +129,17 @@ $('hint').onclick=()=>{if(!free())return;
   const j=bad.find(j=>!done(j))??bad[0],b=snap(),ans=G.L.lines[j].path,mine=new Set(ans);
   G.paths=G.paths.map((p,k)=>{if(k===j)return ans.slice();const q=p.findIndex(c=>mine.has(c));return q<0?p:q<2?[]:p.slice(0,q)});
   G.hints--;G.dirty=true;pop(j);commit(b,j)};
-$('levels').onclick=()=>free()&&picker();
-$('menu').onclick=()=>free()&&show('Menu',btn('Keep playing',close,1)+btn('Levels',picker)+btn('How to play',()=>rules('all'))+'<claude-share hidden><button class="wide t">Share</button></claude-share>');
+$('levels').onclick=()=>free()&&goHome();
+$('menu').onclick=()=>free()&&show('Menu',btn('Keep playing',close,1)+btn('Level map',goHome)+btn('How to play',()=>rules('all'))+'<claude-share hidden><button class="wide t">Share</button></claude-share>');
 $('pause').onclick=()=>free()&&show('Paused',`<p>Level ${G.L.level}  •  ${clock(G.ms)}</p>`+btn('Keep playing',close,1),'dark');
 
 /* ---------- panels ---------- */
 let acts=[];
 const btn=(t,f,go)=>`<button class="wide t${go?' go':''}" data-a="${acts.push(f)-1}">${t}</button>`;
-const stars=(s,id='')=>`<div class="stars" ${id}>${[0,1,2].map(i=>`<div class="pic star${i<s?' on':''}"><i></i></div>`).join('')}</div>`;
+const stars=(s,id='')=>`<span class="stars" ${id}>${[0,1,2].map(i=>`<span class="pic star${i<s?' on':''}"><i></i></span>`).join('')}</span>`;
 function show(title,html,dark){$('panel').innerHTML=`<h1 class="serif">${title}</h1>${html}`;$('shade').className='open '+(dark||'');$('stage').inert=true;open=title;$('panel').querySelector('.go')?.focus({preventScroll:true,focusVisible:false})}
 function close(){$('shade').className='';$('stage').inert=false;open=null;acts=[]}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a]()});
-function picker(){acts=[];
-  show('Pick a level',`<div class="levels">${LEVELS.map((l,i)=>{const b=save.best[id(l)];return`<button class="t" aria-label="Level ${l.level}, ${b?b.stars:0} stars" data-a="${acts.push(()=>i==G.i&&!G.won?close():start(i))-1}"><b class="serif${i==G.i?' now':''}">${l.level}</b>${stars(b?b.stars:0)}<small>${b?clock(b.ms):'&nbsp;'}</small></button>`}).join('')}</div>`+(G.won?'':btn('Back',close)))}
 function rules(kind){acts=[];
   const pic=(...n)=>`<div>${n.map((f,i)=>`<i style="background-image:url(art/${f}.webp);${f[0]=='v'?'height:calc(150*var(--u));margin:calc(-75*var(--u)) 0 0 calc(-75*var(--u));':''}${n.length>1&&f[0]!='v'?`transform:translateX(calc(${i?38:-38}*var(--u))) scale(.8)`:''}"></i>`).join('')}</div>`;
   const R={join:`<div class="rule">${pic('dot0','dot0')}<p>Drag from a dot to its match.</p></div>`,fill:`<div class="rule">${pic('tile')}<p>Fill every square. Lines can’t cross.</p></div>`,
@@ -153,14 +152,77 @@ function win(){
   save.best[k]={stars:Math.max(s,old?.stars||0),ms:Math.min(G.ms,old?.ms??1/0)};keep();
   const i=G.i;setTimeout(()=>{if(G.i!==i||!G.won)return;acts=[];const last=i==LEVELS.length-1;
     show(`Level ${G.L.level} complete!`,stars(0,'id="won"')+`<div class="score"><p>Moves<b>${G.moves}</b></p><p>Time<b>${clock(G.ms)}</b></p><p>Best time<b>${clock(save.best[k].ms)}</b></p></div>`
-      +(last?'<p>That is every level so far. More are on the way.</p>'+btn('Pick a level',picker,1):btn('Next level',()=>start(i+1),1))+btn('Play again',()=>start(i)));
+      +(last?'<p>That is every level so far. More are on the way.</p>'+btn('Level map',goHome,1):btn('Next level',()=>goHome(i+1),1))+btn('Play again',()=>{close();start(i)}));
     if(!fast&&old)$('panel').querySelector('.score p:last-child').firstChild.data='New best';
-    $('won').querySelectorAll('.star').forEach((e,n)=>n<s&&setTimeout(()=>e.classList.add('on'),250+n*220))},1250);
+    award($('won').querySelectorAll('.star'),s)},1250);
 }
 addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused'].includes(open))close()});
 
+/* ---------- stars ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),unit=()=>$('stage').offsetWidth/1000,rnd=(a,b)=>a+Math.random()*(b-a);
+// five pieces, one per point, with jagged edges that meet near the middle
+const PIECES=[...Array(5)].map((_,k)=>{const at=(deg,d)=>{const a=deg*Math.PI/180;return`${(47+Math.cos(a)*d).toFixed(1)}% ${(48.5+Math.sin(a)*d).toFixed(1)}%`},t=-90+72*k,jag=[7,-9,8,-6,9];
+  return`polygon(47% 50%,${at(t-36+jag[k],10)},${at(t-36,20)},${at(t-36,90)},${at(t,110)},${at(t+36,90)},${at(t+36,20)},${at(t+36+jag[(k+1)%5],10)})`});
+function sparks(e,n,far){const u=unit();for(let i=0;i<n;i++){const p=document.createElement('u'),a=rnd(0,6.3),d=rnd(.45,1)*far*u,s=rnd(.5,1.3);p.className='spark';e.append(p);
+  p.animate([{transform:`scale(${s})`,opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(${s*.8})`,opacity:1,offset:.45,easing:'ease-in'},{transform:`translate(${Math.cos(a)*d*1.15}px,${Math.sin(a)*d+70*u}px) scale(.1)`,opacity:0}],{duration:rnd(500,850),easing:'cubic-bezier(.1,.7,.4,1)'}).onfinish=()=>p.remove()}}
+// a lost star shakes, cracks into five pieces and drops away, leaving the dull one behind
+function crack(e,show){
+  e.classList.add('hit');e.classList.remove('on');setTimeout(()=>e.classList.remove('hit'),60);if(!show||calm.matches)return;
+  const u=unit(),rest=1250;e.querySelectorAll('.shard').forEach(p=>p.remove());
+  PIECES.forEach((shape,k)=>{const p=document.createElement('u'),a=(-90+72*k)*Math.PI/180,x=Math.cos(a),y=Math.sin(a),go=(X,Y,r)=>`translate(${X*u}px,${Y*u}px) rotate(${r}deg)`,w=rnd(-1,1);p.className='shard';p.style.clipPath=shape;e.append(p);
+    p.animate([{transform:go(0,0,0)},{transform:go(-5,0,-4),offset:.05},{transform:go(5+x,y,4),offset:.1},{transform:go(-4+x*2,y*2,-3),offset:.15},{transform:go(x*5,y*5,w*3),offset:.21},
+      {transform:go(x*6,y*6,w*5),offset:.33,easing:'cubic-bezier(.2,.8,.5,1)'},{transform:go(x*34,y*24-26,w*50),offset:.5,easing:'cubic-bezier(.5,0,.9,.6)'},{opacity:1,offset:.86},{transform:go(x*82+w*20,430+y*40,w*260),opacity:0}],{duration:rest+rnd(-90,90)}).onfinish=()=>p.remove()});
+  setTimeout(()=>sparks(e,7,85),rest*.33);
+}
+// level complete: won stars slam into place one by one, then any lost ones appear, crack and fall
+function award(all,s){
+  const u=unit(),step=calm.matches?0:430;
+  all.forEach((e,n)=>setTimeout(()=>{if(!e.isConnected)return;const i=e.querySelector('i');
+    if(calm.matches)return void e.classList.toggle('on',n<s);
+    e.classList.add('hit','on');
+    if(n<s){i.animate([{transform:'scale(3.4) rotate(-50deg)',opacity:0},{transform:'scale(1)',opacity:1,offset:.45,easing:'ease-out'},{transform:'scale(.84)',offset:.6},{transform:'scale(1.1)',offset:.8},{transform:'none'}],{duration:560,easing:'cubic-bezier(.6,0,1,.7)'});
+      setTimeout(()=>{sparks(e,s==3&&n==2?26:12,s==3&&n==2?230:150);$('panel').animate([{transform:'none'},{transform:`translateY(${9*u}px)`},{transform:`translateY(${-3*u}px)`},{transform:'none'}],{duration:220})},250)}
+    else{i.animate([{opacity:0},{opacity:1}],{duration:260});setTimeout(()=>crack(e,true),430)}
+    setTimeout(()=>e.classList.remove('hit'),620)},300+n*step));
+}
+
+/* ---------- main page: the level map ---------- */
+// A glass tube winds up a 3-wide slate with a level on every second square. Potion fills it as levels are finished.
+const spots=LEVELS.length+1,stops=2*(spots-1),rows=(stops/3|0)+1,trail=[...Array(stops+1)].map((_,k)=>{const r=k/3|0,c=k%3;return(rows-1-r)*3+(r%2?2-c:c)});
+const map=new Liquid($('roadliquid'),$('roadshadow'),PAD,890,rows*270+80),doneCount=()=>{let i=0;while(i<LEVELS.length&&save.best[id(LEVELS[i])])i++;return i};
+let flow=0,reach=-1,next=null,wait=0,roadDirty=true; // squares the potion has reached; medallion it has reached; level to open when it arrives
+const ready=i=>i===0||!!save.best[id(LEVELS[i-1])]||!!save.best[id(LEVELS[i])];
+function tally(t){clearTimeout(tally.t);const n=LEVELS.reduce((a,l)=>a+(save.best[id(l)]?.stars||0),0);write('tally',t||`World 1  •  ${n} of ${LEVELS.length*3} stars`);if(t)tally.t=setTimeout(tally,2400)}
+function nodes(){ // medallions light up when the potion gets to them
+  const got=Math.floor(flow/2+.02);if(got===reach)return;const first=reach<0;reach=got;
+  $('nodes').innerHTML=[...Array(spots)].map((_,i)=>{const c=trail[i*2],L=LEVELS[i],b=L&&save.best[id(L)],k=b&&(i<=got||i>doneCount())?'done':L&&i<=got?'now':'lock';
+    return`<button class="node t ${k}" data-i="${i}" style="--x:${PAD+(c%3+.5)*270};--y:${PAD+((c/3|0)+.5)*270}" aria-label="${L?`Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}`:'More levels soon'}"><b class="serif">${L?L.level:''}</b>${stars(b?b.stars:0)}</button>`}).join('');
+  const e=$('nodes').children[got];if(!first&&e&&!calm.matches){e.animate([{transform:'scale(.7)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:480,easing:'ease-out'});if(LEVELS[got])sparks(e,16,190)}
+}
+const half=()=>!G.won&&G.paths.some(p=>p.length);
+const suggest=()=>{const d=doneCount();if(half())return G.i;if(d<LEVELS.length)return d;let w=0;LEVELS.forEach((l,i)=>{if(save.best[id(l)].stars<save.best[id(LEVELS[w])].stars)w=i});return w};
+function goHome(then){
+  close();home=true;$('home').className='';$('stage').inert=true;reach=-1;next=typeof then=='number'?then:null;wait=0;roadDirty=true;
+  const to=2*doneCount();if(calm.matches||flow>to)flow=to;nodes();tally();
+  const i=suggest();write('go',half()?`Keep playing level ${LEVELS[i].level}`:save.best[id(LEVELS[i])]?`Play level ${LEVELS[i].level} again`:`Play level ${LEVELS[i].level}`);
+}
+function enter(i){
+  if(i!==G.i||G.won)start(i);home=false;next=null;$('home').className='gone';$('stage').inert=false;close();prev=performance.now();G.dirty=true;
+  const intro=G.L.valves.length?'valve':'draw';if(!save.seen[intro])rules(intro);
+}
+$('go').onclick=()=>enter(next??suggest());
+$('nodes').addEventListener('click',e=>{const b=e.target.closest('.node');if(!b)return;const i=+b.dataset.i;if(LEVELS[i]&&ready(i))return enter(i);
+  b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tally(LEVELS[i]?`Finish level ${LEVELS[i-1].level} first`:'More levels are on the way')});
+let roadDrawn=0;
+function road(now,dt){
+  const to=2*doneCount(),moving=flow<to;if(moving){flow=Math.min(to,flow+dt/520*Math.max(1,(to-flow)/1.6));nodes();if(flow>=to){save.flow=flow;keep()}}
+  else if(next!==null&&!wait)wait=setTimeout(()=>{wait=0;if(home&&next!==null)enter(next)},650);
+  if(!moving&&!roadDirty&&(calm.matches||now-roadDrawn<32))return;
+  const all=Liquid.curve(trail,3,810),L=[{color:'#8fb3b5',glass:1,pts:all}];if(flow>.02)L.push({color:4,pts:Liquid.cut(all,flow)});
+  map.draw(L,36,calm.matches?0:now/1000,roadDirty);roadDrawn=now;roadDirty=false;
+}
+
 /* ---------- picture loop ---------- */
-const calm=matchMedia('(prefers-reduced-motion:reduce)');
 let prev=performance.now(),drawn=0;
 function aim(j){ // squares the tube should run through, and how far along them (in squares)
   const s=stroke&&stroke.j===j?stroke:null,p=s&&(s.live||!G.paths[j].length)?s.path:G.paths[j];
@@ -177,6 +239,7 @@ function aim(j){ // squares the tube should run through, and how far along them 
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(100,now-prev);prev=now;
+  if(home)return road(now,dt);
   if(!open&&!G.won&&!document.hidden)G.ms+=dt;
   const t=clock(G.ms);if($('time').textContent!==t)$('time').textContent=t;
   let busy=G.dirty||!!stroke||!!G.pulse;
@@ -192,8 +255,8 @@ function frame(now){
   liquid.draw(G.show.map((d,j)=>d.T>.02?{color:G.L.lines[j].color,pts:Liquid.cut(Liquid.curve(d.cells,G.n,BOARD),d.T),pulse:G.pulse?(now-G.pulse)*1.6-120:undefined}:null).filter(Boolean),TUBE*G.C,calm.matches?0:now/1000,busy);
   drawn=now;G.dirty=false;
 }
-const fit=()=>{liquid.size($('play').getBoundingClientRect().width);G.dirty=true};
-liquid.onready=fit;new ResizeObserver(fit).observe(play);
+const fit=()=>{liquid.size($('play').offsetWidth);map.size($('road').offsetWidth);G.dirty=roadDirty=true};
+liquid.onready=map.onready=fit;new ResizeObserver(fit).observe(play);
 addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)keep()});
 window.claude?.hot?.snapshot?.(state);
 function boot(d){
@@ -202,7 +265,7 @@ function boot(d){
   // only bring back a half-played board if it still fits the level
   const fits=L&&Array.isArray(w.paths)&&w.paths.length==L.lines.length&&w.paths.every((p,j)=>!p.length||[L.lines[j].path[0],L.lines[j].path[L.lines[j].path.length-1]].includes(p[0]));
   start(Math.max(0,i),fits?{paths:w.paths,moves:w.moves,last:w.last,ms:w.ms,hints:w.hints}:undefined);
-  requestAnimationFrame(frame);
+  flow=Math.min(save.flow||0,2*doneCount());goHome();requestAnimationFrame(frame);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }
