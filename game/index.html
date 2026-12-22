@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Potion Works</title>
-<meta name="claude:search" content="A connect-the-matching-dots puzzle game for phones. Draw glossy tubes of bubbling liquid between matching dots with a finger, fill every square, and send lines the right way through brass one-way valves. Dark carved wood, cracked slate tiles and five levels with stars, a timer, undo and hints. Similar to flow, pipe or link puzzles.">
+<meta name="claude:search" content="A connect-the-matching-dots puzzle game for phones. Draw glossy tubes of bubbling liquid between matching dots with a finger, fill every square, and send lines the right way through brass one-way valves. Dark carved wood, cracked slate tiles and fifty levels with stars, a timer, undo and hints. Similar to flow, pipe or link puzzles.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b323b">
 <link rel="stylesheet" href="fonts.css">
@@ -22,7 +22,10 @@ body{position:fixed;inset:0;display:grid;place-items:center;background:#062129 u
 .puffed>canvas{position:absolute;pointer-events:none;max-width:none}
 #panel :is(h1,p,b,small,button){position:relative}
 .shard,.spark{position:absolute;pointer-events:none}
-.shard{inset:0;background:url(art/star-on.webp) center/100% 100%}.star.hit i{transition:none}
+.star.hit i{transition:none}
+#fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9}   /* stars that have come loose travel over everything */
+#fx *{position:absolute}.loose{transform-origin:47% 48.5%}.loose u{inset:0;background:url(art/star-on.webp) center/100% 100%;transform-origin:47% 48.5%}
+#why{opacity:0}
 .spark{left:47%;top:48%;width:calc(16*var(--u));height:calc(16*var(--u));margin:calc(-8*var(--u));border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbe0,#ffd23c 45%,#b06a08)}
 #hud{position:relative;z-index:4;pointer-events:none}
 .serif{font-family:Title,"DejaVu Serif",Georgia,serif}
@@ -40,10 +43,17 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .dot{transition:transform .16s cubic-bezier(.3,1.8,.5,1)}.dot.on{transform:scale(1.13)}
 .dot.pop{animation:pop .42s}@keyframes pop{35%{transform:scale(1.25)}70%{transform:scale(.95)}}
 .valve{transform-origin:50%}.valve.no{animation:no .4s}@keyframes no{20%,60%{transform:translate(calc(var(--dx)*-9*var(--u)),calc(var(--dy)*-9*var(--u)))}40%,80%{transform:translate(calc(var(--dx)*6*var(--u)),calc(var(--dy)*6*var(--u)))}}
-#home{position:fixed;inset:0;display:grid;place-items:center;background:#062129 url(art/backdrop.webp) center/cover;transition:opacity .3s,visibility .3s,transform .3s}
+#home{position:fixed;inset:0;background:#062129 url(art/backdrop.webp) center/cover;transition:opacity .3s,visibility .3s,transform .3s}
 #home.gone{opacity:0;visibility:hidden;transform:scale(1.06)}
-#home>div{position:relative;width:calc(1000*var(--u));height:calc(1810*var(--u))}
-#road{overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}#road::-webkit-scrollbar{display:none}
+#worlds{position:absolute;inset:0;display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:none;touch-action:pan-x pan-y;scrollbar-width:none}#worlds::-webkit-scrollbar{display:none}
+.world{flex:0 0 100%;display:grid;place-items:center;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.sheet{position:relative;isolation:isolate;width:calc(1000*var(--u));height:calc(1810*var(--u))}
+.turn{--w:253;--h:265;--y:1531}.next{--x:763;background-image:url(art/btn-next.webp)}.prev{--x:-26;background-image:url(art/btn-prev.webp)}
+.look{object-fit:cover;filter:brightness(.8) saturate(.85)}.dim{background:linear-gradient(#0009,#0005 30%,#0000 45%)}
+.lock{--x:324;--y:830;--w:397;--h:412;background-image:url(art/node-lock.webp),radial-gradient(circle at 44.4% 42.8%,#04141bd9 33%,#0000 35%);border-radius:50%}.lock.no{animation:shy .4s}
+.need{white-space:normal;font-size:calc(46*var(--u));line-height:1.35}
+.back{position:absolute;left:calc(130*var(--u));top:calc(1552*var(--u));width:calc(700*var(--u));height:calc(180*var(--u));margin:0;padding:0 calc(20*var(--u)) calc(30*var(--u)) 0}
+#road{overflow:hidden auto;touch-action:pan-x pan-y;overscroll-behavior:auto contain;scrollbar-width:none}#road::-webkit-scrollbar{display:none}
 #strip{padding:calc(24*var(--u)) 0;background:url(art/slate.webp) 0 100%/100% auto repeat-y}#track{position:relative}
 #road canvas{position:absolute;inset:0;width:100%;height:100%}
 .node{position:absolute;width:calc(270*var(--u));height:calc(280*var(--u));left:calc((var(--x) - 120)*var(--u));top:calc((var(--y) - 120)*var(--u));background:url(art/node-lock.webp) center/100% 100%;border-radius:50%}
@@ -56,7 +66,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .node.now{animation:beat 1.5s ease-in-out infinite}@keyframes beat{50%{transform:scale(1.07)}}
 .node.now{filter:drop-shadow(0 0 calc(16*var(--u)) #5dff9a) drop-shadow(0 0 calc(30*var(--u)) #2fe07088)}
 .node.no{animation:shy .4s}@keyframes shy{20%,60%{transform:translateX(calc(-9*var(--u)))}40%,80%{transform:translateX(calc(9*var(--u)))}}
-#go{position:absolute;left:calc(120*var(--u));top:calc(1552*var(--u));width:calc(780*var(--u));height:calc(200*var(--u));margin:0;padding-bottom:calc(32*var(--u));font-size:calc(54*var(--u))}
+#go{position:absolute;left:calc(16*var(--u));top:calc(1546*var(--u));width:calc(780*var(--u));height:calc(200*var(--u));margin:0;padding:0 calc(24*var(--u)) calc(32*var(--u)) 0;font-size:calc(49*var(--u))}
 #shade{position:fixed;inset:0;display:grid;place-items:center;background:#020c10b8;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #shade.open{opacity:1;visibility:visible}#shade.dark{background:#020c10f2}
 #panel{width:calc(860*var(--u));padding:calc(86*var(--u)) calc(74*var(--u)) calc(108*var(--u));border-image:url(art/panel.webp) 105 105 160 105 fill/calc(81*var(--u)) calc(81*var(--u)) calc(123*var(--u)) calc(81*var(--u)) stretch;display:grid;justify-items:center;gap:calc(20*var(--u));text-align:center;filter:drop-shadow(0 calc(40*var(--u)) calc(34*var(--u)) #000c);transform:translateY(calc(50*var(--u)));transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
@@ -102,15 +112,16 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
  <button class="a pic" id="restart" style="--x:496;--y:1538;--w:270;--h:280;background-image:url(art/btn-restart.webp)"><span class="t name">Restart</span></button>
  <button class="a pic" id="levels" style="--x:730;--y:1538;--w:270;--h:280;background-image:url(art/btn-levels.webp)"><span class="t name">Levels</span></button>
 </main>
-<section id="home" aria-label="Level map"><div>
+<section id="home" aria-label="Level map"><div id="worlds"><div class="world"><div class="sheet">
  <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
  <h1 class="a t serif" style="--x:60;--y:96;--w:880;--h:90;font-size:calc(80*var(--u));line-height:calc(90*var(--u))">Potion Works</h1>
  <div class="a t" id="tally" role="status" style="--x:60;--y:184;--w:880;--h:44;font-size:calc(34*var(--u))"></div>
  <div class="a" id="road" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip"><div id="track"><canvas id="roadshadow"></canvas><canvas id="roadliquid"></canvas><div id="nodes"></div></div></div></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
- <button class="wide go t" id="go"></button>
-</div></section>
+ <button class="wide go t" id="go"></button><button class="a pic turn next" data-to="1" aria-label="Next world"></button>
+</div></div></div></section>
 <div id="shade"><section id="panel" class="t" role="dialog" aria-modal="true"></section></div>
+<div id="fx" aria-hidden="true"></div>
 <script src="levels.js"></script>
 <script src="liquid.js"></script>
 <script src="putty.js"></script>

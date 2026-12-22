@@ -118,6 +118,9 @@ def backdrop():
 def buttons():
     for n in ('menu','pause'):      # disc centre (101,100) in a 220x230 picture
         p=Piece(220,230,n); p.slab(p.disc(101,100,62)); p.putty(p.drawn(ICON[n])); p.save('btn-'+n)
+    for n,q in (('prev',-1),('next',1)):   # turn to the world on the left or right
+        def tri(d,k,q=q): d.line([(k*(101-q*13),k*70),(k*(101+q*17),k*100),(k*(101-q*13),k*130)],fill=255,width=round(k*17),joint='curve'); [d.ellipse([k*(x-8.5),k*(y-8.5),k*(x+8.5),k*(y+8.5)],fill=255) for x,y in ((101-q*13,70),(101-q*13,130))]
+        p=Piece(220,230,n); p.slab(p.disc(101,100,62)); p.putty(p.drawn(tri)); p.save('btn-'+n)
     for n in ('undo','hint','restart','levels'):   # disc centre (122,122) in 270x280
         p=Piece(270,280,n); p.slab(p.disc(122,122,84),18); p.carve(54,54,136,136,68,13,9,9,5,.3)
         if n=='hint':
@@ -156,6 +159,10 @@ def panels():
 def board6(): board5(6)
 @piece
 def board7(): board5(7)
+@piece
+def board8(): board5(8)
+@piece
+def board9(): board5(9)
 @piece
 def board5(n=5):   # the square playing area is 840 wide, starting at (80,80) of a 1110x1170 picture
     p=Piece(1110,1170,f'board{n}'); O,S=80,840; b=p.rrect(O-42,O-42,S+84,S+84,60); p.shadow(b,30,70,30,.65); alb,th,sp,pw=p.material(*WOOD)
@@ -197,6 +204,15 @@ def home():   # the main page: name sign, the frame of the level map, and the sl
     p=Piece(872,1080+240,'slate'); alb,th,sp,pw=p.material(*SLATE); H=round(1080*K); m=p.H-H; t=np.linspace(0,1,m,dtype=np.float32)[:,None]; t=t*t*(3-2*t)
     for x in (alb,th): u=t[...,None] if x.ndim==3 else t; x[:m]=x[H:H+m]*(1-u)+x[:m]*u     # the top continues the bottom, so it can repeat
     w=30; roll=lambda x:np.concatenate([x[H-w:H],x[:H],x[:w]]); q=Piece(872,1080,'slate'); q.over(p.light(roll(alb)*.71,roll(th),sp,pw)[w:w+H],np.ones((H,q.W),np.float32)); q.save('slate',84)
+@piece
+def worlds():   # a look at each locked world through the frame of the map: its approved picture, with its own backdrop above
+    from PIL import Image
+    root=Path(__file__).resolve().parent.parent
+    for f in sorted((root/'art/worlds').glob('*.jpg'))[1:]:
+        im=np.asarray(Image.open(f).convert('RGB')).astype(np.float32); W,H=960,1270; k=W/1000; pic=cv2.resize(im,(W,round(im.shape[0]*k)),interpolation=cv2.INTER_AREA)
+        top=round(118*k); bot=pic[top:]; y0=H-len(bot); sky=cv2.resize(cv2.GaussianBlur(im[4:112,4:200],(0,0),1.2),(W,y0+90),interpolation=cv2.INTER_CUBIC)
+        out=np.zeros((H,W,3),np.float32); out[:y0+90]=sky[:y0+90]; a=np.clip(np.arange(len(bot))/34,0,1)[:,None,None]; out[y0:]=out[y0:]*(1-a)+bot*a
+        g=root/'game/art'/f'world{int(f.name[:2])}.webp'; Image.fromarray(np.clip(out,0,255).astype(np.uint8)).save(g,quality=74,method=6); print(g.name,g.stat().st_size//1024,'KB')
 @piece
 def nodes():   # the level medallions: filled with potion, next to play, locked
     for n,rim,k in (('done',RIM,1),('now','#e2b04e',1),('lock','#59626a',.55)):   # centre (120,120) in 270x280
