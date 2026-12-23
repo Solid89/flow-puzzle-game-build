@@ -3,6 +3,7 @@ Run from the project root: W=4 python3 tools/render_worlds.py [base special thin
 "base" is the common set (boards, buttons, plaques ...) of render_game_art.py in this world's materials."""
 from render_game_art import *
 import render_game_art as A
+A.OUT=OUT=Path(__file__).resolve().parent.parent/'pieces'   # tools/pack_art.py puts them in the game
 w=int(WN); WHITE=np.ones(3,np.float32)
 def base_set():
     for k in ('buttons','plaques','panels','board5','board6','board7','board8','board9','board10','dots','nodes','home'): P[k]()

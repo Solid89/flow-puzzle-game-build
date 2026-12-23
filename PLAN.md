@@ -55,6 +55,8 @@ Adds to DESIGN.md; where the two differ, this file is newer.
   Their text and names are in game/worlds.js, levels in game/levels4.js to levels10.js. Made with tools/gen_worlds.cpp, checked by
   tools/check_worlds.py, pictures from tools/render_worlds.py, played by tools/play_worlds.js. Every board needs its special squares:
   without them it would have more than one answer (portals, which cannot be left out, excepted).
+- The pictures of worlds 4 to 10 are drawn into pieces/ and bundled into game/packs/ (tools/pack_art.py), one file a world, fetched when
+  the world comes near: the page that shows the game may hold 512 files at most, and the game starts faster.
 - Only the map on screen and its neighbours are kept in memory, and worlds 2 to 10 share three drawing surfaces, for the sake of phones.
 - `SETS` in game/game.js lists the playable worlds. Pictures of world N are named name-N (render with W=N).
 - iPhones paint a layer with mix-blend-mode as a solid sheet over the garden: use plain see-through layers.

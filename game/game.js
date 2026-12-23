@@ -13,7 +13,11 @@ const SETS=[
 MORE.forEach((w,i)=>SETS.push({w:i+4,btn:'case',levels:[LEVELS4,LEVELS5,LEVELS6,LEVELS7,LEVELS8,LEVELS9,LEVELS10][i],...w}));
 SETS.forEach(w=>w.levels.forEach(l=>l.w=w.w));
 let W=SETS[0];              // the world being played or looked at
-const sx=(w=W)=>w.w>1?w.w:'',pic2=(n,w=W)=>`art/${n}${w.w>1?'-'+w.w:''}.webp`;   // ids and pictures of every world but the first end in its number
+// Worlds 4 to 10 keep their pictures in one file each, packs/world4.json and so on, fetched when the world comes near. art(name): where a picture is.
+const raw={},urls={},packs={},ready=w=>w.w<4||packs[w.w]===true;
+const art=n=>urls[n]??=raw[n]?URL.createObjectURL(new Blob([Uint8Array.from(atob(raw[n]),c=>c.charCodeAt(0))],{type:'image/webp'})):`art/${n}.webp`,arts=h=>h.replace(/art\/([\w-]+)\.webp/g,(_,n)=>art(n));
+const bring=w=>ready(w)?Promise.resolve():packs[w.w]??=fetch(`packs/world${w.w}.json`).then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>{Object.assign(raw,d);packs[w.w]=true;looks(w)}).catch(e=>{delete packs[w.w];throw e});
+const sx=(w=W)=>w.w>1?w.w:'',pic2=(n,w=W)=>art(n+(w.w>1?'-'+w.w:''));   // ids and pictures of every world but the first end in its number
 const TO={right:[1,0],left:[-1,0],down:[0,1],up:[0,-1]};
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}};
 let save={best:{},seen:{},...load()};
@@ -33,11 +37,11 @@ function start(i,w=W){
   const at=(c,off,w,h)=>{const s=G.C/168;return`--x:${(c%n+.5)*G.C-off*s};--y:${((c/n|0)+.5)*G.C-off*s};--w:${w*s};--h:${h*s};`};
   $('board').style.backgroundImage=`url(${pic2('board'+n)})`;
   const own=(n,c,cls='',z=200,css='')=>`<div class="s ${cls}" data-c="${c}" style="${at(c,z/2,z,z)}${css}background-image:url(art/${n}-${W.w}.webp)"></div>`,way=(a,b)=>b-a==1?'right':a-b==1?'left':b>a?'down':'up';
-  $('under').innerHTML=(L.ice||[]).map(c=>own('ice',c)).join('')+(L.currents||[]).flatMap(q=>q.map(c=>own('stream-'+way(...q),c))).join('')+(L.boulders||[]).map(b=>own('pit',b.hole,'pit')+own('boulder',b.at,'rock',200,`--dx:${(b.hole%n-b.at%n)*G.C};--dy:${((b.hole/n|0)-(b.at/n|0))*G.C};`)).join('')
-    +(L.gates||[]).map((g,i)=>own(`gate${i+1}-shut`,g.gate,'gate')).join('')+(L.gears||[]).map(g=>own('wheel-'+g.kind+g.turn,g.at,'wheel')).join('')+L.valves.map(v=>`<div class="s" style="${at(v.at,100,200,200)}background-image:url(art/valve-${v.to}-under.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<div class="s" data-c="${c}" style="${at(c,100,200,200)}background-image:url(art/bridge.webp)"></div>`).join('')+(L.prisms||[]).map(z=>`<div class="s" style="${at(z.at,100,200,200)}background-image:url(art/socket-3.webp)"></div>`).join('');
-  $('over').innerHTML=(L.currents||[]).flatMap(q=>q.map(c=>own('foam-'+way(...q),c,'foam'))).join('')+(L.portals||[]).flatMap((q,i)=>q.map(c=>own('portal'+(i+1),c,'portal'))).join('')+(L.gates||[]).map((g,i)=>own(`lamp${i+1}-off`,g.lamp,'lantern')).join('')+(L.stars||[]).map(c=>own('stop',c,'stop')).join('')+L.valves.map(v=>`<div class="s valve" data-c="${v.at}" style="${at(v.at,100,200,200)}--dx:${TO[v.to][0]};--dy:${TO[v.to][1]};background-image:url(art/valve-${v.to}-over.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<i class="s eave" hidden data-c="${c}" style="${at(c,35,70,184).replace(/--y:[^;]*/,`--y:${((c/n|0)+.5)*G.C-92*G.C/168}`)}"></i>`).join('')
+  $('under').innerHTML=arts((L.ice||[]).map(c=>own('ice',c)).join('')+(L.currents||[]).flatMap(q=>q.map(c=>own('stream-'+way(...q),c))).join('')+(L.boulders||[]).map(b=>own('pit',b.hole,'pit')+own('boulder',b.at,'rock',200,`--dx:${(b.hole%n-b.at%n)*G.C};--dy:${((b.hole/n|0)-(b.at/n|0))*G.C};`)).join('')
+    +(L.gates||[]).map((g,i)=>own(`gate${i+1}-shut`,g.gate,'gate')).join('')+(L.gears||[]).map(g=>own('wheel-'+g.kind+g.turn,g.at,'wheel')).join('')+L.valves.map(v=>`<div class="s" style="${at(v.at,100,200,200)}background-image:url(art/valve-${v.to}-under.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<div class="s" data-c="${c}" style="${at(c,100,200,200)}background-image:url(art/bridge.webp)"></div>`).join('')+(L.prisms||[]).map(z=>`<div class="s" style="${at(z.at,100,200,200)}background-image:url(art/socket-3.webp)"></div>`).join(''));
+  $('over').innerHTML=arts((L.currents||[]).flatMap(q=>q.map(c=>own('foam-'+way(...q),c,'foam'))).join('')+(L.portals||[]).flatMap((q,i)=>q.map(c=>own('portal'+(i+1),c,'portal'))).join('')+(L.gates||[]).map((g,i)=>own(`lamp${i+1}-off`,g.lamp,'lantern')).join('')+(L.stars||[]).map(c=>own('stop',c,'stop')).join('')+L.valves.map(v=>`<div class="s valve" data-c="${v.at}" style="${at(v.at,100,200,200)}--dx:${TO[v.to][0]};--dy:${TO[v.to][1]};background-image:url(art/valve-${v.to}-over.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<i class="s eave" hidden data-c="${c}" style="${at(c,35,70,184).replace(/--y:[^;]*/,`--y:${((c/n|0)+.5)*G.C-92*G.C/168}`)}"></i>`).join('')
     +L.lines.map((l,j)=>[l.path[0],l.path[l.path.length-1]].map(c=>G.prism[c]?'':`<div class="s dot" data-j="${j}" data-c="${c}" style="${at(c,80,200,210)}background-image:url(${pic2('dot'+l.color+(G.prism[G.trio[j]]?.mix[2]===l.color?'-mix':''))})"></div>`).join('')).join('')
-    +(L.prisms||[]).map(z=>`<div class="s prism" data-c="${z.at}" style="${at(z.at,100,200,200)}"><i></i><b></b></div>`).join('');
+    +(L.prisms||[]).map(z=>`<div class="s prism" data-c="${z.at}" style="${at(z.at,100,200,200)}"><i></i><b></b></div>`).join(''));
   write('where',`World ${W.w}  •  Level ${L.level}`);write('par',`${L.lines.length} moves in ${mins(LIMIT[n])}`);
   hud(true);keep();
 }
@@ -60,7 +64,7 @@ function special(j,a,b,from,p){
   return null}
 // a line left on ice slides on, and one left in a current is carried on, as far as nothing is in the way
 function glide(j,p){for(let k=0;k<G.n;k++){const a=p.at(-1),b=G.ice[a]?2*a-p.at(-2):G.flow[a];if(b===undefined||b<0||b>=G.n**2||!nextTo(a,b)||p.includes(b)||covered(b,j)||G.far[b]!==undefined||stop(j,a,b,p.at(-2),p)!==null)return;p.push(b)}}
-const face=(e,n)=>{const u=`url("art/${n}-${W.w}.webp")`;if(e.style.backgroundImage!==u)e.style.backgroundImage=u};
+const face=(e,n)=>{if(e.dataset.face!==n){e.dataset.face=n;e.style.backgroundImage=`url("${art(n+'-'+W.w)}")`}};
 function props(){if(W.w<4)return;const S=q=>document.querySelectorAll('#play '+q),turnOn=(e,on,fx)=>{if(e.classList.contains('on')===on)return;e.classList.toggle('on',on);if(on&&stroke){Sound.fx(...fx);if(!calm.matches)sparks(e,10,120)}};
   S('.lantern').forEach((e,i)=>{const on=covered(+e.dataset.c);turnOn(e,on,['node']);face(e,`lamp${i+1}-${on?'on':'off'}`);face(S('.gate')[i],`gate${i+1}-${on?'open':'shut'}`)});
   S('.stop').forEach((e,i)=>{const on=covered(+e.dataset.c);turnOn(e,on,['star',i%3]);face(e,on?'stop-on':'stop')});
@@ -214,7 +218,7 @@ const pause=()=>{acts=[];show('Paused',`<p>Level ${G.L.level}  •  ${clock(G.ms
 let acts=[];
 const btn=(t,f,go)=>`<button class="wide t${go?' go':''}" data-a="${acts.push(f)-1}">${t}</button>`;
 const stars=(s,id='')=>`<span class="stars" ${id}>${[0,1,2].map(i=>`<span class="pic star${i<s?' on':''}"><i></i></span>`).join('')}</span>`;
-function show(title,html,dark){$('panel').innerHTML=`<h1 class="serif">${title}</h1>${html}`;$('shade').className='open '+(dark||'');$('stage').inert=true;open=title;$('panel').querySelector('.go')?.focus({preventScroll:true,focusVisible:false})}
+function show(title,html,dark){html=arts(html);$('panel').innerHTML=`<h1 class="serif">${title}</h1>${html}`;$('shade').className='open '+(dark||'');$('stage').inert=true;open=title;$('panel').querySelector('.go')?.focus({preventScroll:true,focusVisible:false})}
 function close(){award.n++;$('fx').replaceChildren();$('shade').className='';$('stage').inert=home;open=null;acts=[]}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a]()});
 const SQUARE=/^(valve|stream|foam|ice|portal|lamp|gate|stop|boulder|plug|wheel)/,NEWS={valve:'one-way valve',bridge:'bridges',prism:'color crystals',ice:'sliding ice',portal:'portals',lamp:'lanterns and gates',star:'star stops',rock:'boulders',flow:'water currents',gear:'turning gears'};
@@ -329,9 +333,9 @@ $('beds').innerHTML=[...Array(BEDS).keys()].map(i=>`<button class="bed" data-i="
 function gsay(t){clearTimeout(gsay.t);const n=beds().slice(plot*BEDS,plot*BEDS+BEDS).filter(Boolean).length;write('gtally',t||`${n} of ${BEDS} plants  •  ${coins()} coins`);if(t)gsay.t=setTimeout(gsay,3200)}
 const plotOf=i=>$('beds').children[i%BEDS],gold=i=>i%BEDS==GOLD;
 function bed(i){if(part(i)!=plot)return;const b=beds()[i],e=plotOf(i),w=waiting(),can=!b&&w.some(k=>rare(k)==gold(i));let h='';
-  if(b){const s=grown(b),[a,z]=need(b[0]),from=s?a:0,to=s?z:a;h=`<img class="s${s}${wilted(b)?' wilt':''}" alt="" src="art/${picture(b)}.webp" style="animation-delay:${-i*1.7}s">`+(s<2?`<span class="pips">${[...Array(to-from)].map((_,k)=>`<i class="${k<b[1]-from?'on':''}"></i>`).join('')}</span>`:'')}
+  if(b){const s=grown(b),[a,z]=need(b[0]),from=s?a:0,to=s?z:a;h=`<img class="s${s}${wilted(b)?' wilt':''}" alt="" src="${art(picture(b))}" style="animation-delay:${-i*1.7}s">`+(s<2?`<span class="pips">${[...Array(to-from)].map((_,k)=>`<i class="${k<b[1]-from?'on':''}"></i>`).join('')}</span>`:'')}
   if(e.was!==h){e.was=h;e.innerHTML=h}e.classList.toggle('can',can);e.setAttribute('aria-label',b?`${PLANTS[b[0]]}, ${wilted(b)?'wilted, needs water':left(b)?drops(left(b))+' to bloom':'in full bloom'}`:gold(i)?'Gold bed, empty':'Empty bed')}
-function garden(){if(plot&&!opened(SETS[plot]))plot=0;for(let i=0;i<BEDS;i++)bed(plot*BEDS+i);adorn();weather();gsay();badge();
+function garden(){if(plot&&!opened(SETS[plot]))plot=0;if(!ready(SETS[plot]))return bring(SETS[plot]).then(garden,()=>{plot=0;garden()});for(let i=0;i<BEDS;i++)bed(plot*BEDS+i);adorn();weather();gsay();badge();
   $('swap').hidden=!opened(SETS[1]);$('swap').classList.toggle('low',beds().some((b,i)=>part(i)!=plot&&wilted(b)));$('leave').dataset.to=plot;write('gname',SETS[plot].garden);$('gname').classList.toggle('long',SETS[plot].garden.length>14);$('garden').className='world'+(plot?' g'+(plot+1):'')}
 $('swap').onclick=()=>{do plot=(plot+1)%SETS.length;while(!opened(SETS[plot]));garden();if(!calm.matches)$('beds').animate([{opacity:0,transform:`translateX(${plot?30:-30}%)`},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'})};
 function plant(i,k){Sound.fx('plant');beds()[i]=[k,0,Date.now()];keep();garden();gsay('Planted! Tap it to water it');const e=plotOf(i);if(calm.matches)return;sparks(e,12,120);
@@ -347,6 +351,7 @@ function tend(i){const b=beds()[i],e=plotOf(i),ok=waiting().filter(k=>rare(k)==g
   if(b){if(grown(b)==2&&!wilted(b)){const d=Math.max(1,Math.ceil(WILT-(Date.now()-b[2])/DAY));gsay(`${PLANTS[b[0]]}: thirsty in ${d} day${d>1?'s':''}`);if(!calm.matches)e.querySelector('img').animate([{transform:'none'},{transform:'rotate(-7deg)'},{transform:'rotate(6deg)'},{transform:'rotate(-3deg)'},{transform:'none'}],700);return}
     return water()>0?pour(i):gsay('Out of water. Win it or visit the shop')}
   if(ok.length==1)return plant(i,ok[0]);
+  const away=ok.slice(0,12).map(k=>SETS[part(k)]).filter(w=>!ready(w));if(away.length)return Promise.all(away.map(bring)).then(()=>tend(i),()=>gsay('No connection. Try again'));
   if(ok.length){acts=[];show('Plant a seed','<p>Tap the one you want here</p>'+ledges(ok,k=>`<button data-a="${acts.push(()=>{close();plant(i,k)})-1}" aria-label="${PLANTS[k]}"><img alt="" src="art/plant${k+1}.webp"></button>`)+btn('Not now',close));return}
   if(gold(i))return gsay(`For the rare seed from ${seedAt(plot*BEDS+RARE)}`);
   const w=SETS[plot],k=earned().kinds.filter(k=>part(k)==plot&&!rare(k)).length<RARE?seedLevel.find(l=>!save.best[id(w.levels[l])]):undefined;gsay(k===undefined?'All your seeds are planted':`Your next seed is at ${plot?w.name+' ':''}level ${k+1}`)}
@@ -385,7 +390,7 @@ for(const b of ['store','store2'])$(b).onclick=()=>store();
 const SKIES={day:{n:'Day',s:0,d:1},night:{n:'Night',s:15,d:1},auto:{n:'Real time',s:15,d:1,t:'Dark from 7 in the evening to 6 in the morning'},summer:{n:'Summer',s:0},autumn:{n:'Autumn',s:40},winter:{n:'Winter',s:80},spring:{n:'Spring',s:130}};
 const sky=()=>({s:'summer',d:'day',...save.sky}),dark=()=>{const h=new Date().getHours(),d=sky().d;return d=='night'||d=='auto'&&(h<6||h>=19)};
 function weather(){const {s}=sky(),n=dark(),lamp=!!save.out?.lantern,own=s=='summer'&&plot>2?'-w'+(plot+1):s=='summer'?'':'-'+s,sig=[s,n,lamp,own].join();$('sky').classList.toggle('low',(save.skies||0)<open_());if(weather.was===sig)return;weather.was=sig;
-  $('ground').src=`art/garden${own}.webp`;$('sky').style.backgroundImage=`url(art/sky-${n?'night':s=='summer'?'day':s}.webp)`;
+  $('ground').src=art('garden'+own);$('sky').style.backgroundImage=`url(art/sky-${n?'night':s=='summer'?'day':s}.webp)`;
   const many=(k,f)=>[...Array(k)].map((_,i)=>f(i)).join(''),r=(a,b)=>rnd(a,b).toFixed(1);
   $('air').className='a'+(n?' dark':'');$('air').innerHTML=(n&&lamp?'<i class="lamp"></i>':'')+(n&&s!='winter'?many(11,()=>`<i class="fly" style="left:${r(4,92)}%;top:${r(5,92)}%;--t:${r(5,9)}s;--s:${r(-90,90)};--d:-${r(0,9)}s"></i>`):'')
     +(s=='summer'?'':many(s=='winter'?30:13,i=>`<i class="fall ${s=='winter'?'snow':s=='autumn'?'leaf'+(1+i%2):'petal'}" style="left:${r(-6,98)}%;--t:${r(8,15)}s;--s:${r(-120,120)};--d:-${r(0,15)}s;--z:${r(.5,1.1)}"></i>`))}
@@ -438,9 +443,9 @@ pages.insertAdjacentHTML('beforeend',WORLDS.map((w,i)=>i?`<div class="world them
  <button class="a pic turn prev" data-to="${i-1}" aria-label="Previous world"></button><button class="wide t back" data-to="0">Back to ${WORLDS[0]}</button>${i<WORLDS.length-1?`<button class="a pic turn next" data-to="${i+1}" aria-label="Next world"></button>`:''}
 </div></div>`:'').join(''));
 // the shared pieces in the materials of worlds 4 to 10
-document.head.append(Object.assign(document.createElement('style'),{textContent:SETS.slice(3).map(({w:k,back,ledge:l})=>`body.w${k}{background:${back} url(art/back${k}.webp) center/cover}.w${k} #panel{border-image-source:url(art/panel-${k}.webp)}.w${k} #panel .wide:not(.go){background-image:url(art/wide-wood-${k}.webp)}
+const looks=({w:k,back,ledge:l})=>document.head.append(Object.assign(document.createElement('style'),{textContent:arts(`body.w${k}{background:${back} url(art/back${k}.webp) center/cover}.w${k} #panel{border-image-source:url(art/panel-${k}.webp)}.w${k} #panel .wide:not(.go){background-image:url(art/wide-wood-${k}.webp)}
 .w${k} .ledge{background-image:linear-gradient(${l[0]},${l[1]} 18%,${l[2]} 70%,${l[3]})}#strip${k}{background-image:url(art/slate-${k}.webp)}#nodes${k} .node{background-image:url(art/node-lock-${k}.webp)}#nodes${k} .done{background-image:url(art/node-done-${k}.webp)}#nodes${k} .now{background-image:url(art/node-now-${k}.webp)}
-${[['water','water'],['seeds','seeds'],['store2','shop'],['leave','levels']].map(([e,n])=>`.g${k} #${e}{background-image:url(art/btn-${n}-${k}.webp)!important}`).join('')}.g${k}{background:url(art/back${k}.webp) center/100% 100%}.g${k} .gsign{background-image:url(art/sign${k}.webp)}.g${k} .gframe{background-image:url(art/frame${k}.webp)}`).join('')}));
+${[['water','water'],['seeds','seeds'],['store2','shop'],['leave','levels']].map(([e,n])=>`.g${k} #${e}{background-image:url(art/btn-${n}-${k}.webp)!important}`).join('')}.g${k}{background:url(art/back${k}.webp) center/100% 100%}.g${k} .gsign{background-image:url(art/sign${k}.webp)}.g${k} .gframe{background-image:url(art/frame${k}.webp)}`)}));
 // each world has its own frame, sign, buttons and sky; they are only fetched when that world is close
 function dress(){for(let i=Math.max(1,page-1);i<=Math.min(WORLDS.length-1,page+2);i++){const w=$('world'+(i+1));if(w.dataset.on)continue;w.dataset.on=1;for(const k of ['sign','frame','back','lock','prev','next','wide'])w.style.setProperty('--'+k,`url(art/${k}${i+1}.webp)`)}}
 pages.addEventListener('scroll',()=>{const was=page;page=Math.round(pages.scrollLeft/pages.clientWidth)-1;dress();if(was!=page){closeBy();watch(true);const m=here();if(m){W=m.w;skin();m.dirty=true}}pages.classList.toggle('grow',page<0)},{passive:true});
@@ -451,19 +456,21 @@ function gates(){
   mapOf(SETS[0]);
   closeBy();for(const w of SETS.slice(1)){if(opened(w))continue;const L=SETS[w.w-2],n=L.levels.filter(l=>save.best[id(l)]).length;write('need'+w.w,`Finish all ${L.levels.length} levels of ${L.name} to open`);write('toopen'+w.w,`${n} of ${L.levels.length} finished`)}}
 // Only the map on screen and its neighbours exist, so ten worlds cost a phone no more than three.
-function closeBy(){for(const w of SETS.slice(1)){if(!opened(w))continue;if(Math.abs(w.w-1-page)<2)layMap(w);else if(maps[w.w]){delete maps[w.w];$('world'+w.w).innerHTML=''}}}
-document.querySelectorAll('.peek').forEach(e=>e.onclick=()=>{const w=+e.closest('.world').id.slice(5);save.peek=1;keep();page=w-1;gates();garden();W=SETS[w-1];skin();Sound.fx('node')});
+// a world's pictures have come: show its map, and dress the screen in them if it is in view
+function arrive(){closeBy();const m=here();if(home&&m){W=m.w;skin();m.dirty=true}}
+function closeBy(){for(const w of SETS.slice(1)){if(!opened(w))continue;if(Math.abs(w.w-1-page)<2){if(ready(w))layMap(w);else bring(w).then(arrive,()=>setTimeout(closeBy,4000))}else if(maps[w.w]){delete maps[w.w];$('world'+w.w).innerHTML=''}}}
+document.querySelectorAll('.peek').forEach(e=>e.onclick=()=>{const w=+e.closest('.world').id.slice(5);save.peek=1;keep();page=w-1;gates();garden();bring(SETS[w-1]).then(arrive,()=>{});Sound.fx('node')});
 // the same screen in another world's materials: the pictures drawn for world 2 are called name-2, and so on
 function skin(){if(skin.was===W.w)return;skin.was=W.w;document.body.className=W.w>1?'w'+W.w:'';write('title',W.name);
-  $('stage').querySelectorAll('[style*="art/btn-"],[style*="art/plaque-"]').forEach(e=>e.style.backgroundImage=e.style.backgroundImage.replace(/art\/([a-z]+-[a-z]+)(-\d+)?\.webp/,(_,n)=>pic2(n)));
-  if(W.w>1&&!(skin.got??={})[W.w]){skin.got[W.w]=1;const t='-'+W.w;for(const n of [...{2:['bridge'],3:['prism-3','socket-3',...[2,4,5,6,7].map(k=>`dot${k}-mix-3`)],6:[1,2].flatMap(k=>[`lamp${k}-on-6`,`gate${k}-open-6`]),7:['stop-on-7'],8:['plug-8'],10:[0,1,2,3].map(k=>`wheel-bend${k}-10`).concat('wheel-straight0-10','wheel-straight1-10')}[W.w]||[],...[0,1,2,3,4,5,6,7].map(k=>`dot${k}`+t),'panel'+t,'board6'+t])new Image().src=`art/${n}.webp`}}
+  $('stage').querySelectorAll('[data-skin],[style*="art/btn-"],[style*="art/plaque-"]').forEach(e=>e.style.backgroundImage=`url("${pic2(e.dataset.skin??=e.style.backgroundImage.match(/art\/([a-z]+-[a-z]+)/)[1])}")`);
+  if(W.w>1&&!(skin.got??={})[W.w]){skin.got[W.w]=1;const t='-'+W.w;for(const n of [...{2:['bridge'],3:['prism-3','socket-3',...[2,4,5,6,7].map(k=>`dot${k}-mix-3`)],6:[1,2].flatMap(k=>[`lamp${k}-on-6`,`gate${k}-open-6`]),7:['stop-on-7'],10:[0,1,2,3].map(k=>`wheel-bend${k}-10`).concat('wheel-straight0-10','wheel-straight1-10')}[W.w]||[],...[0,1,2,3,4,5,6,7].map(k=>`dot${k}`+t),'panel'+t,'board6'+t])new Image().src=art(n)}}
 function layMap(w){const k=w.w,e=$('world'+k);if($('road'+k))return;
-  e.innerHTML=`<div class="sheet"><div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:var(--sign)"></div>
+  e.innerHTML=arts(`<div class="sheet"><div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:var(--sign)"></div>
  <h2 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(${w.name.length>13?56:66}*var(--u));line-height:calc(76*var(--u))">${w.name}</h2><div class="a t" id="tally${k}" role="status" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))"></div>
  <button class="a pic sound" aria-label="Sound" style="--x:784;--y:92;--w:120;--h:120"></button>
  <div class="a" id="road${k}" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip${k}"><div id="track${k}"><div id="nodes${k}"></div></div></div></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:var(--frame)"></div>
- <button class="a pic turn prev" data-to="${k-2}" aria-label="Previous world"></button>${[['shelf'+k,w.shelf,136,'btn-'+w.btn,'fresh'+k],['sprout'+k,'Garden',292,'btn-garden','sow'+k]].map(([id,n,x,a,b])=>`<button class="a pic" id="${id}" aria-label="${n}" style="--x:${x};--y:1524;--w:243;--h:252;background-image:url(art/${a}-${k}.webp)"><span class="a pic t" id="${b}" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button>`).join('')}<button class="a pic" id="go${k}" style="--x:468;--y:1546;--w:330;--h:194;background-image:url(art/btn-play.webp)"></button>${k<SETS.length?`<button class="a pic turn next" data-to="${k}" aria-label="Next world"></button>`:''}</div>`;
+ <button class="a pic turn prev" data-to="${k-2}" aria-label="Previous world"></button>${[['shelf'+k,w.shelf,136,'btn-'+w.btn,'fresh'+k],['sprout'+k,'Garden',292,'btn-garden','sow'+k]].map(([id,n,x,a,b])=>`<button class="a pic" id="${id}" aria-label="${n}" style="--x:${x};--y:1524;--w:243;--h:252;background-image:url(art/${a}-${k}.webp)"><span class="a pic t" id="${b}" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button>`).join('')}<button class="a pic" id="go${k}" style="--x:468;--y:1546;--w:330;--h:194;background-image:url(art/btn-play.webp)"></button>${k<SETS.length?`<button class="a pic turn next" data-to="${k}" aria-label="Next world"></button>`:''}</div>`);
   $('sprout'+k).onclick=()=>{plot=k-1;garden();turn(-1)};mapOf(w);speaker();badge()}
 pages.addEventListener('click',e=>{if(e.target.closest('.sound'))sound(close)});
 
@@ -485,7 +492,7 @@ function makeMap(w){
     nodes(){ // medallions light up when the potion gets to them
       const got=Math.floor(m.flow/2+.02);if(got===reach)return;const first=reach<0;reach=got;
       const box=q('nodes');for(let i=0;i<spots;i++){const c=trail[i*2],b=save.best[id(L[i])],k=b&&(i<=got||i>doneCount())?'done':i<=got?'now':'lock';
-        const html=`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="Level ${L[i].level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}"><b class="serif">${L[i].level}</b>${stars(b?b.stars:0)}${i%5==4?`<img class="hang ${w.art}${bottle(i/5|0,w)?'':' none'}" alt="" src="art/${w.art}${(i+1)/5}.webp">`:''}${b||!gift(i)?'':`<img class="gift" alt="" src="art/gift-${GIFT[gift(i)]}.webp">`}</button>`;
+        const html=arts(`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="Level ${L[i].level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}"><b class="serif">${L[i].level}</b>${stars(b?b.stars:0)}${i%5==4?`<img class="hang ${w.art}${bottle(i/5|0,w)?'':' none'}" alt="" src="art/${w.art}${(i+1)/5}.webp">`:''}${b||!gift(i)?'':`<img class="gift" alt="" src="art/gift-${GIFT[gift(i)]}.webp">`}</button>`);
         if(made[i]===html)continue;made[i]=html;const t=document.createElement('template');t.innerHTML=html;box.children[i]?box.children[i].replaceWith(t.content):box.append(t.content)}
       const e=box.children[got];if(!first&&e)Sound.fx('node');if(!first&&e&&!calm.matches){e.animate([{transform:'scale(.7)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:480,easing:'ease-out'});sparks(e,16,190)}},
     // keep the end of the potion in the middle of the window
@@ -561,6 +568,7 @@ addEventListener('pagehide',keep);document.addEventListener('visibilitychange',(
 window.claude?.hot?.snapshot?.(state);
 function boot(d){
   if(d&&d.best)save={...save,...d};
+  const at=SETS[(save.w||1)-1];if(!ready(at)&&opened(at))return bring(at).then(()=>boot(d),()=>{save.w=1;boot({...save})});
   upgrade();Sound.set(save.sound);speaker();
   delete save.now;W=SETS[(save.w||1)-1];if(!opened(W))W=SETS[0];page=W.w-1;gates();start(mapOf(W).suggest());for(const k in maps)maps[k].flow=Math.min(save['flow'+sx(SETS[k-1])]||0,maps[k].goal());
   beds().forEach(b=>{if(b&&!b[2])b[2]=Date.now()});
