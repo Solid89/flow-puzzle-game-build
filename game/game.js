@@ -8,14 +8,16 @@ const SETS=[
     'Cherry Hex','Tide Tonic','Midnight Ink','Peach Fog','Frost Mint','Silver Sigh','Pixie Punch','Lemon Spark','Lava Drop','Elder Gold']},
   {w:2,name:'Tiny Railway',garden:'Railway Garden',rule:'bridge',levels:LEVELS2,wood:1,still:1,road:['#b08a5a',0],shelf:'Train yard',btn:'yard',art:'train',one:'train car',won:'New train car',set:['Little Red','Coal Tub','Log Hauler','Milk Tanker','Green Goods','Blue Bullet','Apple Cart','Circus Tent','Tall Traveler','Sunny Coach',
     'Snow Plow','Yard Crane','Cheese Wheels','Fish Tank','Night Sleeper','Balloon Car','Cake Express','Red Caboose','Crystal Car','Golden Engine']},
-  {w:3,name:'Prism Caves',garden:'Crystal Garden',rule:'prism',levels:LEVELS3,crys:1,still:1,road:['#5b4d86',6],shelf:'Gem case',btn:'case',art:'gem',one:'gem',won:'New gem',set:['Rose Heart','Sea Drop','Sun Citrine','Mint Step','Violet Geode','Sky Kite','Ember Star','Twin Shards','Moon Pearl','Royal Oval',
+  {w:3,name:'Prism Caves',garden:'Crystal Garden',rule:'prism',levels:LEVELS3,crys:1,glow:1,still:1,road:['#5b4d86',6],shelf:'Gem case',btn:'case',art:'gem',one:'gem',won:'New gem',set:['Rose Heart','Sea Drop','Sun Citrine','Mint Step','Violet Geode','Sky Kite','Ember Star','Twin Shards','Moon Pearl','Royal Oval',
     'Clover Quartz','Ruby Square','Frost Hex','Honey Amber','Rainbow Opal','Midnight Marquise','Melon Slice','Dragon Eye','Crystal Crown','Grand Prism']}];   // still: its lines only move when something changes
+MORE.forEach((w,i)=>SETS.push({w:i+4,btn:'case',levels:[LEVELS4,LEVELS5,LEVELS6,LEVELS7,LEVELS8,LEVELS9,LEVELS10][i],...w}));
 SETS.forEach(w=>w.levels.forEach(l=>l.w=w.w));
 let W=SETS[0];              // the world being played or looked at
-const sx=(w=W)=>w.w>1?w.w:'',pic2=(n,w=W)=>`art/${n}${w.w>1?'-'+w.w:''}.webp`;   // ids and pictures of world 2 end in 2, of world 3 in 3
+const sx=(w=W)=>w.w>1?w.w:'',pic2=(n,w=W)=>`art/${n}${w.w>1?'-'+w.w:''}.webp`;   // ids and pictures of every world but the first end in its number
 const TO={right:[1,0],left:[-1,0],down:[0,1],up:[0,-1]};
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}};
 let save={best:{},seen:{},...load()};
+const look=(l,w,joint)=>{l.wood=w.wood?joint:0;l.crys=w.crys;l.style=w.style||0;l.glow=w.glow};
 const G={};                 // the level being played
 let stroke=null,open=null,home=true;  // the line under the finger; the panel that is open; is the main page showing
 const liquid=new Liquid($('liquid'),$('shadow'),PAD);
@@ -24,19 +26,49 @@ const liquid=new Liquid($('liquid'),$('shadow'),PAD);
 function start(i,w=W){
   W=w;skin();const L=W.levels[i],n=L.size;stroke=null;clearTimeout(G.say);G.say=0;
   Object.assign(G,{i,L,n,C:BOARD/n,paths:L.lines.map(()=>[]),moves:0,last:-1,ms:0,hints:save.left?.[id(L)]??HINTS,used:0,undo:[],won:false,lostAt:0,ghost:null,late:false,soon:false});$('fx').replaceChildren();
-  G.dot={};G.valve={};G.bridge={};G.prism={};G.trio={};for(const c of L.bridges||[])G.bridge[c]=1;for(const z of L.prisms||[])G.prism[z.at]=z;liquid.wood=W.wood?G.C/2:0;liquid.crys=W.crys;
+  G.dot={};G.valve={};G.bridge={};G.prism={};G.trio={};for(const c of L.bridges||[])G.bridge[c]=1;for(const z of L.prisms||[])G.prism[z.at]=z;look(liquid,W,G.C/2);kit(L);
   L.lines.forEach((l,j)=>{const z=l.path.at(-1);G.dot[l.path[0]]=j;if(G.prism[z])G.trio[j]=z;else G.dot[z]=j});   // trio: the lines that meet at one prism
   for(const v of L.valves)G.valve[v.at]=TO[v.to];
   G.show=L.lines.map(()=>({cells:[],T:0}));G.pulse=null;G.dirty=true;
   const at=(c,off,w,h)=>{const s=G.C/168;return`--x:${(c%n+.5)*G.C-off*s};--y:${((c/n|0)+.5)*G.C-off*s};--w:${w*s};--h:${h*s};`};
   $('board').style.backgroundImage=`url(${pic2('board'+n)})`;
-  $('under').innerHTML=L.valves.map(v=>`<div class="s" style="${at(v.at,100,200,200)}background-image:url(art/valve-${v.to}-under.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<div class="s" data-c="${c}" style="${at(c,100,200,200)}background-image:url(art/bridge.webp)"></div>`).join('')+(L.prisms||[]).map(z=>`<div class="s" style="${at(z.at,100,200,200)}background-image:url(art/socket-3.webp)"></div>`).join('');
-  $('over').innerHTML=L.valves.map(v=>`<div class="s valve" data-c="${v.at}" style="${at(v.at,100,200,200)}--dx:${TO[v.to][0]};--dy:${TO[v.to][1]};background-image:url(art/valve-${v.to}-over.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<i class="s eave" hidden data-c="${c}" style="${at(c,35,70,184).replace(/--y:[^;]*/,`--y:${((c/n|0)+.5)*G.C-92*G.C/168}`)}"></i>`).join('')
+  const own=(n,c,cls='',z=200,css='')=>`<div class="s ${cls}" data-c="${c}" style="${at(c,z/2,z,z)}${css}background-image:url(art/${n}-${W.w}.webp)"></div>`,way=(a,b)=>b-a==1?'right':a-b==1?'left':b>a?'down':'up';
+  $('under').innerHTML=(L.ice||[]).map(c=>own('ice',c)).join('')+(L.currents||[]).flatMap(q=>q.map(c=>own('stream-'+way(...q),c))).join('')+(L.boulders||[]).map(b=>own('pit',b.hole,'pit')+own('boulder',b.at,'rock',200,`--dx:${(b.hole%n-b.at%n)*G.C};--dy:${((b.hole/n|0)-(b.at/n|0))*G.C};`)).join('')
+    +(L.gates||[]).map((g,i)=>own(`gate${i+1}-shut`,g.gate,'gate')).join('')+(L.gears||[]).map(g=>own('wheel-'+g.kind+g.turn,g.at,'wheel')).join('')+L.valves.map(v=>`<div class="s" style="${at(v.at,100,200,200)}background-image:url(art/valve-${v.to}-under.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<div class="s" data-c="${c}" style="${at(c,100,200,200)}background-image:url(art/bridge.webp)"></div>`).join('')+(L.prisms||[]).map(z=>`<div class="s" style="${at(z.at,100,200,200)}background-image:url(art/socket-3.webp)"></div>`).join('');
+  $('over').innerHTML=(L.currents||[]).flatMap(q=>q.map(c=>own('foam-'+way(...q),c,'foam'))).join('')+(L.portals||[]).flatMap((q,i)=>q.map(c=>own('portal'+(i+1),c,'portal'))).join('')+(L.gates||[]).map((g,i)=>own(`lamp${i+1}-off`,g.lamp,'lantern')).join('')+(L.stars||[]).map(c=>own('stop',c,'stop')).join('')+L.valves.map(v=>`<div class="s valve" data-c="${v.at}" style="${at(v.at,100,200,200)}--dx:${TO[v.to][0]};--dy:${TO[v.to][1]};background-image:url(art/valve-${v.to}-over.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<i class="s eave" hidden data-c="${c}" style="${at(c,35,70,184).replace(/--y:[^;]*/,`--y:${((c/n|0)+.5)*G.C-92*G.C/168}`)}"></i>`).join('')
     +L.lines.map((l,j)=>[l.path[0],l.path[l.path.length-1]].map(c=>G.prism[c]?'':`<div class="s dot" data-j="${j}" data-c="${c}" style="${at(c,80,200,210)}background-image:url(${pic2('dot'+l.color+(G.prism[G.trio[j]]?.mix[2]===l.color?'-mix':''))})"></div>`).join('')).join('')
     +(L.prisms||[]).map(z=>`<div class="s prism" data-c="${z.at}" style="${at(z.at,100,200,200)}"><i></i><b></b></div>`).join('');
   write('where',`World ${W.w}  •  Level ${L.level}`);write('par',`${L.lines.length} moves in ${mins(LIMIT[n])}`);
   hud(true);keep();
 }
+/* ---------- the special squares of worlds 4 to 10 ---------- */
+// far: portal -> its twin. gate: gate -> its lantern. rock: boulder -> the square behind it. pit: pit -> its boulder. flow: current -> the next square. gear: 'bend' or 'straight', turn: quarter turns
+function kit(L){const n=L.size;for(const k of ['ice','far','gate','star','rock','pit','flow','gear','turn'])G[k]={};G.told=false;
+  for(const c of L.ice||[])G.ice[c]=1;for(const [a,b] of L.portals||[]){G.far[a]=b;G.far[b]=a}for(const g of L.gates||[])G.gate[g.gate]=g.lamp;for(const c of L.stars||[])G.star[c]=1;
+  for(const b of L.boulders||[]){G.rock[b.at]=2*b.at-b.hole;G.pit[b.hole]=b.at}for(const [a,b] of L.currents||[]){G.flow[a]=b;G.flow[b]=2*b-a}for(const g of L.gears||[]){G.gear[g.at]=g.kind;G.turn[g.at]=g.turn}}
+// the ways out of a gear: right and down for a bend, right and left for a straight, then a quarter turn clockwise each time
+const leads=(c,b)=>{const q=[[1,0],[0,1],[-1,0],[0,-1]],t=G.turn[c];return(G.gear[c]=='bend'?[t,t+1]:[t,t+2]).some(k=>b-c===q[k%4][0]+q[k%4][1]*G.n)};
+const covered=(c,but)=>G.paths.some((p,k)=>k!==but&&p.includes(c)),through=p=>p.length>1&&G.far[p.at(-1)]===p.at(-2);   // through: the line has just come out of a portal
+function special(j,a,b,from,p){
+  if(G.ice[a]&&from!==undefined&&b-a!==a-from)return'ice';
+  if(G.gate[b]!==undefined&&!p.includes(G.gate[b]))return'gate';
+  if(W.rule=='star'){const has=p.some(c=>G.star[c]);if(G.star[b]&&has)return'star2';if(G.dot[b]===j&&!has)return'star0'}
+  if(G.rock[b]!==undefined&&a!==G.rock[b])return'rock';
+  if(G.pit[b]!==undefined&&!p.includes(G.pit[b])&&!covered(G.pit[b],j))return'pit';
+  if(G.flow[a]!==undefined&&b!==G.flow[a])return'flow';if(G.flow[b]===a)return'against';
+  if(G.gear[a]&&!leads(a,b)||G.gear[b]&&!leads(b,a))return'gear';
+  return null}
+// a line left on ice slides on, and one left in a current is carried on, as far as nothing is in the way
+function glide(j,p){for(let k=0;k<G.n;k++){const a=p.at(-1),b=G.ice[a]?2*a-p.at(-2):G.flow[a];if(b===undefined||b<0||b>=G.n**2||!nextTo(a,b)||p.includes(b)||covered(b,j)||G.far[b]!==undefined||stop(j,a,b,p.at(-2),p)!==null)return;p.push(b)}}
+const face=(e,n)=>{const u=`url("art/${n}-${W.w}.webp")`;if(e.style.backgroundImage!==u)e.style.backgroundImage=u};
+function props(){if(W.w<4)return;const S=q=>document.querySelectorAll('#play '+q),turnOn=(e,on,fx)=>{if(e.classList.contains('on')===on)return;e.classList.toggle('on',on);if(on&&stroke){Sound.fx(...fx);if(!calm.matches)sparks(e,10,120)}};
+  S('.lantern').forEach((e,i)=>{const on=covered(+e.dataset.c);turnOn(e,on,['node']);face(e,`lamp${i+1}-${on?'on':'off'}`);face(S('.gate')[i],`gate${i+1}-${on?'open':'shut'}`)});
+  S('.stop').forEach((e,i)=>{const on=covered(+e.dataset.c);turnOn(e,on,['star',i%3]);face(e,on?'stop-on':'stop')});
+  S('.rock').forEach((e,i)=>{const on=covered(+e.dataset.c);turnOn(e,on,['land']);S('.pit')[i].classList.toggle('on',on)});
+  S('.wheel').forEach(e=>face(e,'wheel-'+G.gear[e.dataset.c]+G.turn[e.dataset.c]))}
+function crank(c){G.turn[c]=(G.turn[c]+1)%(G.gear[c]=='bend'?4:2);Sound.fx('tap');props();if(!calm.matches)document.querySelector(`.wheel[data-c="${c}"]`).animate([{transform:'rotate(-90deg)'},{transform:'rotate(7deg)',offset:.75},{transform:'none'}],{duration:260,easing:'ease-out'})}
+// the pictures of a line: it breaks where it goes through a portal
+function strands(cells,T){const out=[];let a=0;for(let i=1;i<=cells.length;i++)if(i==cells.length||G.far[cells[i]]===cells[i-1]){if(T-a>.02&&i-a>1)out.push(Liquid.cut(Liquid.curve(cells.slice(a,i),G.n,BOARD),T-a));a=i}return out}
 const ends=(j,c)=>G.dot[c]===j||!!G.prism[c],done=j=>{const p=G.paths[j];return p.length>1&&ends(j,p[p.length-1])};
 const starsFor=m=>{const k=G.L.lines.length;return Math.max(1,3-(m<=k?0:m<=k+3?1:2)-G.used-(G.late?1:0))}; // extra moves cost stars, and so do each hint and running out of time
 const write=(id,t)=>{const e=$(id);if(e.textContent!==String(t))e.textContent=t};   // leave unchanged text alone
@@ -46,7 +78,7 @@ function hud(fresh){
   // judged when the finger lifts, not halfway through a line
   if(!stroke){let lost=0;document.querySelectorAll('#hud .star').forEach((e,i)=>{const on=i<s;if(on===e.classList.contains('on'))return;if(on){e.classList.add('on');clearTimeout(G.say);G.say=0;if(fresh!==true&&!calm.matches)sparks(e,9,95)}else if(fresh)dull(e);else lose(e,lost++)});
     if(lost&&!fresh&&!full())say(G.hinting=='time'?'Time is up: one star lost':G.hinting?'Hint used: one star lost':'Extra move: star lost! Undo to win it back')}
-  shine();write('moves',G.moves);write('left',G.hints+(save.hints||0));
+  shine();props();write('moves',G.moves);write('left',G.hints+(save.hints||0));
   $('bar').style.setProperty('--w',784*fill/all);$('bar').style.visibility=fill?'visible':'hidden';
   if(!G.say)write('note',ok==k&&fill<all?`All joined! Now fill the last ${all-fill} square${all-fill>1?'s':''}`:`${fill} of ${all} squares filled  •  ${ok} of ${k} colors`);
 }
@@ -63,12 +95,12 @@ function keep(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}}
 /* ---------- drawing with a finger ---------- */
 const nextTo=(a,b)=>{const d=Math.abs(a-b);return d==G.n||(d==1&&(a/G.n|0)==(b/G.n|0))};
 // null if the line may go from square a to square b, otherwise what stops it
-function stop(j,a,b,from){
+function stop(j,a,b,from,p){
   if(G.bridge[a]&&from!==undefined&&b-a!==a-from)return'bridge';   // straight on, over or under
   if(G.dot[b]!==undefined&&G.dot[b]!==j)return'dot';
   if(G.prism[b]){if(G.trio[j]===undefined)return'whole';if(G.paths.some((p,k)=>k!==j&&p.length>1&&p[p.length-1]===b&&G.trio[k]!==G.trio[j]))return'mixed'}
   for(const c of [a,b]){const v=G.valve[c];if(v&&b-a!==v[0]+v[1]*G.n)return c}
-  return null;
+  return W.w>3?special(j,a,b,from,p):null;
 }
 function where(e){const r=$('play').getBoundingClientRect(),k=920/r.width;return[((e.clientX-r.left)*k-PAD)/G.C,((e.clientY-r.top)*k-PAD)/G.C]}
 const clampCell=v=>Math.max(0,Math.min(G.n-1,Math.floor(v)));
@@ -76,6 +108,7 @@ function grab(e){
   if(stroke||open||home||G.won||e.button>0)return;
   const [x,y]=where(e),c=clampCell(y)*G.n+clampCell(x);let j=G.dot[c],path=null;
   if(x<-.3||y<-.3||x>G.n+.3||y>G.n+.3)return;
+  if(G.gear[c]&&!covered(c)){e.preventDefault();return crank(c)}
   let pick=null;
   if(j!==undefined)path=[c];
   else if(G.prism[c]&&(pick=G.paths.map((p,k)=>k).filter(k=>done(k)&&G.paths[k].at(-1)===c)).length){   // several lines end here: the way the finger moves tells which one to pick up
@@ -87,7 +120,7 @@ function grab(e){
       for(const d in G.dot)near(+d,G.dot[d],[+d]);
       if(!path)return}}
   e.preventDefault();try{$('play').setPointerCapture(e.pointerId)}catch{}
-  stroke={id:e.pointerId,j,path,x,y,snap:snap(),live:false,told:-1,pick};
+  stroke={id:e.pointerId,j,path,x,y,snap:snap(),live:false,told:-1,pick};emerge(stroke);
   document.querySelectorAll(`.dot[data-j="${j}"]`).forEach(d=>d.classList.add('on'));
   move(e);
 }
@@ -95,13 +128,15 @@ function grab(e){
 // A prism has a place for each line that ends there.
 const place=(p,k,j)=>G.prism[p[k]]?p[k]+G.n**2*(2+j):G.bridge[p[k]]&&Math.abs(p[k]-p[k-1])==G.n?p[k]+G.n**2:p[k];
 function filled(){const c={};for(const p of G.paths)for(const q of p)c[q]=(c[q]||0)+1;let n=0;for(const q in c)n+=c[q]>=(G.prism[q]?3:G.bridge[q]?2:1);return n}   // a bridge counts once both ways are used, a prism once all three lines are there
-const snap=()=>({paths:G.paths.map(p=>p.slice()),moves:G.moves,last:G.last});
+const snap=()=>({turn:{...G.turn},paths:G.paths.map(p=>p.slice()),moves:G.moves,last:G.last});
+// a line that goes into a portal comes out of its twin; s.off: the finger is still at the first one
+function emerge(s){const p=s.path,c=p.at(-1);s.off=false;if(G.far[c]===undefined||through(p))return;p.push(G.far[c]);s.off=true;if(!G.told){G.told=true;Sound.fx('bloom');say('Carry on from the other portal')}}
 function step(b){
   const s=stroke,p=s.path,a=p[p.length-1],k=p.indexOf(b);
-  if(k>=0){p.length=k+1;return true}
+  if(k>=0){p.length=k+1;emerge(s);return true}
   if(p.length>1&&ends(s.j,a))return false;           // already joined
-  const why=stop(s.j,a,b,p[p.length-2]);if(why!==null){s.why=why;return false}
-  p.push(b);return true;
+  const why=stop(s.j,a,b,p[p.length-2],p);if(why!==null){s.why=why;return false}
+  p.push(b);emerge(s);return true;
 }
 function move(e){
   const s=stroke;if(!s||e.pointerId!==s.id)return;
@@ -114,15 +149,17 @@ function move(e){
       if(Math.abs(X-cx-.5)>.43&&X>0&&X<G.n||Math.abs(Y-cy-.5)>.43&&Y>0&&Y<G.n)continue;
       const goal=cy*G.n+cx;
       if(s.pick&&!s.live&&goal!==s.path.at(-1)){const k=s.pick.find(k=>G.paths[k].at(-2)===goal);s.pick=null;if(k!==undefined&&k!==s.j){s.j=k;s.path=G.paths[k].slice();document.querySelectorAll('.dot').forEach(d=>d.classList.toggle('on',+d.dataset.j===k))}}
+      if(s.off){if(goal===s.path.at(-1))s.off=false;if(goal===s.path.at(-1)||goal===s.path.at(-2)||!s.path.includes(goal))continue}
       if(s.path.includes(goal)){if(goal!==s.path[s.path.length-1])moved=step(goal)||moved;continue}
-      for(let g=0;g<2*G.n;g++){const h=s.path[s.path.length-1],dx=X-h%G.n-.5,dy=Y-(h/G.n|0)-.5;if(h===goal)break;
+      for(let g=0;g<2*G.n;g++){const h=s.path[s.path.length-1],dx=X-h%G.n-.5,dy=Y-(h/G.n|0)-.5;if(h===goal||s.off)break;
         const sx=cx-h%G.n?Math.sign(dx):0,sy=cy-(h/G.n|0)?Math.sign(dy)*G.n:0,o=Math.abs(dx)>Math.abs(dy)?[sx,sy]:[sy,sx];
         if(o.some(d=>d&&step(h+d)))moved=true;else break}
     }
     s.x=x;s.y=y}
   if(moved){s.live=true;s.told=-1;
-    const mine=new Set(s.path.map((_,k)=>place(s.path,k,s.j)));
-    G.paths=s.snap.paths.map((p,j)=>{if(j===s.j)return s.path.slice();const k=p.findIndex((_,k)=>mine.has(place(p,k,j)));return k<0?p:k<2?[]:p.slice(0,k)});
+    const lay=()=>{const mine=new Set(s.path.map((_,k)=>place(s.path,k,s.j)));
+    G.paths=s.snap.paths.map((p,j)=>{if(j===s.j)return s.path.slice();const k=p.findIndex((_,k)=>mine.has(place(p,k,j)));return k<0?p:k<2?[]:p.slice(0,k)})};lay();
+    for(const h in G.pit)if(!covered(G.pit[h])){const k=s.path.indexOf(+h);if(k>0){s.path.length=k;lay()}G.paths=G.paths.map(p=>{const k=p.indexOf(+h);return k<0?p:p.slice(0,k)})}   // without its boulder a pit is open again
     if(s.path.length>1&&done(s.j)&&!s.popped){s.popped=true;pop(s.j);Sound.fx('join',G.L.lines[s.j].color)}else if(!done(s.j))s.popped=false;
     Sound.fx('flow',s.path.length,0,.05);G.dirty=true;hud();if(full())return drop({pointerId:s.id})}
   else if(SAY[s.why]&&s.told!==s.why){s.told=s.why;Sound.fx('knock');say(SAY[s.why])}
@@ -130,19 +167,20 @@ function move(e){
     const [vx,vy]=G.valve[s.why],h=s.path[s.path.length-1],back=h===s.why+vx+vy*G.n;
     say(back?'Wrong way! Start from the other dot':'Valves only go the way the arrow points')}
 }
-const SAY={bridge:'Lines go straight across a bridge',whole:'Only mixing colors go into a crystal',mixed:'This crystal is mixing other colors'};
+const SAY={ice:'Ice is slippery: lines go straight across',gate:'This gate opens for the line that lights its lantern',star2:'Only one star for each line',star0:'This line still needs a star',rock:'Push the boulder toward its pit',pit:'Push a boulder in to fill this pit',flow:'The current carries your line along',against:'Lines cannot go against the current',gear:'Tap the gear to turn its track',bridge:'Lines go straight across a bridge',whole:'Only mixing colors go into a crystal',mixed:'This crystal is mixing other colors'};
 function pop(j){document.querySelectorAll(`.dot[data-j="${j}"]`).forEach(d=>{d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')})}
 const full=()=>G.L.lines.every((l,j)=>done(j))&&filled()==G.n**2;
 function drop(e){
   const s=stroke;if(!s||e.pointerId!==s.id)return;stroke=null;
   document.querySelectorAll('.dot.on').forEach(d=>d.classList.remove('on'));
-  if(s.live){G.paths=G.paths.map(p=>p.length<2?[]:p);commit(s.snap,s.j)}
+  if(s.live){if(!done(s.j)&&s.path.length>1&&W.w>3){glide(s.j,s.path);G.paths[s.j]=s.path.slice();if(done(s.j)){pop(s.j);Sound.fx('join',G.L.lines[s.j].color)}}G.paths=G.paths.map(p=>p.length<2?[]:p);commit(s.snap,s.j)}
   G.dirty=true;
 }
 // Every stroke that changes the board is one move, even when it carries on with the same color.
 function commit(before,j){
   if(JSON.stringify(before.paths)===JSON.stringify(G.paths))return hud();
-  G.undo.push(before);G.moves++;G.last=j;hud();keep();if(full())win();
+  const was=before.paths[j],on=through(was)&&was.every((c,k)=>G.paths[j][k]===c);   // carrying on from a portal is still the same move
+  G.undo.push(before);G.moves+=on?0:1;G.last=j;hud();keep();if(full())win();
 }
 const play=$('play');
 play.addEventListener('pointerdown',grab);play.addEventListener('pointermove',move);
@@ -166,7 +204,7 @@ $('levels').onclick=()=>free()&&goHome();
 $('menu').onclick=()=>free()&&menu();
 $('pause').onclick=()=>free()&&pause();
 
-document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.closest('#undo,#restart,#hint,#nodes,#nodes2,#nodes3,#beds,.lock'))Sound.fx('tap')},true);
+document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.closest('#undo,#restart,#hint,[id^=nodes],#beds,.lock'))Sound.fx('tap')},true);
 function sound(back){acts=[];const o={music:1,fx:1,...save.sound},flip=k=>()=>{save.sound={...o,[k]:o[k]?0:1};Sound.set(save.sound);keep();speaker();sound(back)};
   show('Sound',btn(`Music: ${o.music?'on':'off'}`,flip('music'),o.music)+btn(`Sound effects: ${o.fx?'on':'off'}`,flip('fx'),o.fx)+btn('Back',back))}
 const speaker=()=>{const o=save.sound;document.querySelectorAll('.sound').forEach(e=>e.style.backgroundImage=`url(art/icon-${o&&!o.music&&!o.fx?'mute':'sound'}.webp)`)};
@@ -179,14 +217,23 @@ const stars=(s,id='')=>`<span class="stars" ${id}>${[0,1,2].map(i=>`<span class=
 function show(title,html,dark){$('panel').innerHTML=`<h1 class="serif">${title}</h1>${html}`;$('shade').className='open '+(dark||'');$('stage').inert=true;open=title;$('panel').querySelector('.go')?.focus({preventScroll:true,focusVisible:false})}
 function close(){award.n++;$('fx').replaceChildren();$('shade').className='';$('stage').inert=home;open=null;acts=[]}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a]()});
+const SQUARE=/^(valve|stream|foam|ice|portal|lamp|gate|stop|boulder|plug|wheel)/,NEWS={valve:'one-way valve',bridge:'bridges',prism:'color crystals',ice:'sliding ice',portal:'portals',lamp:'lanterns and gates',star:'star stops',rock:'boulders',flow:'water currents',gear:'turning gears'};
 function rules(kind){acts=[];
-  const pic=(...n)=>`<div>${n.map((f,i)=>`<i style="background-image:url(art/${f}.webp);${f[0]=='v'?'height:calc(150*var(--u));margin:calc(-75*var(--u)) 0 0 calc(-75*var(--u));':''}${n.length>1&&f[0]!='v'?`transform:translateX(calc(${i?38:-38}*var(--u))) scale(.8)`:''}"></i>`).join('')}</div>`;
-  const tag=W.w>1?'-'+W.w:'',R={join:`<div class="rule">${pic('dot0'+tag,'dot0'+tag)}<p>Drag from a dot to its match.</p></div>`,fill:`<div class="rule">${pic('tile'+tag)}<p>Fill every square. Lines can’t cross${W.w==2?', except at a bridge':''}.</p></div>`,
-    star:`<div class="rule">${pic('star-on')}<p>Each time you draw is one move. Extra moves and hints cost stars, and so does running out of time.</p></div>`,
+  const pic=(...n)=>`<div>${n.map((f,i)=>`<i style="background-image:url(art/${f}.webp);${SQUARE.test(f)?'height:calc(150*var(--u));margin:calc(-75*var(--u)) 0 0 calc(-75*var(--u));':''}${n.length>1&&!SQUARE.test(f)?`transform:translateX(calc(${i?38:-38}*var(--u))) scale(.8)`:''}"></i>`).join('')}</div>`;
+  const tag=W.w>1?'-'+W.w:'',row=(p,t)=>`<div class="rule">${p}<p>${t}</p></div>`,R={
+    ice:row(pic('ice-4'),'Ice is slippery. A line goes straight across it and cannot turn.'),
+    portal:row(pic('portal1-5'),'Draw into a portal and your line comes out of the one in the same color.')+row(pic('portal2-5'),'Lift your finger and carry on from there. It is still the same move.'),
+    lamp:row(pic('lamp1-on-6'),'A line lights the lantern that it runs through.')+row(pic('gate1-shut-6'),'The gate in the same color opens for that line only, so light the lantern first.'),
+    star:row(pic('stop-7'),'Every line picks up one star on its way. Just one, no more and no less.'),
+    rock:row(pic('boulder-8'),'Push a boulder from behind and it drops into the pit in front of it.')+row(pic('plug-8'),'A pit with a boulder in it is safe to cross.'),
+    flow:row(pic('stream-right-9','foam-right-9'),'Flowing water carries a line along, the way it flows, to the end of the stream.'),
+    gear:row(pic('wheel-bend0-10'),'Lines have to follow the track in a gear. Tap a gear to turn it.')+row(pic('wheel-straight0-10'),'Turning a gear is free. It is not a move.'),join:`<div class="rule">${pic('dot0'+tag,'dot0'+tag)}<p>Drag from a dot to its match.</p></div>`,fill:`<div class="rule">${pic('tile'+tag)}<p>Fill every square. Lines can’t cross${W.w==2?', except at a bridge':''}.</p></div>`,
+    cost:`<div class="rule">${pic('star-on')}<p>Each time you draw is one move. Extra moves and hints cost stars, and so does running out of time.</p></div>`,
     valve:`<div class="rule">${pic('valve-right-under','valve-right-over')}<p>A valve only lets a line through the way its arrow points.</p></div>`,
     bridge:`<div class="rule">${pic('bridge')}<p>Two lines share a bridge: one goes over, one goes under. Both ways must be used.</p></div>`,
     prism:`<div class="rule">${pic('prism-3')}<p>Three lines end at a crystal: two colors go in, and the color they make comes out.</p></div><div class="rule">${pic('dot5-mix-3')}<p>The ring shows which two colors to mix: red and yellow make orange.</p></div>`};
-  show(kind=='valve'?'New: one-way valve':kind=='bridge'?'New: bridges':kind=='prism'?'New: color crystals':'How to play',kind=='prism'?R.prism:kind=='bridge'?R.bridge+'<p>Lines always go straight across.</p>':kind=='valve'?R.valve+'<p>Blocked? Start from the other dot.</p>':R.join+R.fill+(kind=='all'?R[W.rule]:'')+R.star);
+  const more={bridge:'<p>Lines always go straight across.</p>',valve:'<p>Blocked? Start from the other dot.</p>',flow:'<p>Blocked? Start from the other dot.</p>'};
+  show(NEWS[kind]?'New: '+NEWS[kind]:'How to play',NEWS[kind]?R[kind]+(more[kind]||''):R.join+R.fill+(kind=='all'?R[W.rule]:'')+R.cost);
   $('panel').insertAdjacentHTML('beforeend',btn(kind=='all'?'Got it':'Start',()=>{if(kind!='all')save.seen[kind]=1;close();keep()},1))}
 function win(){
   Sound.fx('win',0,120);G.won=true;G.pulse=performance.now();const set=G.i/5|0,had=bottle(set),was=earned(),lit=total();const s=starsFor(G.moves),k=id(G.L),old=save.best[k],fast=old&&G.ms>=old.ms;
@@ -196,12 +243,12 @@ function win(){
   const i=G.i,more=G.moves-G.L.lines.length,count=(n,w)=>n>0?`${n} ${w}${n>1?'s':''}`:'',cause=[count(more,'extra move'),count(G.used,'hint'),G.late?'time ran out':''].filter(Boolean).join(', ');
   setTimeout(()=>{if(G.i!==i||!G.won)return;acts=[];const last=i==W.levels.length-1;
     show(`Level ${G.L.level} complete!`,stars(0,'id="won"')+`<p id="why">${s==3?'Perfect!':`${cause}: ${3-s} star${s<2?'s':''} lost`}</p>${prize}<div class="score"><p>Moves<b>${G.moves}</b></p><p>Time<b>${clock(G.ms)}</b></p><p>Best time<b>${clock(save.best[k].ms)}</b></p></div>`
-      +(last?btn('See the next world',()=>{goHome();setTimeout(()=>home&&turn(W.w),900)},1):btn('Next level',goHome,1))+btn('Play again',()=>{close();start(i)}));
+      +(last&&W.w<SETS.length?btn('See the next world',()=>{goHome();setTimeout(()=>home&&turn(W.w),900)},1):btn(last?'Level map':'Next level',goHome,1))+btn('Play again',()=>{close();start(i)}));
     if(!fast&&old)$('panel').querySelector('.score p:last-child').firstChild.data='New best';
     award([...$('won').querySelectorAll('.star')],s);if(prize){const me=award.n;setTimeout(()=>{const e=$('prize');if(award.n!=me||!e)return;e.style.opacity=1;Sound.fx('prize');if(calm.matches)return;const r=e.querySelector('img').getBoundingClientRect();
       e.animate([{transform:'scale(.2) rotate(-14deg)',opacity:0},{transform:'scale(1.18) rotate(5deg)',opacity:1,offset:.55},{transform:'none',opacity:1}],{duration:620,easing:'ease-out'});burst(r.left+r.width/2,r.top+r.height/2,24,260)},1900+(3-s)*750)}},Math.max(1250,G.lostAt+2300-performance.now()));
 }
-addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused','Sound','Potion shelf','Train yard','Gem case','Sky','My plants','Plant a seed','Shop','My worms'].includes(open))close()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused','Sound',...SETS.map(w=>w.shelf),'Sky','My plants','Plant a seed','Shop','My worms'].includes(open))close()});
 
 /* ---------- stars ---------- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),unit=()=>$('stage').offsetWidth/1000,rnd=(a,b)=>a+Math.random()*(b-a);
@@ -250,7 +297,7 @@ function shelf(w){W=w;skin();acts=[];save['shelf'+sx()]=shelfFull();keep();badge
   show(W.shelf,`<p>${shelfFull()} of ${W.set.length} collected</p>`+[0,5,10,15].map(r=>`<div class="ledge flasks">${[0,1,2,3,4].map(c=>r+c).map(k=>{const b=bottle(k);return`<button data-k="${k}" class="${b?'':'none'}" aria-label="${about(k)}"><img class="${W.art}" alt="" src="art/${W.art}${k+1}.webp">${b>1?STAR:''}</button>`}).join('')}</div>`).join('')+`<p id="about">${about(Math.min(shelfFull(),W.set.length-1))}</p>`+btn('Back',close,1));}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)write('about',about(+b.dataset.k))});
 function badge(){for(const w of SETS){const f=$('fresh'+sx(w)),n=f&&shelfFull(w)-(save['shelf'+sx(w)]||0);if(f){f.hidden=n<1;write(f.id,Math.max(n,0))}}
-  const s=waiting().length,w=water();$('sown').hidden=!s;for(const e of ['sow','sow2','sow3'])if($(e)){$(e).hidden=!s&&!(w&&(thirsty()||wilting()));write(e,s||'!')}
+  const s=waiting().length,w=water();$('sown').hidden=!s;for(const e of SETS.map(w=>'sow'+sx(w)))if($(e)){$(e).hidden=!s&&!(w&&(thirsty()||wilting()));write(e,s||'!')}
   write('sown',s);write('wet',w)}   // the sprout button: seeds to plant, or ! when a plant could be watered
 
 /* ---------- the garden: about one level in three gives water, a seed, coins or a chest ---------- */
@@ -258,8 +305,8 @@ function badge(){for(const w of SETS){const f=$('fresh'+sx(w)),n=f&&shelfFull(w)
 const GIFT={W:'water',S:'seeds',C:'coins',X:'chest'},GIFTS='S'+'..W...S..C..W...S..X'.repeat(5).slice(1),gift=i=>GIFT[GIFTS[i]]?GIFTS[i]:'';
 const PLANTS=['Sunburst','Giggle Caps','Moonpetal','Fizzberry','Ember Tulip','Bubble Bloom','Blushing Rose','Curly Fern','Night Bells','Prickle Posy','Starflower','Golden Tree',
   'Signal Poppy','Station Daisy','Whistle Bells','Cherry Stop','Lavender Line','Steam Puff','Pumpkin Freight','Platform Tulip','Blue Junction','Pineapple Express','Midnight Dahlia','Starlight Fir',
-  'Glowcap','Amethyst Lily','Echo Bells','Lantern Berry','Quartz Tulip','Cave Curl','Ember Bubble','Jade Shards','Ruby Thistle','Opal Rose','Deepwater Orchid','Prism Tree'],BEDS=12,RARE=BEDS-1,GOLD=2,rare=k=>k%BEDS==RARE;   // twelve for each world, the last one rare
-let plot=0;   // which garden is showing: 0 potion, 1 railway, 2 crystal
+  'Glowcap','Amethyst Lily','Echo Bells','Lantern Berry','Quartz Tulip','Cave Curl','Ember Bubble','Jade Shards','Ruby Thistle','Opal Rose','Deepwater Orchid','Prism Tree',...MOREPLANTS],BEDS=12,RARE=BEDS-1,GOLD=2,rare=k=>k%BEDS==RARE;   // twelve for each world, the last one rare
+let plot=0;   // which garden is showing, in the order of the worlds
 const part=k=>k/BEDS|0;
 const seedLevel=[...GIFTS].flatMap((g,i)=>g=='S'?[i]:[]),need=k=>rare(k)?[4,10]:[3,6];   // water to become a bud, and to bloom
 // "bonus" is what someone had won under the first, more generous rules, so that nobody loses anything.
@@ -285,7 +332,7 @@ function bed(i){if(part(i)!=plot)return;const b=beds()[i],e=plotOf(i),w=waiting(
   if(b){const s=grown(b),[a,z]=need(b[0]),from=s?a:0,to=s?z:a;h=`<img class="s${s}${wilted(b)?' wilt':''}" alt="" src="art/${picture(b)}.webp" style="animation-delay:${-i*1.7}s">`+(s<2?`<span class="pips">${[...Array(to-from)].map((_,k)=>`<i class="${k<b[1]-from?'on':''}"></i>`).join('')}</span>`:'')}
   if(e.was!==h){e.was=h;e.innerHTML=h}e.classList.toggle('can',can);e.setAttribute('aria-label',b?`${PLANTS[b[0]]}, ${wilted(b)?'wilted, needs water':left(b)?drops(left(b))+' to bloom':'in full bloom'}`:gold(i)?'Gold bed, empty':'Empty bed')}
 function garden(){if(plot&&!opened(SETS[plot]))plot=0;for(let i=0;i<BEDS;i++)bed(plot*BEDS+i);adorn();weather();gsay();badge();
-  $('swap').hidden=!opened(SETS[1]);$('swap').classList.toggle('low',beds().some((b,i)=>part(i)!=plot&&wilted(b)));$('leave').dataset.to=plot;write('gname',SETS[plot].garden);$('garden').className='world'+(plot?' g'+(plot+1):'')}
+  $('swap').hidden=!opened(SETS[1]);$('swap').classList.toggle('low',beds().some((b,i)=>part(i)!=plot&&wilted(b)));$('leave').dataset.to=plot;write('gname',SETS[plot].garden);$('gname').classList.toggle('long',SETS[plot].garden.length>14);$('garden').className='world'+(plot?' g'+(plot+1):'')}
 $('swap').onclick=()=>{do plot=(plot+1)%SETS.length;while(!opened(SETS[plot]));garden();if(!calm.matches)$('beds').animate([{opacity:0,transform:`translateX(${plot?30:-30}%)`},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'})};
 function plant(i,k){Sound.fx('plant');beds()[i]=[k,0,Date.now()];keep();garden();gsay('Planted! Tap it to water it');const e=plotOf(i);if(calm.matches)return;sparks(e,12,120);
   e.querySelector('img').animate([{transform:'scale(.1)'},{transform:'scale(1.25)',offset:.6},{transform:'none'}],{duration:560,easing:'ease-out'})}
@@ -296,7 +343,7 @@ function pour(i){const b=beds()[i],s=grown(b),e=plotOf(i),dry=wilted(b);if(dry)p
   if(calm.matches)return show();
   for(let k=0;k<5;k++){const d=document.createElement('u');d.className='drip';d.style.left=30+k*10+'%';e.append(d);d.animate([{transform:'translateY(-520%) scale(.7)',opacity:0},{opacity:1,offset:.25},{transform:'translateY(60%)',opacity:1,offset:.85,easing:'ease-out'},{transform:'translateY(90%) scale(1.9,.2)',opacity:0}],{duration:430,delay:[60,0,110,30,90][k],fill:'both',easing:'ease-in'}).onfinish=()=>d.remove()}
   setTimeout(show,470)}
-function tend(i){const b=beds()[i],e=plotOf(i),ok=waiting().filter(k=>rare(k)==gold(i));
+function tend(i){const b=beds()[i],e=plotOf(i),ok=waiting().filter(k=>rare(k)==gold(i)).sort((a,b)=>(part(b)==plot)-(part(a)==plot));   // this garden's own seeds come first; 12 fit
   if(b){if(grown(b)==2&&!wilted(b)){const d=Math.max(1,Math.ceil(WILT-(Date.now()-b[2])/DAY));gsay(`${PLANTS[b[0]]}: thirsty in ${d} day${d>1?'s':''}`);if(!calm.matches)e.querySelector('img').animate([{transform:'none'},{transform:'rotate(-7deg)'},{transform:'rotate(6deg)'},{transform:'rotate(-3deg)'},{transform:'none'}],700);return}
     return water()>0?pour(i):gsay('Out of water. Win it or visit the shop')}
   if(ok.length==1)return plant(i,ok[0]);
@@ -337,8 +384,8 @@ for(const b of ['store','store2'])$(b).onclick=()=>store();
 /* ---------- the sky: seasons and night, opened by the stars won in all worlds together ---------- */
 const SKIES={day:{n:'Day',s:0,d:1},night:{n:'Night',s:15,d:1},auto:{n:'Real time',s:15,d:1,t:'Dark from 7 in the evening to 6 in the morning'},summer:{n:'Summer',s:0},autumn:{n:'Autumn',s:40},winter:{n:'Winter',s:80},spring:{n:'Spring',s:130}};
 const sky=()=>({s:'summer',d:'day',...save.sky}),dark=()=>{const h=new Date().getHours(),d=sky().d;return d=='night'||d=='auto'&&(h<6||h>=19)};
-function weather(){const {s}=sky(),n=dark(),lamp=!!save.out?.lantern,sig=[s,n,lamp].join();$('sky').classList.toggle('low',(save.skies||0)<open_());if(weather.was===sig)return;weather.was=sig;
-  $('ground').src=`art/garden${s=='summer'?'':'-'+s}.webp`;$('sky').style.backgroundImage=`url(art/sky-${n?'night':s=='summer'?'day':s}.webp)`;
+function weather(){const {s}=sky(),n=dark(),lamp=!!save.out?.lantern,own=s=='summer'&&plot>2?'-w'+(plot+1):s=='summer'?'':'-'+s,sig=[s,n,lamp,own].join();$('sky').classList.toggle('low',(save.skies||0)<open_());if(weather.was===sig)return;weather.was=sig;
+  $('ground').src=`art/garden${own}.webp`;$('sky').style.backgroundImage=`url(art/sky-${n?'night':s=='summer'?'day':s}.webp)`;
   const many=(k,f)=>[...Array(k)].map((_,i)=>f(i)).join(''),r=(a,b)=>rnd(a,b).toFixed(1);
   $('air').className='a'+(n?' dark':'');$('air').innerHTML=(n&&lamp?'<i class="lamp"></i>':'')+(n&&s!='winter'?many(11,()=>`<i class="fly" style="left:${r(4,92)}%;top:${r(5,92)}%;--t:${r(5,9)}s;--s:${r(-90,90)};--d:-${r(0,9)}s"></i>`):'')
     +(s=='summer'?'':many(s=='winter'?30:13,i=>`<i class="fall ${s=='winter'?'snow':s=='autumn'?'leaf'+(1+i%2):'petal'}" style="left:${r(-6,98)}%;--t:${r(8,15)}s;--s:${r(-120,120)};--d:-${r(0,15)}s;--z:${r(.5,1.1)}"></i>`))}
@@ -376,7 +423,7 @@ function popUp(){if(!home||page>=0)return;if(open||document.hidden||$('yard').qu
   b.onclick=()=>{if(b.hit)return;b.hit=1;if(!m.includes(k)){m.push(k);save.wormDay=today();purse().coins+=5;keep();Sound.fx('node');gsay(`You met ${WORMS[k]}! ${m.length} of ${WORMS.length}, +5 coins`);if(!calm.matches)sparks(b,20,170)}else{Sound.fx('worm');gsay(`${WORMS[k]} says hello`);if(!calm.matches)sparks(b,7,90)}}}
 
 /* ---------- the worlds, side by side ---------- */
-const WORLDS=[...SETS.map(w=>w.name),'Frost Lake','Star Portals','Lantern Garden','Sky Islands','Ember Forge','Coral Current','Gear City'];
+const WORLDS=SETS.map(w=>w.name);
 let page=0;   // -1 garden, 0 Potion Works, 1 Tiny Railway ...
 const pages=$('worlds'),turn=i=>pages.scrollTo({left:(i+1)*pages.clientWidth,   // the garden is page -1, left of Potion Works
   behavior:calm.matches?'auto':'smooth'});
@@ -390,38 +437,47 @@ pages.insertAdjacentHTML('beforeend',WORLDS.map((w,i)=>i?`<div class="world them
  <button class="a pic lock" aria-label="${w} is locked"></button>${i<SETS.length?'<button class="wide t back peek" style="top:calc(1266*var(--u))">Try it early (for testing)</button>':''}
  <button class="a pic turn prev" data-to="${i-1}" aria-label="Previous world"></button><button class="wide t back" data-to="0">Back to ${WORLDS[0]}</button>${i<WORLDS.length-1?`<button class="a pic turn next" data-to="${i+1}" aria-label="Next world"></button>`:''}
 </div></div>`:'').join(''));
+// the shared pieces in the materials of worlds 4 to 10
+document.head.append(Object.assign(document.createElement('style'),{textContent:SETS.slice(3).map(({w:k,back,ledge:l})=>`body.w${k}{background:${back} url(art/back${k}.webp) center/cover}.w${k} #panel{border-image-source:url(art/panel-${k}.webp)}.w${k} #panel .wide:not(.go){background-image:url(art/wide-wood-${k}.webp)}
+.w${k} .ledge{background-image:linear-gradient(${l[0]},${l[1]} 18%,${l[2]} 70%,${l[3]})}#strip${k}{background-image:url(art/slate-${k}.webp)}#nodes${k} .node{background-image:url(art/node-lock-${k}.webp)}#nodes${k} .done{background-image:url(art/node-done-${k}.webp)}#nodes${k} .now{background-image:url(art/node-now-${k}.webp)}
+${[['water','water'],['seeds','seeds'],['store2','shop'],['leave','levels']].map(([e,n])=>`.g${k} #${e}{background-image:url(art/btn-${n}-${k}.webp)!important}`).join('')}.g${k}{background:url(art/back${k}.webp) center/100% 100%}.g${k} .gsign{background-image:url(art/sign${k}.webp)}.g${k} .gframe{background-image:url(art/frame${k}.webp)}`).join('')}));
 // each world has its own frame, sign, buttons and sky; they are only fetched when that world is close
 function dress(){for(let i=Math.max(1,page-1);i<=Math.min(WORLDS.length-1,page+2);i++){const w=$('world'+(i+1));if(w.dataset.on)continue;w.dataset.on=1;for(const k of ['sign','frame','back','lock','prev','next','wide'])w.style.setProperty('--'+k,`url(art/${k}${i+1}.webp)`)}}
-pages.addEventListener('scroll',()=>{const was=page;page=Math.round(pages.scrollLeft/pages.clientWidth)-1;dress();if(was!=page){watch(true);const m=here();if(m){W=m.w;skin();m.dirty=true}}pages.classList.toggle('grow',page<0)},{passive:true});
+pages.addEventListener('scroll',()=>{const was=page;page=Math.round(pages.scrollLeft/pages.clientWidth)-1;dress();if(was!=page){closeBy();watch(true);const m=here();if(m){W=m.w;skin();m.dirty=true}}pages.classList.toggle('grow',page<0)},{passive:true});
 pages.addEventListener('click',e=>{const b=e.target.closest('[data-to],.lock');if(!b)return;if(b.dataset.to)return turn(+b.dataset.to);Sound.fx('knock');b.classList.remove('no');void b.offsetWidth;b.classList.add('no')});
 // a world opens when every level of the one before it is finished (or, while testing, with the "Try it early" button)
 const complete=w=>w.levels.every(l=>save.best[id(l)]),opened=w=>w.w==1||!!save.peek||complete(SETS[w.w-2]);
 function gates(){
   mapOf(SETS[0]);
-  for(const w of SETS.slice(1)){if(opened(w)){layMap(w);continue}const L=SETS[w.w-2],n=L.levels.filter(l=>save.best[id(l)]).length;write('need'+w.w,`Finish all ${L.levels.length} levels of ${L.name} to open`);write('toopen'+w.w,`${n} of ${L.levels.length} finished`)}
-  const k=SETS.length+1,all=complete(SETS.at(-1));write('sub'+k,`World ${k}  •  ${all?'Opening soon':'Locked'}`);write('need'+k,all?`You did it! ${WORLDS[k-1]} is still being built`:`Finish ${WORLDS[k-2]} to open`);$('world'+k).querySelector('.lock').hidden=all}
-document.querySelectorAll('.peek').forEach(e=>e.onclick=()=>{const w=+e.closest('.world').id.slice(5);save.peek=1;keep();gates();garden();W=SETS[w-1];skin();Sound.fx('node')});
-// the same screen in another world's materials: the pictures drawn for world 2 are called name-2, for world 3 name-3
+  closeBy();for(const w of SETS.slice(1)){if(opened(w))continue;const L=SETS[w.w-2],n=L.levels.filter(l=>save.best[id(l)]).length;write('need'+w.w,`Finish all ${L.levels.length} levels of ${L.name} to open`);write('toopen'+w.w,`${n} of ${L.levels.length} finished`)}}
+// Only the map on screen and its neighbours exist, so ten worlds cost a phone no more than three.
+function closeBy(){for(const w of SETS.slice(1)){if(!opened(w))continue;if(Math.abs(w.w-1-page)<2)layMap(w);else if(maps[w.w]){delete maps[w.w];$('world'+w.w).innerHTML=''}}}
+document.querySelectorAll('.peek').forEach(e=>e.onclick=()=>{const w=+e.closest('.world').id.slice(5);save.peek=1;keep();page=w-1;gates();garden();W=SETS[w-1];skin();Sound.fx('node')});
+// the same screen in another world's materials: the pictures drawn for world 2 are called name-2, and so on
 function skin(){if(skin.was===W.w)return;skin.was=W.w;document.body.className=W.w>1?'w'+W.w:'';write('title',W.name);
-  $('stage').querySelectorAll('[style*="art/btn-"],[style*="art/plaque-"]').forEach(e=>e.style.backgroundImage=e.style.backgroundImage.replace(/art\/([a-z]+-[a-z]+)(-\d)?\.webp/,(_,n)=>pic2(n)));
-  if(W.w>1&&!(skin.got??={})[W.w]){skin.got[W.w]=1;const t='-'+W.w;for(const n of [...W.w==2?['bridge']:['prism-3','socket-3',...[2,4,5,6,7].map(k=>`dot${k}-mix-3`)],...[0,1,2,3,4,5,6,7].map(k=>`dot${k}`+t),'panel'+t,'board6'+t])new Image().src=`art/${n}.webp`}}
+  $('stage').querySelectorAll('[style*="art/btn-"],[style*="art/plaque-"]').forEach(e=>e.style.backgroundImage=e.style.backgroundImage.replace(/art\/([a-z]+-[a-z]+)(-\d+)?\.webp/,(_,n)=>pic2(n)));
+  if(W.w>1&&!(skin.got??={})[W.w]){skin.got[W.w]=1;const t='-'+W.w;for(const n of [...{2:['bridge'],3:['prism-3','socket-3',...[2,4,5,6,7].map(k=>`dot${k}-mix-3`)],6:[1,2].flatMap(k=>[`lamp${k}-on-6`,`gate${k}-open-6`]),7:['stop-on-7'],8:['plug-8'],10:[0,1,2,3].map(k=>`wheel-bend${k}-10`).concat('wheel-straight0-10','wheel-straight1-10')}[W.w]||[],...[0,1,2,3,4,5,6,7].map(k=>`dot${k}`+t),'panel'+t,'board6'+t])new Image().src=`art/${n}.webp`}}
 function layMap(w){const k=w.w,e=$('world'+k);if($('road'+k))return;
   e.innerHTML=`<div class="sheet"><div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:var(--sign)"></div>
- <h2 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(66*var(--u));line-height:calc(76*var(--u))">${w.name}</h2><div class="a t" id="tally${k}" role="status" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))"></div>
+ <h2 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(${w.name.length>13?56:66}*var(--u));line-height:calc(76*var(--u))">${w.name}</h2><div class="a t" id="tally${k}" role="status" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))"></div>
  <button class="a pic sound" aria-label="Sound" style="--x:784;--y:92;--w:120;--h:120"></button>
- <div class="a" id="road${k}" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip${k}"><div id="track${k}"><canvas id="roadshadow${k}"></canvas><canvas id="roadliquid${k}"></canvas><div id="nodes${k}"></div></div></div></div>
+ <div class="a" id="road${k}" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip${k}"><div id="track${k}"><div id="nodes${k}"></div></div></div></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:var(--frame)"></div>
- <button class="a pic turn prev" data-to="${k-2}" aria-label="Previous world"></button>${[['shelf'+k,w.shelf,136,'btn-'+w.btn,'fresh'+k],['sprout'+k,'Garden',292,'btn-garden','sow'+k]].map(([id,n,x,a,b])=>`<button class="a pic" id="${id}" aria-label="${n}" style="--x:${x};--y:1524;--w:243;--h:252;background-image:url(art/${a}-${k}.webp)"><span class="a pic t" id="${b}" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button>`).join('')}<button class="a pic" id="go${k}" style="--x:468;--y:1546;--w:330;--h:194;background-image:url(art/btn-play.webp)"></button><button class="a pic turn next" data-to="${k}" aria-label="Next world"></button></div>`;
+ <button class="a pic turn prev" data-to="${k-2}" aria-label="Previous world"></button>${[['shelf'+k,w.shelf,136,'btn-'+w.btn,'fresh'+k],['sprout'+k,'Garden',292,'btn-garden','sow'+k]].map(([id,n,x,a,b])=>`<button class="a pic" id="${id}" aria-label="${n}" style="--x:${x};--y:1524;--w:243;--h:252;background-image:url(art/${a}-${k}.webp)"><span class="a pic t" id="${b}" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button>`).join('')}<button class="a pic" id="go${k}" style="--x:468;--y:1546;--w:330;--h:194;background-image:url(art/btn-play.webp)"></button>${k<SETS.length?`<button class="a pic turn next" data-to="${k}" aria-label="Next world"></button>`:''}</div>`;
   $('sprout'+k).onclick=()=>{plot=k-1;garden();turn(-1)};mapOf(w);speaker();badge()}
 pages.addEventListener('click',e=>{if(e.target.closest('.sound'))sound(close)});
 
 /* ---------- main page: the level map ---------- */
 // A tube winds up a 3-wide slate with a level on every second square. It fills up as levels are finished.
 const maps={},mapOf=w=>maps[w.w]??=makeMap(w),here=()=>page>=0&&maps[page+1]||null;   // the map on screen, if there is one
+// Phones allow only a few drawing surfaces, so all worlds but the first share three. Neighbours never get the same one.
+const surfaces=[];
+function surface(w,EDGE,BAND){if(w.w==1)return new Liquid($('roadliquid'),$('roadshadow'),EDGE,872,BAND);
+  const s=surfaces[w.w%3]??=(()=>{const c=['shadow','liquid'].map(()=>document.createElement('canvas'));return new Liquid(c[1],c[0],EDGE,872,BAND)})();$('track'+w.w).prepend(s.sc,s.c);return s}
 function makeMap(w){
   const q=n=>$(n+sx(w)),L=w.levels,spots=L.length,stops=2*(spots-1),rows=(stops/3|0)+1,trail=[...Array(stops+1)].map((_,k)=>{const r=k/3|0,c=k%3;return(rows-1-r)*3+(r%2?2-c:c)});
   // Only the stretch in the window (1154 tall) and a margin is drawn, so a long map costs no more than a short one.
-  const EDGE=31,tall=rows*270+2*EDGE,BAND=Math.min(tall,1154+2*330),map=new Liquid(q('roadliquid'),q('roadshadow'),EDGE,872,BAND),FLOW='flow'+sx(w),TRAIL=Liquid.curve(trail,3,810),made=[];
+  const EDGE=31,tall=rows*270+2*EDGE,BAND=Math.min(tall,1154+2*330),map=surface(w,EDGE,BAND),FLOW='flow'+sx(w),TRAIL=Liquid.curve(trail,3,810),made=[];
   const doneCount=()=>{let i=0;while(i<spots&&save.best[id(L[i])])i++;return i},goal=()=>Math.min(stops,2*doneCount()),ready=i=>i===0||!!save.best[id(L[i-1])]||!!save.best[id(L[i])];
   let bandTop=-1,reach=-1,drawn=0,timer=0;   // reach: the medallion the potion has got to
   const m={w,flow:Math.min(save[FLOW]||0,goal()),dirty:true,goal,again(){reach=-1},size(){map.size(q('road').offsetWidth);m.dirty=true},
@@ -442,13 +498,13 @@ function makeMap(w){
       if(!moving&&!m.dirty&&(calm.matches||w.still||now-drawn<32))return;
       const all=TRAIL.map(p=>[p[0],p[1]-bandTop,p[2]]),T=[w.road?{color:w.road[0],dim:1,pts:all}:{color:'#8fb3b5',glass:1,pts:all}];if(m.flow>.02)T.push({color:w.road?w.road[1]:4,pts:Liquid.cut(all,m.flow)});
       map.draw(T,36,calm.matches?0:now/1000,m.dirty);drawn=now;m.dirty=false}};
-  map.wood=w.wood?45:0;map.crys=w.crys;map.onready=()=>m.size();q('track').style.height=`calc(${tall}*var(--u))`;for(const c of [map.c,map.sc])c.style.height=`calc(${BAND}*var(--u))`;
+  look(map,w,45);map.onready=()=>m.size();q('track').style.height=`calc(${tall}*var(--u))`;for(const c of [map.c,map.sc])c.style.height=`calc(${BAND}*var(--u))`;
   q('go').onclick=()=>enter(m.suggest(),w);q('shelf').onclick=()=>shelf(w);m.size();
   q('nodes').addEventListener('click',e=>{const b=e.target.closest('.node');if(!b)return;const i=+b.dataset.i;if(ready(i))return enter(i,w);
     b.classList.remove('no');void b.offsetWidth;b.classList.add('no');Sound.fx('knock');m.tally(`Finish level ${L[i-1].level} first`)});
   m.nodes();m.tally();m.look();return m}
 function goHome(){
-  close();home=true;$('home').className='';$('stage').inert=true;gates();page=W.w-1;pages.scrollLeft=(page+1)*pages.clientWidth;garden();dress();save.w=W.w;const m=mapOf(W);m.again();m.dirty=true;
+  close();home=true;$('home').className='';$('stage').inert=true;page=W.w-1;gates();pages.scrollLeft=(page+1)*pages.clientWidth;garden();dress();save.w=W.w;const m=mapOf(W);m.again();m.dirty=true;
   if(calm.matches||m.flow>m.goal())m.flow=m.goal();m.nodes();m.tally();m.look();
   const L=W.levels[m.suggest()];$('go'+sx()).setAttribute('aria-label',(save.best[id(L)]?'Replay':'Play')+' level '+L.level);
 }
@@ -462,21 +518,21 @@ let prev=performance.now(),drawn=0;
 function aim(j){ // squares the tube should run through, and how far along them (in squares)
   const s=stroke&&stroke.j===j?stroke:null,p=s&&(s.live||!G.paths[j].length)?s.path:G.paths[j];
   if(!p.length)return{cells:null,T:0};
-  if(!s||(!s.live&&p!==s.path)||(p.length>1&&ends(j,p[p.length-1])))return{cells:p,T:p.length-1};
+  if(!s||(!s.live&&p!==s.path)||(p.length>1&&ends(j,p[p.length-1]))||s.off)return{cells:p,T:p.length-1};
   const h=p[p.length-1],dx=s.x-h%G.n-.5,dy=s.y-(h/G.n|0)-.5;
   for(const [d,m] of (Math.abs(dx)>Math.abs(dy)?[[Math.sign(dx),dx],[Math.sign(dy)*G.n,dy]]:[[Math.sign(dy)*G.n,dy],[Math.sign(dx),dx]])){
     const b=h+d,q=Math.min(Math.abs(m),.57);if(!d||b<0||b>=G.n**2||!nextTo(h,b))continue;
     if(b===p[p.length-2])return{cells:p,T:p.length-1-q};
-    if(!p.includes(b)&&stop(j,h,b,p[p.length-2])===null)return{cells:[...p,b],T:p.length-1+q};
+    if(!p.includes(b)&&stop(j,h,b,p[p.length-2],p)===null)return{cells:[...p,b],T:p.length-1+q};
     if(q>.2)break}
   return{cells:p,T:p.length-1};
 }
 // a hint: one colour's way across the board, faint, for a moment
-const GLIMPSE=2600,glimpse=now=>{const h=G.ghost;if(!h)return[];const t=now-h.at,l=G.L.lines[h.j];return t<=0?[]:[{color:l.color,over:l.path.filter((c,k)=>G.bridge[c]&&k&&Math.abs(c-l.path[k-1])==1),ghost:.5*Math.max(0,Math.min(1,t/300,(GLIMPSE-t)/700)),pts:Liquid.curve(l.path,G.n,BOARD)}]};
+const GLIMPSE=2600,glimpse=now=>{const h=G.ghost;if(!h)return[];const t=now-h.at,l=G.L.lines[h.j];return t<=0?[]:strands(l.path,l.path.length).map(pts=>({color:l.color,over:l.path.filter((c,k)=>G.bridge[c]&&k&&Math.abs(c-l.path[k-1])==1),ghost:.5*Math.max(0,Math.min(1,t/300,(GLIMPSE-t)/700)),pts}))};
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(100,now-prev);prev=now;Sound.scene(!home,open=='Paused');
-  if(home)return here()?.road(now,dt);
+  if(home){here()?.road(now,dt);const next=[page+2,page].map(k=>maps[k]).find(m=>m?.dirty);if(next&&page>=0)next.road(now,0);return}
   if(!open&&!G.won&&!document.hidden)G.ms+=dt;
   if(!open&&!G.won&&!stroke){const left=LIMIT[G.n]*1e3-G.ms;
     if(left<0&&!G.late){G.late=true;G.hinting='time';hud();G.hinting=false}
@@ -496,7 +552,7 @@ function frame(now){
   if(G.pulse&&now-G.pulse>1300)G.pulse=null;
   const over=cells=>cells.filter((c,k)=>G.bridge[c]&&k&&Math.abs(c-cells[k-1])==1),z=G.C/168;   // the bridges this line goes over
   document.querySelectorAll('.eave').forEach(e=>{const c=+e.dataset.c,off=!G.show.some(d=>{const k=d.cells.indexOf(c);return k>0&&d.T>k-.6&&Math.abs(c-d.cells[k-1])==G.n});if(e.hidden!=off)e.hidden=off});
-  liquid.draw(G.show.map((d,j)=>d.T>.02?{color:G.L.lines[j].color,over:over(d.cells),pts:Liquid.cut(Liquid.curve(d.cells,G.n,BOARD),d.T),pulse:G.pulse?(now-G.pulse)*1.6-120:undefined}:null).filter(Boolean).concat(glimpse(now)),TUBE*G.C,calm.matches?0:now/1000,busy,Object.keys(G.bridge).map(c=>({c:+c,x:(c%G.n+.5)*G.C-62*z,y:((c/G.n|0)+.5)*G.C-71*z,w:124*z,h:142*z})));
+  liquid.draw(G.show.flatMap((d,j)=>d.T>.02?strands(d.cells,d.T).map(pts=>({color:G.L.lines[j].color,over:over(d.cells),pts,pulse:G.pulse?(now-G.pulse)*1.6-120:undefined})):[]).concat(glimpse(now)),TUBE*G.C,calm.matches?0:now/1000,busy,Object.keys(G.bridge).map(c=>({c:+c,x:(c%G.n+.5)*G.C-62*z,y:((c/G.n|0)+.5)*G.C-71*z,w:124*z,h:142*z})));
   drawn=now;G.dirty=false;
 }
 const fit=()=>{liquid.size($('play').offsetWidth);for(const k in maps)maps[k].size();if(home)here()?.look();if(fit.w!=pages.clientWidth){fit.w=pages.clientWidth;pages.scrollLeft=(page+1)*fit.w}G.dirty=true};
@@ -506,7 +562,7 @@ window.claude?.hot?.snapshot?.(state);
 function boot(d){
   if(d&&d.best)save={...save,...d};
   upgrade();Sound.set(save.sound);speaker();
-  delete save.now;W=SETS[(save.w||1)-1];if(!opened(W))W=SETS[0];gates();start(mapOf(W).suggest());for(const k in maps)maps[k].flow=Math.min(save['flow'+sx(SETS[k-1])]||0,maps[k].goal());
+  delete save.now;W=SETS[(save.w||1)-1];if(!opened(W))W=SETS[0];page=W.w-1;gates();start(mapOf(W).suggest());for(const k in maps)maps[k].flow=Math.min(save['flow'+sx(SETS[k-1])]||0,maps[k].goal());
   beds().forEach(b=>{if(b&&!b[2])b[2]=Date.now()});
   if(!save.day)save.day=Object.keys(save.best).length?{d:0,n:0}:{d:today(),n:0};   // a new player gets the first gift on the second day
   goHome();greet();requestAnimationFrame(frame);

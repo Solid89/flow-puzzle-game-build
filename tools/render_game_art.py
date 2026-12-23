@@ -15,13 +15,18 @@ WN=os.environ.get('W','')        # W=2 draws the same pieces for Tiny Railway, i
 W2=WN=='2'
 if W2: WOOD=('wood','#8a5524','#dca45e'); SLATE=('felt','#2f6b25','#79b948'); RIM='#c58a48'; FLOOR=('wood','#4a2a10','#8a5626'); DONE='#d0202c'
 if WN=='3': WOOD=('stone','#2a2040','#8273a6'); SLATE=('stone','#1d1732','#54487a'); RIM='#c9b8ee'; FLOOR=('stone','#171226','#3c3158'); DONE='#128fa6'
+_M={'4':(('ice','#7fb6dc','#e4f6ff'),('ice','#2f79a8','#a4dcf2'),'#e8f6ff',('ice','#1d4a68','#3f83ab'),'#1b7fd0'),'5':(('metal','#303a5a','#aab6d8'),('metal','#0c1228','#2c3862'),'#c8d2f0',('metal','#10152a','#2c3660'),'#3346e0'),
+ '6':(('stone','#4c4a42','#a7a394'),('moss','#17301a','#5d8a34'),'#d9a441',('stone','#23221d','#55534a'),'#8a2f9c'),'7':(('felt','#c9b995','#fff3d6'),('felt','#4f94cf','#a8d8f5'),'#f4e2b8',('felt','#6b5d42','#a89874'),'#e0603a'),
+ '8':(('metal','#1d1715','#6f625c'),('lava','#1a1211','#4c3a36'),'#8d8078',('metal','#0e0b0a','#352e2b'),'#c93a12'),'9':(('sand','#b98f55','#f6dca6'),('sand','#0a5570','#2c97a6'),'#f0cf94',('sand','#5c4322','#96733f'),'#e0506a'),
+ '10':(('metal','#6b4612','#f0c96c'),('metal','#23262c','#6d737e'),'#e6bd62',('metal','#2c1c06','#7a5a26'),'#0e8a7c')}   # worlds 4 to 10, as in tex/screens.py; their other pieces are in render_worlds.py
+if WN in _M: WOOD,SLATE,RIM,FLOOR,DONE=_M[WN]
 COLORS=['#e3173e','#1673f0','#0ea653','#ffb000','#9a35dd','#ff5f0d','#12c4d4','#ff4fae']
 def hexc(c): return np.array([int(c[i:i+2],16) for i in (1,3,5)],np.float32)/255
 def mix(a,b,t): t=t[...,None]; return hexc(a)*(1-t)+hexc(b)*t
 class Piece:
     """a transparent picture: rgb is premultiplied, a is coverage"""
     def __init__(s,w,h,seed):
-        s.w,s.h=w,h; s.W,s.H=round(w*K),round(h*K); s.rng=np.random.default_rng(zlib.crc32(seed.encode()))
+        s.plain=False; s.w,s.h=w,h; s.W,s.H=round(w*K),round(h*K); s.rng=np.random.default_rng(zlib.crc32(seed.encode()))
         yy,xx=np.mgrid[0:s.H,0:s.W].astype(np.float32); s.xx,s.yy=xx/K,yy/K
         s.rgb=np.zeros((s.H,s.W,3),np.float32); s.a=np.zeros((s.H,s.W),np.float32)
     def noise(s,sx,sy=None,oct=4):
@@ -65,6 +70,10 @@ class Piece:
         if kind=='metal': br=s.noise(240,2,3); return mix(a,b,np.clip((br-.5)*2.2+s.noise(200)*.7,0,1)),br*1.2,.55,22
         if kind=='felt': f=s.noise(3,oct=2); return mix(a,b,np.clip((f-.5)*1.8+s.noise(90)*.9-.2,0,1)),f*3.2,0,5
         if kind=='sand': f=s.noise(3,oct=2); r=np.sin((s.yy*.8+s.xx*.25+s.noise(180)*150)/13)*.5+.5; return mix(a,b,np.clip((f-.5)*1.6+r*.5+.15,0,1)),f*2.5+r*5,.06,8
+        if kind=='moss': n=s.noise(45,oct=5); f=s.noise(6,oct=3); return mix(a,b,np.clip((n-.35)*3+(f-.5),0,1)),n*14+f*6,.05,8
+        if kind=='lava':
+            e=s.voro(70); cr=np.clip(1-e/8,0,1); n=s.noise(30,oct=5); g=cv2.GaussianBlur(cr,(0,0),4*K)
+            return mix(a,b,n)+cr[...,None]*hexc('#ff7a1a')*1.9+g[...,None]*hexc('#ff4a0a')*.7,np.clip(e/22,0,1)*12+n*7,.12,14
         if kind=='ice':
             n=s.noise(130,oct=5); cr=np.clip(1-s.voro(30)/3,0,1); w=s.rng
             sc=s.drawn(lambda d,k:[d.line([(x*k,y*k),((x+u)*k,(y+v)*k)],fill=int(c),width=round(1.2*k)) for x,y,u,v,c in zip(w.uniform(0,s.w,160),w.uniform(0,s.h,160),w.uniform(-80,80,160),w.uniform(-30,30,160),w.uniform(40,255,160))])
@@ -103,7 +112,7 @@ class Piece:
         lit=s.light(np.ones((s.H,s.W,3),np.float32)*(.95+.1*s.noise(16)[...,None])*.86,s.puff(m)*.9+s.noise(12)*1.5,.3,14,.6)
         s.over(np.clip(hexc(c)*lit**np.array([.8,1.,1.35],np.float32)*1.06,0,1),m)   # shaded parts turn warm, like clay
     def save(s,name,q=88):
-        if WN: name+='-'+WN
+        if WN: name+='' if s.plain else '-'+WN
         a=np.clip(s.a,0,1); rgb=np.where(a[...,None]>1e-3,s.rgb/np.maximum(a,1e-3)[...,None],0)
         im=Image.fromarray((np.clip(np.dstack([rgb,a]),0,1)*255+.5).astype(np.uint8),'RGBA')
         if a.min()>.995: im=im.convert('RGB')
@@ -358,8 +367,11 @@ def plants():
         for n,f in (('plant',full),('bud',half)): p=Piece(300,260,f'{n}{i}'); f(p); p.save(f'{n}{i+1}')
     p=Piece(300,260,'sprout'); stem(p,[(X,Y),(X,158)],9,'#6abf3a'); leaf(p,X,160,-150,44,25,'#74c93f'); leaf(p,X,160,-30,44,25,'#74c93f'); p.save('sprout')
 @piece
-def garden(): [ground(k) for k in SEASON]
-SEASON={'':('#1c3a18','#5f9434'),'-spring':('#2c6420','#93d052'),'-autumn':('#4a3412','#b98528'),'-winter':('#86a3c2','#f8fcff')}
+def garden(): [ground(k) for k in SEASON if k in ('','-spring','-autumn','-winter')]
+SEASON={'':('#1c3a18','#5f9434'),'-spring':('#2c6420','#93d052'),'-autumn':('#4a3412','#b98528'),'-winter':('#86a3c2','#f8fcff'),
+    # the summer ground of worlds 4 to 10: frost, moon dust, deep moss, cloud, ash, sand, copper filings
+    '-w4':('#4f86a4','#cfeaf2'),'-w5':('#1d1c4a','#6a64b8'),'-w6':('#0f2c26','#3f7a58'),'-w7':('#8fb4dc','#fffaf4'),'-w8':('#1c1614','#6a564e'),'-w9':('#a9803e','#f2d69a'),'-w10':('#4a2e12','#b07a3c')}
+BLOOMS={'-w4':('#ffffff','#a8e0ff','#d8ccff','#ffd8ea'),'-w5':('#ffe45a','#5af0ff','#ff8ae0','#ffffff'),'-w6':('#ffb52e','#ff7a4a','#c65cff','#ffe0a0'),'-w7':('#ff9ac0','#ffd23c','#8ac0ff','#ffb08a'),'-w8':('#ff5a1a','#ffb02e','#ff3a1a','#ffd86a'),'-w9':('#ff7a8a','#ffffff','#8a6cf0','#3ad0c0'),'-w10':('#ffd23c','#c8d0dc','#ff8a4a','#5ac0c8')}
 def ground(season):   # mossy ground with twelve stone-ringed beds: centres (158+278c, 196+272r); the gold one is for the rare plant
     W,H=872,1154; p=Piece(W,H,'garden'); g=p.noise(110,oct=5); f=p.noise(4,oct=3); rg=np.random.default_rng(4); C=[(158+c*278,196+r*272) for r in range(4) for c in range(3)]
     p.over(p.light(mix(*SEASON[season],np.clip((g-.3)*1.5+(f-.5)*.9+.1,0,1)),g*26+f*9,.05,12),np.ones((p.H,p.W),np.float32))
@@ -370,12 +382,12 @@ def ground(season):   # mossy ground with twelve stone-ringed beds: centres (158
             if season=='-winter': part(p,ell(p,x+np.cos(np.radians(a))*r-2,y+np.sin(np.radians(a))*r-7,a+90,19,9),'#f4faff',8,.35,20,1.1,.25,3)
         s=p.disc(x,y,84); n1=p.noise(16,oct=4); p.over(p.light(mix('#1d0f08','#5b3519',np.clip((n1-.3)*1.7,0,1)),n1*22+p.noise(5)*5,.04,10),s); p.shade(np.clip(s-cv2.GaussianBlur(p.shift(s,7,11),(0,0),8*K),0,1)*s,.7)
         m=np.exp(-(((p.xx-x)/52)**2+((p.yy-y-22)/34)**2)**2); p.over(np.clip(p.rgb*1.22,0,1),m*.6)
-    for _ in range({'':34,'-spring':110,'-autumn':120,'-winter':26}[season]):
+    for _ in range({'':34,'-spring':110,'-autumn':120,'-winter':26}.get(season,34)):
         x,y=rg.uniform(20,W-20),rg.uniform(20,H-20)
         if min(np.hypot(x-a,y-b) for a,b in C)<131: continue
         if season=='-autumn': leaf(p,x,y,rg.uniform(0,360),rg.uniform(22,32),rg.uniform(13,18),('#d8451c','#f0a01e','#b5271c','#e8c23a')[rg.integers(4)]); continue
         if season=='-winter': [leaf(p,x,y,t,20,11,'#2f7a4a') for t in (200,340)]; [ball(p,x+a,y+b,5,'#d8202f') for a,b in ((-4,2),(5,2),(0,-5))]; continue
-        c=('#fff3da','#ffd23c','#f884b4','#b98cf5')[rg.integers(4)]
+        c=BLOOMS.get(season,('#fff3da','#ffd23c','#f884b4','#b98cf5'))[rg.integers(4)]
         for k in range(5): part(p,p.disc(x+np.cos(k*1.257)*7,y+np.sin(k*1.257)*7,5),c,5,.2,sh=.3)
         ball(p,x,y,4,'#e09a1c')
     p.save('garden'+season,72)

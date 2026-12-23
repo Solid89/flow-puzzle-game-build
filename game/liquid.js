@@ -1,5 +1,6 @@
 // Draws the colour lines live as round glass tubes of bubbling liquid, as painted wooden track (set .wood to the joint
-// spacing), or as glowing cut crystal (set .crys).
+// spacing), or as glowing cut crystal (set .crys),
+// or in the styles of worlds 4 to 10 (set .style to the world). Set .glow for light round the lines.
 // Same light direction, shine and mottling as the "liquid" style in tex/render2.py. Lengths are design units.
 const COLORS=['#e3173e','#1673f0','#0ea653','#ffb000','#9a35dd','#ff5f0d','#12c4d4','#ff4fae'];
 const TUBE=.21;                       // half the tube's width, as a share of one square
@@ -14,7 +15,7 @@ class Liquid{
     sh(gl.VERTEX_SHADER,`attribute vec4 A;attribute vec3 B;uniform vec3 uView;varying vec2 vT;varying vec3 vQ;
       void main(){vT=A.zw;vQ=B;vec2 q=(A.xy+uView.z)/uView.xy*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1.);}`);
     sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 vT;varying vec3 vQ;  // vQ = across, past-the-end, along
-      uniform vec3 uCol;uniform float uW,uPx,uTime,uPulse,uSeed,uGlass,uFade,uWood,uCrys;uniform sampler2D uTex;
+      uniform vec3 uCol;uniform float uW,uPx,uTime,uPulse,uSeed,uGlass,uFade,uWood,uCrys,uStyle;uniform sampler2D uTex;
       const vec3 L=vec3(-.5007,-.6509,.5708),H=vec3(-.2825,-.3672,.8862);
       float hash(float n){return fract(sin(n*12.9898+uSeed*4.1)*43758.5453);}
       vec2 bubbles(float gap,float speed,float k){       // x = rim, y = glint
@@ -33,12 +34,32 @@ class Liquid{
         col+=exp(-pow((vQ.z-uPulse)/46.,2.))*.5;
         if(uCrys<.5)col*=.8;if(a<=0.)discard;
         a*=.96*uFade;gl_FragColor=vec4(clamp(col,0.,1.)*a,a);}
+      // the lines of worlds 4 to 10, after the styles of the same name in tex/render2.py
+      void other(vec3 n,vec2 T,vec2 N,float d,float a,float strip,float tip){
+        float s=vQ.z,u=vQ.x*uW,w=uW,f=texture2D(uTex,vec2(s,u+uSeed*31.)/70.).r,m=texture2D(uTex,vec2(s,u+uSeed*57.)/260.).r,amb=.4,spec=.5,pw=40.;vec3 c=uCol;
+        if(uStyle<4.5){        // candy cane, sugared
+          float k=smoothstep(.0,.07,abs(fract((s+u)/(1.55*w))-.5)-.27);c=mix(uCol*1.08,vec3(.93,.95,.98),k);n.xy+=(f-.5)*.55*N+(m-.5)*.3*T;spec=.6;pw=55.;c*=.9+.25*f;
+        }else if(uStyle<5.5){  // neon
+          c=uCol*.95+exp(-pow(d/.36,2.))*.85;amb=.82;spec=.35;pw=90.;
+        }else if(uStyle<7.5){  // twisted rope, or knitted yarn with a fuzzy edge
+          bool y=uStyle>6.5;float ph=fract((s+u*1.25*(y?sign(u):1.))/(w*(y?.62:1.)))*3.14159,st=sin(ph);c=uCol*(.46+.66*st)*(1.+(f-.5)*(y?.95:.55));n.xy+=T*cos(ph)*(y?.35:.6);spec=y?0.:.22;pw=18.;
+          a*=clamp((1.-d-(y?(1.-f)*.16:(1.-st)*.07))*w*uPx+.5,0.,1.);if(y)c*=1.-.35*exp(-pow(vQ.x/.09,2.));
+        }else if(uStyle<8.5){  // molten metal, slowly running
+          float v=texture2D(uTex,vec2(s-uTime*11.,u+uSeed*57.)/190.).r*.6+texture2D(uTex,vec2(s-uTime*19.,u*1.4+uSeed*19.)/95.).r*.4;c=uCol*(.5+.62*v)+clamp(1.-d,0.,1.)*clamp((v-.46)*5.5,0.,1.)*vec3(1.,.82,.4);n.xy+=(v-.5)*1.2*N;amb=.66;spec=.7;pw=26.;
+        }else if(uStyle<9.5){  // jelly with little bumps
+          vec2 P=vec2(s,u)/(w*.62),c0=floor(P);float f1=9.;vec2 q1=vec2(0.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 o=c0+vec2(float(i),float(j)),q=P-o-rnd2(o)*.8-.1;float e=dot(q,q);if(e<f1){f1=e;q1=q;}}
+          float b=smoothstep(.12,.05,f1);n.xy+=(T*q1.x+N*q1.y)*b*2.6;c=uCol*(1.+.22*b)+uCol*uCol*.2*(1.-d);spec=.95;pw=48.;a*=.93;
+        }else{                 // ribbed hose with a brass joint in every square
+          float r=abs(sin(s*3.14159/(.52*w))),k=clamp((.3*w-abs(mod(s,4.762*w)-2.381*w))*uPx,0.,1.);c=mix(uCol*(.55+.5*r),vec3(.92,.74,.38),k);n.xy+=T*cos(s*6.28318/(.52*w))*-.45*(1.-k);spec=.65;pw=34.;}
+        n=normalize(n);c=c*(amb+(1.-amb)*1.35*max(dot(n,L),0.))+pow(max(dot(n,H),0.),pw)*spec*(1.-.3*tip)+exp(-pow((vQ.z-uPulse)/46.,2.))*.45;if(uStyle<4.5||uStyle>8.6)c+=strip*.16;
+        a*=uFade;gl_FragColor=vec4(clamp(c,0.,1.)*a,a);}
       void main(){if(uCrys>=0.){crystal();return;}
         vec2 T=normalize(vT),N=vec2(-T.y,T.x);float d=length(vQ.xy),a=clamp((1.-d)*uW*uPx+.5,0.,1.);if(a<=0.)discard;
         vec3 n=normalize(vec3(N*vQ.x+T*vQ.y,sqrt(max(0.,1.-min(d*d,1.)))+.02));
         float m=texture2D(uTex,vec2(vQ.z-uTime*16.,vQ.x*uW+uSeed*57.)/352.).r;
         float side=dot(N,vec2(-.61,-.79)),tip=1.-smoothstep(.1,.85,abs(vQ.y));
         float strip=exp(-pow((vQ.x-side*.5)/.13,2.))*tip*(.55+.45*abs(side)),far=exp(-pow((vQ.x+side*.62)/.2,2.))*tip;
+        if(uStyle>0.){other(n,T,N,d,a,strip,tip);return;}
         vec2 b=bubbles(52.,20.,0.)+bubbles(71.,33.,9.);
         vec3 col=uCol*(.72+.5*m)+strip*.55+b.x*.3+b.y*.28;
         col=col*(.4+.81*max(dot(n,L),0.))+pow(max(dot(n,H),0.),90.)*(.65+.35*(1.-tip));
@@ -75,11 +96,11 @@ class Liquid{
       s.setTransform(q,0,0,q,(this.pad-5000)*q,this.pad*q);s.lineWidth=W*2;s.lineCap=s.lineJoin='round';
       const cast=lines=>{s.beginPath();for(const l of lines)if(!l.ghost)l.pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
       if(lines.length)for(const [x,y,b,o] of [[16,22,11,.55],[4,6,3,.45]]){s.shadowColor=`rgba(0,0,0,${o})`;s.shadowBlur=b*2*q;s.shadowOffsetX=(x+5000)*q;s.shadowOffsetY=y*q;s.stroke()}};
-      if(this.crys)for(const l of lines)if(!l.ghost&&!l.dim){s.beginPath();l.pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));s.shadowColor=COLORS[l.color]||l.color;s.shadowOffsetX=5000*q;s.shadowOffsetY=0;for(const b of [30,13]){s.shadowBlur=b*2*q;s.stroke()}}
+      if(this.glow)for(const l of lines)if(!l.ghost&&!l.dim){s.beginPath();l.pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));s.shadowColor=COLORS[l.color]||l.color;s.shadowOffsetX=5000*q;s.shadowOffsetY=0;for(const b of [30,13]){s.shadowBlur=b*2*q;s.stroke()}}
       cast(lines);for(const d of decks){s.save();s.beginPath();s.rect(d.x+5000,d.y,d.w,d.h);s.clip();s.clearRect(d.x+5000,d.y,d.w,d.h);cast(lines.filter(l=>l.over?.includes(d.c)));s.restore()}}
     if(this.flat)return this.simple(lines,W,k,decks);
     const gl=this.gl;if(!gl)return;gl.viewport(0,0,this.c.width,this.c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform3f(this.u('uView'),view,this.vh,this.pad);gl.uniform1f(this.u('uW'),W);gl.uniform1f(this.u('uPx'),k);gl.uniform1f(this.u('uTime'),time%1800);gl.uniform1f(this.u('uWood'),this.wood||0);gl.uniform1f(this.u('uCrys'),-1);
+    gl.uniform3f(this.u('uView'),view,this.vh,this.pad);gl.uniform1f(this.u('uW'),W);gl.uniform1f(this.u('uPx'),k);gl.uniform1f(this.u('uTime'),time%1800);gl.uniform1f(this.u('uWood'),this.wood||0);gl.uniform1f(this.u('uCrys'),-1);gl.uniform1f(this.u('uStyle'),this.style||0);
     const e=1+2/(W*k);
     const one=l=>{const v=[],P=l.pts,N=P.length;let s=0;
       const put=(p,tx,ty,a)=>{for(const u of [-e,e])v.push(p[0]-ty*u*W+tx*a*W,p[1]+tx*u*W+ty*a*W,tx,ty,u,a,s+a*W)};

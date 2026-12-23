@@ -32,7 +32,7 @@ Adds to DESIGN.md; where the two differ, this file is newer.
   in three (levels ending 3 water, 7 a seed, 0 coins or a chest). What was won is worked out from the finished levels, not stored.
 - Music and sound effects (game/sound.js), made in code and composed as it plays, each with its own switch: calm and natural,
   never grating or childish. All in D major pentatonic, so effects fit the music.
-- Star animations, the level map, and pages for the other nine worlds (locked, showing their approved art).
+- Star animations, the level map, and a locked page for every world not yet open.
 - Seasons and night for the garden (`SKIES`), opened by the stars of all worlds together: night and real time 15, autumn 40,
   winter 80, spring 130. Summer daytime is the start.
 - Tiny Railway, all 100 levels, laid out by size like Potion Works. Its rule is the bridge: one line goes straight over it left-right,
@@ -42,11 +42,26 @@ Adds to DESIGN.md; where the two differ, this file is newer.
   and the color they make. The mixed dot wears a ring in its two colors (red+yellow orange, red+blue purple, yellow+blue green,
   blue+green teal, red+purple pink). 30 levels have two crystals, and which is which is for the player to find out; none of the
   10x10 boards do. Made with tools/gen_prisms.cpp. Cut-crystal lines that glow, purple rock, 20 gems, a garden with 12 plants.
-- `SETS` in game/game.js lists the playable worlds. Pictures of worlds 2 and 3 are named name-2 and name-3 (render with W=2 or W=3).
+- Worlds 4 to 10, 100 levels each, laid out by size like the others, each with its own line, frame, collection of 20, garden with
+  12 plants and its own ground (autumn, winter and spring look the same everywhere):
+  - Frost Lake: ice. A line goes straight across it. Left on ice, it slides on to the next free square.
+  - Star Portals: a line that enters a portal comes out of its twin. Carrying on from there is still the same move.
+  - Lantern Garden: a gate opens only for the line that has passed its lantern.
+  - Sky Islands: every line picks up exactly one star.
+  - Ember Forge: a boulder is pushed from behind into the pit in front of it; only then can the pit be crossed.
+    When the line leaves the boulder it rolls back, and a line over the pit is cut there.
+  - Coral Current: two squares of running water carry a line along, never against the flow.
+  - Gear City: tap a gear to turn it (free, not a move); a line follows its track. Gears start turned the wrong way.
+  Their text and names are in game/worlds.js, levels in game/levels4.js to levels10.js. Made with tools/gen_worlds.cpp, checked by
+  tools/check_worlds.py, pictures from tools/render_worlds.py, played by tools/play_worlds.js. Every board needs its special squares:
+  without them it would have more than one answer (portals, which cannot be left out, excepted).
+- Only the map on screen and its neighbours are kept in memory, and worlds 2 to 10 share three drawing surfaces, for the sake of phones.
+- `SETS` in game/game.js lists the playable worlds. Pictures of world N are named name-N (render with W=N).
 - iPhones paint a layer with mix-blend-mode as a solid sheet over the garden: use plain see-through layers.
 
 ## Before release
 - Remove the "Try it early (for testing)" button (`.peek`, `save.peek`): it opens every built world at once.
 
-## Next, one checkpoint at a time
-1. Frost Lake (world 4).
+## Next
+- Play-test the difficulty of worlds 2 to 10 on a real phone.
+- The game's own name.

@@ -1,0 +1,24 @@
+// Worlds 4 to 10: names, what every fifth level wins, and the look of the lines. style: see liquid.js. road: [empty road, colour of the filled road]. still: its lines only move when something changes.
+// Collections and plants are in the order they are won.
+const MORE=[
+  {name:'Frost Lake',garden:'Winter Garden',rule:'ice',style:4,still:1,road:['#8fb4cc',1],back:'#3d7ca9',ledge:['#f4fcff','#9cc8e4','#4c86ac','#16384e'],shelf:'Snowflake case',art:'flake',one:'snowflake',won:'New snowflake',set:['First Frost','Rosy Tip','Lake Lace','Violet Hush','Minty','Silver Fern','Pink Pearl','Blue Plume','Lilac Star','Emerald Eye',
+    'Icicle Crown','Cotton Spark','Night Frost','Little Lantern','Pine Needle','Glass Feather','Snow Rose','Winter Compass','Moon Lace','Queen of Snow']},
+  {name:'Star Portals',garden:'Star Garden',rule:'portal',style:5,glow:1,still:1,road:['#3a4672',6],back:'#0b0f33',ledge:['#c8d2f0','#5a688e','#28304e','#0a0d1a'],shelf:'Planet shelf',art:'planet',one:'planet',won:'New planet',set:['Rusty','Blue Home','Sandy Ring','Old Crater','Magma','Grape Swirl','Sea Storm','Honey Ring','Bubblegum','Deep Dream',
+    'Ice Hoop','Lime Moon','Cocoa','Candy Wheel','Cherry Hoop','Plum Rock','Tiger','Dark Spark','Lilac Isle','Golden Giant']},
+  {name:'Lantern Garden',garden:'Lantern Garden',rule:'lamp',style:6,still:1,road:['#6e6a5c',4],back:'#24102c',ledge:['#c6c2b2','#7d796c','#45433a','#15140f'],shelf:'Lantern wall',art:'glow',one:'lantern',won:'New lantern',set:['Red Bell','Honey Drop','Green Cup','Blue Drum','Violet Net','Pink Hourglass','Lemon Lamp','Pumpkin','Sea Heart','Moon Skirt',
+    'Ruby Reed','Amber Star','Leaf Light','River Lamp','Plum Lamp','Rose Glow','Sunny Side','Ember Pot','Lagoon','Pearl Light']},
+  {name:'Sky Islands',garden:'Cloud Garden',rule:'star',style:7,still:1,road:['#cbbd98',5],back:'#7ba6cf',ledge:['#fffaf0','#d9c9a4','#9c8b66','#3f3725'],shelf:'Balloon dock',art:'balloon',one:'balloon',won:'New balloon',set:['Circus Red','Blue Checkers','Green Eye','Sunset Arrow','Purple Star','Orange Fizz','Polka Sky','Sweetheart','Picnic','Night Sun',
+    'Candy Arrow','Zigzag Blue','Mint Stripe','Ladybird','Violet Heart','Tangerine','Bluebird','Falling Star','Snow Peak','Bumblebee']},
+  {name:'Ember Forge',garden:'Ember Garden',rule:'rock',style:8,glow:1,road:['#4c423e',5],back:'#2c0a03',ledge:['#a39790','#5b504b','#2c2522','#0b0807'],shelf:'Shield wall',art:'shield',one:'shield',won:'New shield',set:['Red Star','Blue Guard','Dewdrop','Night Hammer','Royal Purple','Lionheart','Crescent','Anvil','Sun Shield','Golden Gem',
+    'Black Star','Violet Cross','Rain Shield','Smith','Little King','True Heart','Moonwatch','Iron Works','Dawn','Dragon Gate']},
+  {name:'Coral Current',garden:'Reef Garden',rule:'flow',style:9,still:1,road:['#c2a675',7],back:'#063a55',ledge:['#fbe6b8','#cda870','#8a6a38','#33240e'],shelf:'Reef friends',art:'reef',one:'friend',won:'New friend',set:['Clem','Bluebell','Bumble','Ruby Jelly','Minnow','Lilac','Pinchy','Captain Blue','Rosie','Inky',
+    'Coco','Violetta','Ginger','Moon Jelly','Peaches','Kiwi','Bubbles the Crab','Sunny','Indigo','Old Sheldon']},
+  {name:'Gear City',garden:'Clockwork Garden',rule:'gear',style:10,still:1,road:['#8a6a2c',2],back:'#241706',ledge:['#ffe7a4','#c0913c','#6f4c14','#241604'],shelf:'Robot workshop',art:'robot',one:'robot',won:'New robot',set:['Tick','Tock','Rusty Rob','Gizmo','Sprocket','Violet Volt','Marmalade','Bolt','Rosie Rivet','Silver Sid',
+    'Goldie','Tealbot','Cinnabar','Smoky','Pickle','Professor Plum','Clementine','Major Blue','Lovebug','Grand Clockmaker']}];
+const MOREPLANTS=['Snow Daisy','Ice Bells','Holly Berry','Frost Lily','Glacier Tulip','Snowball','Crystal Spikes','Lilac Snow','Blue Spire','Winter Curl','Snow Rose','Frosted Tree',
+  'Comet Lily','Violet Bubbles','Glow Saucer','Sun Star','Orbit Fern','Galaxy Globe','Rocket Bells','Star Shards','Laser Spire','Nebula Thistle','Midnight Rose','Galaxy Tree',
+  'Lamp Vine','Fire Wheel','Amber Caps','Dusk Bells','Glow Berry','Candle Lily','Plum Thistle','Moss Curl','Purple Globe','Evening Tulip','Twin Lights','Lantern Tree',
+  'Peach Pinwheel','Cloud Daisy','Sky Bells','Pink Puffs','Cotton Ball','Sunrise Tulip','Kite Tail','Apricot Rose','Balloon Berry','Breeze Curl','Bluebird Lily','Cloud Tree',
+  'Torch Flower','Lava Cactus','Forge Daisy','Coal Caps','Spark Thistle','Magma Shards','Hot Berry','Smoke Curl','Flame Spire','Dragon Lily','Cinder Rose','Flame Tree',
+  'Rose Anemone','Red Sea Fan','Green Kelp','Sea Bubbles','Violet Anemone','Starfish Flower','Gold Sea Fan','Wave Curl','Pearl Globe','Copper Kelp','Purple Sea Fan','Coral Tree',
+  'Copper Cog','Steel Cog','Brass Bubbles','Bronze Tulip','Gas Lamp','Piston Spire','Spring Fern','Ruby Cog','Rivet Globe','Brass Bells','Violet Cog','Clockwork Tree'];
