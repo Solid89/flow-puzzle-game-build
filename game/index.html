@@ -54,11 +54,11 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .lock{--x:324;--y:830;--w:397;--h:412;background-image:url(art/node-lock.webp),radial-gradient(circle at 44.4% 42.8%,#04141bd9 33%,#0000 35%);border-radius:50%}.lock.no{animation:shy .4s}
 .need{white-space:normal;font-size:calc(46*var(--u));line-height:1.35}
 .back{position:absolute;left:calc(130*var(--u));top:calc(1552*var(--u));width:calc(700*var(--u));height:calc(180*var(--u));margin:0;padding:0 calc(20*var(--u)) calc(30*var(--u)) 0}
-:is(#road,#road2){contain:strict;overflow:hidden auto;touch-action:pan-x pan-y;overscroll-behavior:auto contain;scrollbar-width:none}#road::-webkit-scrollbar,#road2::-webkit-scrollbar{display:none}
-:is(#strip,#strip2){padding:calc(24*var(--u)) 0;background:url(art/slate.webp) 0 100%/100% auto repeat-y}#track,#track2{position:relative}
+:is(#road,#road2,#road3){contain:strict;overflow:hidden auto;touch-action:pan-x pan-y;overscroll-behavior:auto contain;scrollbar-width:none}#road::-webkit-scrollbar,#road2::-webkit-scrollbar,#road3::-webkit-scrollbar{display:none}
+:is(#strip,#strip2,#strip3){padding:calc(24*var(--u)) 0;background:url(art/slate.webp) 0 100%/100% auto repeat-y}#track,#track2,#track3{position:relative}
 /* iPhones may lay a canvas over its neighbours, so the medallions get a layer of their own above it */
-:is(#nodes,#nodes2){position:absolute;inset:0;z-index:2;will-change:transform}
-:is(#road,#road2) canvas{z-index:0;position:absolute;inset:0;width:100%;height:100%}
+:is(#nodes,#nodes2,#nodes3){position:absolute;inset:0;z-index:2;will-change:transform}
+:is(#road,#road2,#road3) canvas{z-index:0;position:absolute;inset:0;width:100%;height:100%}
 .node{position:absolute;width:calc(270*var(--u));height:calc(280*var(--u));left:calc((var(--x) - 120)*var(--u));top:calc((var(--y) - 120)*var(--u));background:url(art/node-lock.webp) center/100% 100%;border-radius:50%}
 .node:focus-visible{border-radius:50%;outline-offset:calc(-26*var(--u))}
 .node b{position:absolute;left:0;width:calc(240*var(--u));top:calc(66*var(--u));font-size:calc(74*var(--u));line-height:1;display:none}
@@ -115,8 +115,16 @@ body.w2{background:#2f6d8f url(art/back2.webp) center/cover}.w2 #panel{border-im
 #strip2{background-image:url(art/slate-2.webp)}#nodes2 .node{background-image:url(art/node-lock-2.webp)}#nodes2 .done{background-image:url(art/node-done-2.webp)}#nodes2 .now{background-image:url(art/node-now-2.webp)}
 .eave{pointer-events:none;background:linear-gradient(#0000,#000a 11%,#0000 12% 87%,#000c 88%,#0000)}
 .hang.train.none{filter:brightness(0) invert(1) opacity(.35)}.hang.train{left:calc(150*var(--u));top:calc(-18*var(--u));width:calc(126*var(--u));height:calc(101*var(--u))}.flasks img.train{height:calc(109*var(--u));margin-top:calc(58*var(--u))}.gain .train{width:calc(190*var(--u));height:calc(152*var(--u));margin:0}
+/* Prism Caves: purple rock and cut crystal */
+body.w3{background:#1a1036 url(art/back3.webp) center/cover}.w3 #panel{border-image-source:url(art/panel-3.webp)}.w3 #panel .wide:not(.go){background-image:url(art/wide-wood-3.webp)}.w3 .ledge{background-image:linear-gradient(#a493cf,#5d4f86 18%,#352b54 70%,#120c22)}
+#strip3{background-image:url(art/slate-3.webp)}#nodes3 .node{background-image:url(art/node-lock-3.webp)}#nodes3 .done{background-image:url(art/node-done-3.webp)}#nodes3 .now{background-image:url(art/node-now-3.webp)}
+.prism{transform-origin:50%}.prism b,.prism i{position:absolute;inset:0}.prism b{background:url(art/prism-3.webp) center/100% 100%}.prism i{inset:21%;border-radius:50%;opacity:0;transition:opacity .25s}.prism.some i{opacity:.8}.prism.some b{filter:brightness(1.12)}
+.prism.lit i{inset:10%;opacity:1;-webkit-mask:radial-gradient(#000 52%,#0000 71%);mask:radial-gradient(#000 52%,#0000 71%)}.prism.lit b{opacity:.86;filter:brightness(1.3)}.prism.pop{animation:pop .5s}
+.hang.gem{left:calc(160*var(--u));top:calc(-24*var(--u));width:calc(104*var(--u));height:calc(104*var(--u))}.hang.gem.none{filter:brightness(0) invert(1) opacity(.3)}.flasks img.gem{height:calc(136*var(--u));margin-top:calc(34*var(--u))}.gain .gem{width:calc(160*var(--u));height:calc(160*var(--u));margin:0}
+.g2 #water{background-image:url(art/btn-water-2.webp)!important}.g2 #seeds{background-image:url(art/btn-seeds-2.webp)!important}.g2 #store2{background-image:url(art/btn-shop-2.webp)!important}.g2 #leave{background-image:url(art/btn-levels-2.webp)!important}.g3 #water{background-image:url(art/btn-water-3.webp)!important}.g3 #seeds{background-image:url(art/btn-seeds-3.webp)!important}.g3 #store2{background-image:url(art/btn-shop-3.webp)!important}.g3 #leave{background-image:url(art/btn-levels-3.webp)!important}
+:is(#world3 .sound,.g3 #sky){margin:calc(-12*var(--u)) 0 0 calc(-12*var(--u))}.g3 #swap{margin:calc(-12*var(--u)) 0 0 calc(10*var(--u))}
 /* the sky over the garden */
-.gsign{background-image:url(art/home-sign.webp)}.gframe{background-image:url(art/home-map.webp)}#gname{font-size:calc(60*var(--u))!important}.g2 #gname{font-size:calc(54*var(--u))!important}.g2{background:url(art/back2.webp) center/100% 100%}.g2 .gsign{background-image:url(art/sign2.webp)}.g2 .gframe{background-image:url(art/frame2.webp)}
+.gsign{background-image:url(art/home-sign.webp)}.gframe{background-image:url(art/home-map.webp)}#gname{font-size:calc(60*var(--u))!important}:is(.g2,.g3) #gname{font-size:calc(54*var(--u))!important}.g2{background:url(art/back2.webp) center/100% 100%}.g2 .gsign{background-image:url(art/sign2.webp)}.g2 .gframe{background-image:url(art/frame2.webp)}.g3{background:url(art/back3.webp) center/100% 100%}.g3 .gsign{background-image:url(art/sign3.webp)}.g3 .gframe{background-image:url(art/frame3.webp)}
 #air{overflow:hidden;pointer-events:none}#air.dark::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 6%,#1c2f7a70,#0a1550a0 45%,#050b34b0 90%)}#air i{position:absolute;display:none}.grow #air i,#air .lamp{display:block}
 #air .lamp{left:calc(395*var(--u));top:calc(90*var(--u));width:calc(360*var(--u));height:calc(360*var(--u));background:radial-gradient(#ffd98a66,#ffb84a33 35%,#0000 68%)}
 #air .fly{width:calc(34*var(--u));height:calc(34*var(--u));background:radial-gradient(#fffbd0,#e8ff7a 18%,#b8ff4a55 40%,#0000 70%);animation:fly var(--t) ease-in-out var(--d) infinite}@keyframes fly{0%,100%{transform:none;opacity:.1}25%{opacity:1}50%{transform:translate(calc(var(--s)*var(--u)),calc(-60*var(--u)));opacity:.2}75%{opacity:1}}
@@ -180,6 +188,7 @@ body.w2{background:#2f6d8f url(art/back2.webp) center/cover}.w2 #panel{border-im
 <div id="fx" aria-hidden="true"></div>
 <script src="levels.js"></script>
 <script src="levels2.js"></script>
+<script src="levels3.js"></script>
 <script src="liquid.js"></script>
 <script src="putty.js"></script>
 <script src="sound.js"></script>

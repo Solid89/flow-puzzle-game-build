@@ -4,8 +4,10 @@ sweep edge. Quick on big boards, and it shares nothing with the generator or the
 Each place on the edge holds None or (name, flow). name: a colour (the line leads back to that dot) or a number
 (a loose piece; its other end is the other place with the same number). flow: +1 if a valve makes the line run
 out over the edge here, -1 if in, 0 if no valve has decided yet."""
-def count(n,ends,V,B=()):          # B: bridge squares, where one line goes straight across over another going straight down
-    dot={c:i for i,e in enumerate(ends) for c in e}; R,D,L,U=1,n,-1,-n
+from itertools import combinations
+def count(n,ends,V,B=(),Z=()):     # B: bridge squares, where one line goes straight across over another going straight down
+    # Z: prism squares, where three lines end; those lines have the prism as their second end
+    dot={c:i for i,e in enumerate(ends) for c in e if c not in Z}; three={z:[i for i,e in enumerate(ends) if e[1]==z] for z in Z}; R,D,L,U=1,n,-1,-n
     def tidy(s):                       # number loose pieces in the order they appear, so equal edges look equal
         m={}; return tuple(p and ((m.setdefault(p[0],len(m)),p[1]) if isinstance(p[0],int) else p) for p in s)
     states={(None,)*(n+1):1}           # places 0..n-1: lines going down out of each column; place n: going right
@@ -20,6 +22,22 @@ def count(n,ends,V,B=()):          # B: bridge squares, where one line goes stra
                 return next(i for i,p in enumerate(base) if p and p[0]==name)
             if c in B:
                 if up and left: base[x],base[n]=up,left; put(base,k)
+                continue
+            if c in three:             # every side of the prism that has a line gets one of its three colours, each used once
+                def join(todo,left,base):
+                    if not todo: put(base,k); return
+                    (kind,at),*rest=todo
+                    for i in left:
+                        b=list(base); me='c%d'%i
+                        if kind=='out': b[at]=(me,0)
+                        elif isinstance(at,int):
+                            j=next((q for q,p in enumerate(b) if p and p[0]==at),None)
+                            if j is None: continue      # a loose piece with both ends in the prism
+                            b[j]=(me,0)
+                        elif at!=me: continue
+                        join(rest,[q for q in left if q!=i],b)
+                if len(have)+len(outs)>=3:
+                    for some in combinations(outs,3-len(have)): join([('in',p[0]) for p,_ in have]+[('out',place) for place,_ in some],three[c],base)
                 continue
             if c in dot:
                 me='c%d'%dot[c]

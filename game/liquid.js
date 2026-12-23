@@ -1,4 +1,5 @@
-// Draws the colour lines live as round glass tubes of bubbling liquid, or as painted wooden track (set .wood to the joint spacing).
+// Draws the colour lines live as round glass tubes of bubbling liquid, as painted wooden track (set .wood to the joint
+// spacing), or as glowing cut crystal (set .crys).
 // Same light direction, shine and mottling as the "liquid" style in tex/render2.py. Lengths are design units.
 const COLORS=['#e3173e','#1673f0','#0ea653','#ffb000','#9a35dd','#ff5f0d','#12c4d4','#ff4fae'];
 const TUBE=.21;                       // half the tube's width, as a share of one square
@@ -13,7 +14,7 @@ class Liquid{
     sh(gl.VERTEX_SHADER,`attribute vec4 A;attribute vec3 B;uniform vec3 uView;varying vec2 vT;varying vec3 vQ;
       void main(){vT=A.zw;vQ=B;vec2 q=(A.xy+uView.z)/uView.xy*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1.);}`);
     sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 vT;varying vec3 vQ;  // vQ = across, past-the-end, along
-      uniform vec3 uCol;uniform float uW,uPx,uTime,uPulse,uSeed,uGlass,uFade,uWood;uniform sampler2D uTex;
+      uniform vec3 uCol;uniform float uW,uPx,uTime,uPulse,uSeed,uGlass,uFade,uWood,uCrys;uniform sampler2D uTex;
       const vec3 L=vec3(-.5007,-.6509,.5708),H=vec3(-.2825,-.3672,.8862);
       float hash(float n){return fract(sin(n*12.9898+uSeed*4.1)*43758.5453);}
       vec2 bubbles(float gap,float speed,float k){       // x = rim, y = glint
@@ -21,7 +22,18 @@ class Liquid{
         vec2 c=vec2((id+.5+(hash(id+k+.3)-.5)*.5)*gap,(hash(id+k+.6)-.5)*1.5*uW+sin(uTime*1.7+id)*1.5),d=vec2(s,vQ.x*uW)-c;
         float on=step(.22,hash(id+k+.8))*step(abs(vQ.y),.01);
         return on*vec2(1.-smoothstep(.5,1.7,abs(length(d)-r)),1.-smoothstep(.0,r*.45,length(d+r*.35)));}
-      void main(){
+      vec2 rnd2(vec2 c){return fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3)))+uSeed*4.1)*43758.5453);}
+      void crystal(){      // a flat-topped bar broken into bright and dark facets; draw() puts the glow round it ("crystal" in tex/render2.py)
+        float d=length(vQ.xy),a=clamp((1.-d)*uW*uPx+.5,0.,1.);vec2 P=vec2(vQ.z*.62,vQ.x*uW)/(uW*.95),c0=floor(P),id=vec2(0.);float f1=9.,f2=9.;
+        for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 c=c0+vec2(float(i),float(j)),q=c+rnd2(c)*.9+.05-P;float e=dot(q,q);if(e<f1){f2=f1;f1=e;id=c;}else if(e<f2)f2=e;}
+        vec2 h=rnd2(id+7.),T=normalize(vT),N=vec2(-T.y,T.x);float edge=sqrt(f2)-sqrt(f1),tone=h.x,slope=smoothstep(.52,.62,d);
+        vec3 n=normalize(vec3((N*vQ.x+T*vQ.y)/max(d,.01)*slope*1.15+(h-.5)*.42,.95));
+        vec3 col=uCol*(.5+.78*tone)+.13*tone*tone;col=col*(.5+.72*max(dot(n,L),0.))+pow(max(dot(n,H),0.),26.)*.36;
+        col+=(1.-smoothstep(.0,.075,edge))*step(.45,h.y)*vec3(.5)+(1.-smoothstep(.0,.035,abs(d-.57)))*.16;col*=1.-.35*smoothstep(.86,1.,d);
+        col+=exp(-pow((vQ.z-uPulse)/46.,2.))*.5;
+        if(uCrys<.5)col*=.8;if(a<=0.)discard;
+        a*=.96*uFade;gl_FragColor=vec4(clamp(col,0.,1.)*a,a);}
+      void main(){if(uCrys>=0.){crystal();return;}
         vec2 T=normalize(vT),N=vec2(-T.y,T.x);float d=length(vQ.xy),a=clamp((1.-d)*uW*uPx+.5,0.,1.);if(a<=0.)discard;
         vec3 n=normalize(vec3(N*vQ.x+T*vQ.y,sqrt(max(0.,1.-min(d*d,1.)))+.02));
         float m=texture2D(uTex,vec2(vQ.z-uTime*16.,vQ.x*uW+uSeed*57.)/352.).r;
@@ -63,17 +75,19 @@ class Liquid{
       s.setTransform(q,0,0,q,(this.pad-5000)*q,this.pad*q);s.lineWidth=W*2;s.lineCap=s.lineJoin='round';
       const cast=lines=>{s.beginPath();for(const l of lines)if(!l.ghost)l.pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
       if(lines.length)for(const [x,y,b,o] of [[16,22,11,.55],[4,6,3,.45]]){s.shadowColor=`rgba(0,0,0,${o})`;s.shadowBlur=b*2*q;s.shadowOffsetX=(x+5000)*q;s.shadowOffsetY=y*q;s.stroke()}};
+      if(this.crys)for(const l of lines)if(!l.ghost&&!l.dim){s.beginPath();l.pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));s.shadowColor=COLORS[l.color]||l.color;s.shadowOffsetX=5000*q;s.shadowOffsetY=0;for(const b of [30,13]){s.shadowBlur=b*2*q;s.stroke()}}
       cast(lines);for(const d of decks){s.save();s.beginPath();s.rect(d.x+5000,d.y,d.w,d.h);s.clip();s.clearRect(d.x+5000,d.y,d.w,d.h);cast(lines.filter(l=>l.over?.includes(d.c)));s.restore()}}
     if(this.flat)return this.simple(lines,W,k,decks);
     const gl=this.gl;if(!gl)return;gl.viewport(0,0,this.c.width,this.c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform3f(this.u('uView'),view,this.vh,this.pad);gl.uniform1f(this.u('uW'),W);gl.uniform1f(this.u('uPx'),k);gl.uniform1f(this.u('uTime'),time%1800);gl.uniform1f(this.u('uWood'),this.wood||0);
+    gl.uniform3f(this.u('uView'),view,this.vh,this.pad);gl.uniform1f(this.u('uW'),W);gl.uniform1f(this.u('uPx'),k);gl.uniform1f(this.u('uTime'),time%1800);gl.uniform1f(this.u('uWood'),this.wood||0);gl.uniform1f(this.u('uCrys'),-1);
     const e=1+2/(W*k);
     const one=l=>{const v=[],P=l.pts,N=P.length;let s=0;
       const put=(p,tx,ty,a)=>{for(const u of [-e,e])v.push(p[0]-ty*u*W+tx*a*W,p[1]+tx*u*W+ty*a*W,tx,ty,u,a,s+a*W)};
       for(let i=0;i<N;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(N-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,tx=dx/L,ty=dy/L;
         if(i)s+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);else put(P[0],tx,ty,-e);
         put(P[i],tx,ty,0);if(i==N-1)put(P[i],tx,ty,e)}
-      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STREAM_DRAW);const c=COLORS[l.color]||l.color;gl.uniform1f(this.u('uGlass'),l.glass?1:0);gl.uniform1f(this.u('uFade'),l.ghost??1);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STREAM_DRAW);const c=COLORS[l.color]||l.color;gl.uniform1f(this.u('uGlass'),l.glass?1:0);gl.uniform1f(this.u('uFade'),l.ghost??1);if(this.crys)gl.uniform1f(this.u('uCrys'),l.dim?0:1);   // dim: dark crystal, without a glow
+     
       gl.uniform3f(this.u('uCol'),...[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255));gl.uniform1f(this.u('uSeed'),+l.color+1||3);gl.uniform1f(this.u('uPulse'),l.pulse??-999);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,v.length/7)};
     lines.forEach(one);

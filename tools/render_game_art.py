@@ -11,8 +11,10 @@ OUT=Path(__file__).resolve().parent.parent/'game/art'; K=1.3
 LD=np.array([-.5,-.65,.57],np.float32); LD/=np.linalg.norm(LD)
 HV=LD+[0,0,1]; HV=(HV/np.linalg.norm(HV)).astype(np.float32)
 WOOD=('wood','#3b1d0c','#9a5a2a'); SLATE=('stone','#0f2a30','#35636b'); RIM='#c98a3c'; IVORY='#fff6dc'; FLOOR=('wood','#24120a','#5a3218'); DONE='#7f2bc0'
-W2=os.environ.get('W')=='2'      # W=2 draws the same pieces for Tiny Railway, in oak and grass, saved as name-2.webp
+WN=os.environ.get('W','')        # W=2 draws the same pieces for Tiny Railway, in oak and grass, saved as name-2.webp; W=3 for Prism Caves, in purple rock
+W2=WN=='2'
 if W2: WOOD=('wood','#8a5524','#dca45e'); SLATE=('felt','#2f6b25','#79b948'); RIM='#c58a48'; FLOOR=('wood','#4a2a10','#8a5626'); DONE='#d0202c'
+if WN=='3': WOOD=('stone','#2a2040','#8273a6'); SLATE=('stone','#1d1732','#54487a'); RIM='#c9b8ee'; FLOOR=('stone','#171226','#3c3158'); DONE='#128fa6'
 COLORS=['#e3173e','#1673f0','#0ea653','#ffb000','#9a35dd','#ff5f0d','#12c4d4','#ff4fae']
 def hexc(c): return np.array([int(c[i:i+2],16) for i in (1,3,5)],np.float32)/255
 def mix(a,b,t): t=t[...,None]; return hexc(a)*(1-t)+hexc(b)*t
@@ -101,7 +103,7 @@ class Piece:
         lit=s.light(np.ones((s.H,s.W,3),np.float32)*(.95+.1*s.noise(16)[...,None])*.86,s.puff(m)*.9+s.noise(12)*1.5,.3,14,.6)
         s.over(np.clip(hexc(c)*lit**np.array([.8,1.,1.35],np.float32)*1.06,0,1),m)   # shaded parts turn warm, like clay
     def save(s,name,q=88):
-        if W2: name+='-2'
+        if WN: name+='-'+WN
         a=np.clip(s.a,0,1); rgb=np.where(a[...,None]>1e-3,s.rgb/np.maximum(a,1e-3)[...,None],0)
         im=Image.fromarray((np.clip(np.dstack([rgb,a]),0,1)*255+.5).astype(np.uint8),'RGBA')
         if a.min()>.995: im=im.convert('RGB')
@@ -186,7 +188,7 @@ def board5(n=5):   # the square playing area is 840 wide, starting at (80,80) of
     for j in range(n):
         for i in range(n): t=np.maximum(t,p.rrect(O+i*c+6,O+j*c+6,c-12,c-12,c*.16))
     alb,th,sp,pw=p.material(*SLATE); p.shadow(t,5,9,4,.5); p.over(p.light(alb,p.bevel(t,13)+th,sp,pw),t)
-    p.shade(cv2.GaussianBlur(p.shift(1-well,13,20),(0,0),8*K)*well,.6); p.save(f'board{n}',62 if W2 else 86)   # the frame is taller, so it shades the first tiles
+    p.shade(cv2.GaussianBlur(p.shift(1-well,13,20),(0,0),8*K)*well,.6); p.save(f'board{n}',62 if WN else 86)   # the frame is taller, so it shades the first tiles
 @piece
 def dots(c=168):   # centre (80,80) in a 200x210 picture
     r=c*.29
@@ -217,7 +219,7 @@ def home():   # the main page: name sign, the frame of the level map, and the sl
     p.over(p.light(alb,p.bevel(b,26)+th,sp,pw),b); p.carve(68,70,864,1146,36,24,15,15,7,.3,None); p.save('home-map',84)
     p=Piece(872,1080+240,'slate'); alb,th,sp,pw=p.material(*SLATE); H=round(1080*K); m=p.H-H; t=np.linspace(0,1,m,dtype=np.float32)[:,None]; t=t*t*(3-2*t)
     for x in (alb,th): u=t[...,None] if x.ndim==3 else t; x[:m]=x[H:H+m]*(1-u)+x[:m]*u     # the top continues the bottom, so it can repeat
-    w=30; roll=lambda x:np.concatenate([x[H-w:H],x[:H],x[:w]]); q=Piece(872,1080,'slate'); q.over(p.light(roll(alb)*.71,roll(th),sp,pw)[w:w+H],np.ones((H,q.W),np.float32)); q.save('slate',50 if W2 else 84)
+    w=30; roll=lambda x:np.concatenate([x[H-w:H],x[:H],x[:w]]); q=Piece(872,1080,'slate'); q.over(p.light(roll(alb)*.71,roll(th),sp,pw)[w:w+H],np.ones((H,q.W),np.float32)); q.save('slate',50 if WN else 84)
 @piece
 def worlds():   # a look at each locked world through the frame of the map: its approved picture, with its own backdrop above
     from PIL import Image
@@ -716,6 +718,94 @@ PLANTS2=[(lambda p:g_flower(p,'#e8242c','#241a1c',5,40,34,-90),bud('#e8242c')),(
 def plants2():
     for i,(full,half) in enumerate(PLANTS2):
         for n,f in (('plant',full),('bud',half)): p=Piece(300,260,f'{n}b{i}'); f(p); p.save(f'{n}{i+13}')
+# ---------- Prism Caves ----------
+def ngon(x,y,rx,ry,n,o=0): return [(x+rx*np.cos(o+2*np.pi*k/n),y+ry*np.sin(o+2*np.pi*k/n)) for k in range(n)]
+def facets(p,pts,c,t=.55,alpha=1,sh=.55,glass=0):   # a cut stone seen from above: sloping sides round a flat top, each side lit by the way it faces
+    P=np.array(pts,float); m0=P.mean(0); Q=m0+(P-m0)*t; f=lambda Z:p.drawn(lambda d,k:d.polygon([tuple(z*k) for z in Z],fill=255)); m=f(P); n=len(P); c=hexc(c)
+    if sh: p.shadow(m,6,10,6,sh)
+    p.over(c*.5,m*alpha)
+    for i in range(n):
+        a,b,A,B=P[i],P[(i+1)%n],Q[i],Q[(i+1)%n]; mid=(a+b)/2; e=b-a; v=np.array([e[1],-e[0]])/(np.hypot(*e)+1e-6); v=v if v@(mid-m0)>0 else -v; l=v@np.array([-.61,-.79]); z=(A+B)/2
+        for Z,g in (((a,b,z),0),((a,A,z),.12),((b,B,z),-.1)): w=l+g; p.over(np.clip(c*(.72+.5*w)+max(0,w)**2*.42+glass,0,1),f(Z)*alpha)
+    p.over(np.clip(c*1.02+.12+glass,0,1),f(Q)*alpha); w=np.array([-.61,-.79]); half=[q for q in Q if (q-m0)@w>-1]; 
+    p.over(np.ones(3,np.float32),f(sorted(half,key=lambda q:np.arctan2(*(q-m0-w*8)[::-1])))*.3 if len(half)>2 else m*0)
+    p.over(np.ones(3,np.float32),p.drawn(lambda d,k:[d.line([tuple(q*k) for q in (*Z,Z[0])],fill=255,width=round(1.5*k)) for Z in (P,Q)]+[d.line([tuple(a*k),tuple(b*k)],fill=170,width=round(1.1*k)) for a,b in zip(P,Q)])*.5)
+def gleam(p,x,y,r=9): p.over(np.ones(3,np.float32),p.drawn(lambda d,k:d.polygon([((x+(r if j%2==0 else r*.2)*np.cos(j*np.pi/4))*k,(y+(r if j%2==0 else r*.2)*np.sin(j*np.pi/4))*k) for j in range(8)],fill=255)))
+MIXES={5:(0,3),4:(0,1),2:(3,1),6:(1,2),7:(0,4)}      # which two colours make each mixed one
+@piece
+def prism():      # W=3. The crystal that mixes two colours, centre (100,100) of 200x200; its socket; and the dots of mixed colours, ringed in the two they are made of
+    p=Piece(200,200,'socket'); m=p.disc(100,100,74); p.sink(m,.55); p.over(p.light(p.solid(RIM),np.sqrt(np.clip(1-((np.hypot(p.xx-100,p.yy-100)-71)/6)**2,0,1))*7,.8,30),np.clip((6-np.abs(np.hypot(p.xx-100,p.yy-100)-71))*K,0,1)); p.save('socket')
+    p=Piece(200,200,'prism'); facets(p,ngon(100,100,61,61,8,np.pi/8),'#cfc4ee',.5,.62,.35,.1); gleam(p,74,66,15); gleam(p,128,122,8); p.save('prism')
+    r=168*.29
+    for j,(a,b) in MIXES.items():
+        p=Piece(200,210,'dot'); d=np.hypot(p.xx-80,p.yy-80); o=p.disc(80,80,r*1.3); p.shadow(o,18,26,10,.6); u=np.clip((p.xx-80)*2+.5,0,1)
+        ring=(hexc(COLORS[a])*(1-u[...,None])+hexc(COLORS[b])*u[...,None])*(1-np.clip(2.6-np.abs(p.xx-80),0,1)*.75)[...,None]
+        p.over(p.light(np.clip(ring*1.08,0,1),np.sqrt(np.clip(1-((d-r*1.09)/(r*.21))**2,0,1))*r*.24,.9,35,.5),o); p.shade(np.clip(2.2-np.abs(d-r*.9),0,1),.6)
+        p.over(p.light(p.solid(COLORS[j])*(.85+.3*p.noise(26)[...,None]),np.sqrt(np.clip((r*.88)**2-d*d,0,None)),1.0,55,.38),p.disc(80,80,r*.88)); p.save(f'dot{j}-mix')
+def heart(x,y,s,n=18): t=np.linspace(0,2*np.pi,n,endpoint=False)+.17; return [(x+s*16*np.sin(a)**3,y-s*(13*np.cos(a)-5*np.cos(2*a)-2*np.cos(3*a)-np.cos(4*a))) for a in t]
+def pear(x,y,r,h,n=14): return [(x,y-h)]+[(x+r*np.cos(a),y+r*np.sin(a)) for a in np.linspace(-.45,np.pi+.45,n)]
+def dome(p,m,c,r=50): p.shadow(m,6,10,6,.55); p.over(np.clip(p.light(c,p.puff(m)*1.05,.95,45,.45),0,1),m)
+def m_geode(p):
+    m=ell(p,80,82,-14,66,56)*np.clip(p.noise(14)*6-.6,0,1).max(); part(p,m,'#6f6678',26,.2,14,1.2,.6,14); q=ell(p,82,84,-14,48,38); part(p,q,'#e9dcff',5,.4); p.over(hexc('#3c1a66'),ell(p,83,85,-14,40,30))
+    for k in range(13): a=2*np.pi*k/13; shard(p,83+38*np.cos(a),85+28*np.sin(a),np.degrees(a)+180,17+7*(k%3),13,('#9a4bff','#c07aff','#7a2fe0')[k%3])
+def m_opal(p):
+    m=ell(p,80,80,0,58,50); h=(p.noise(26)*3+p.xx/90)%1; c=np.stack([.62+.38*np.cos(2*np.pi*(h+o)) for o in (0,.33,.67)],-1); dome(p,m,(c*.62+.38).astype(np.float32)); shine(p,80,80,52)
+def m_amber(p):
+    m=ell(p,80,82,20,58,46); dome(p,m,mix('#d9700a','#ffbe3a',p.noise(30))); leaf(p,58,98,-38,48,17,'#7a4a12',.1); shine(p,80,80,48)
+def m_melon(p):
+    for k,c in ((60,'#1f9a55'),(50,'#dff7e2'),(43,'#ff5f96')): facets(p,ngon(80,82,k,k,6,.26),c,.82 if k==43 else .9,1,.5 if k==60 else 0)
+def m_eye(p):
+    m=p.disc(80,80,54); d=np.hypot((p.xx-80)*1.0,(p.yy-80)); a=np.arctan2(p.yy-80,p.xx-80); dome(p,m,mix('#e85a08','#ffd24a',np.clip(.5+.5*np.sin(a*30+p.noise(20)*9)*.6+(d-30)/90,0,1))); p.over(hexc('#160a08'),ell(p,80,80,90,42,9)); shine(p,80,80,50)
+def m_grand(p):
+    glow(p,p.disc(80,84,44),'#ffffff',16,.5)
+    for i,c in enumerate(COLORS[:1]+['#ff7a18','#ffc21f','#19b45a','#1f86ff','#8f3fe0']): part(p,poly(p,[(86,74+i*3),(150,72+i*11),(150,83+i*11),(86,77+i*3)],1),c,4,.5,sh=.25)
+    stem(p,[(6,104),(52,88)],6,'#ffffff'); facets(p,[(76,18),(130,126),(20,126)],'#d8ccff',.42,.9,.55,.12); gleam(p,64,62,16)
+def m_pearl(p): m=p.disc(80,80,52); dome(p,m,np.clip(mix('#d8cfee','#fffaf2',p.noise(50))+.05*np.sin(p.yy/14)[...,None],0,1)); shine(p,80,80,50)
+sh=lambda L:lambda p:[shard(p,*z) for z in L]
+GEMS=[lambda p:facets(p,heart(80,78,3.5),'#ff5fa0',.52),lambda p:facets(p,pear(80,92,42,78),'#14bcc4',.5),lambda p:facets(p,ngon(80,80,56,56,14),'#ffc21f',.5),lambda p:facets(p,[(44,18),(116,18),(132,34),(132,126),(116,142),(44,142),(28,126),(28,34)],'#18b566',.6),m_geode,
+ lambda p:facets(p,[(80,12),(130,62),(80,148),(30,62)],'#2f86ff',.45),lambda p:facets(p,[(80+(62 if k%2==0 else 34)*np.cos(k*np.pi/5-np.pi/2),84+(62 if k%2==0 else 34)*np.sin(k*np.pi/5-np.pi/2)) for k in range(10)],'#ff6a1a',.5),
+ sh([(64,140,-108,104,38,'#e23fb4'),(98,140,-72,116,42,'#21b9e8')]),m_pearl,lambda p:facets(p,ngon(80,80,46,62,16),'#9a3fe0',.55),sh([(50,138,-118,80,30,'#58c83a'),(110,138,-62,84,30,'#a6e03a'),(80,142,-90,122,38,'#2fae4a')]),
+ lambda p:facets(p,[(28,28),(132,28),(132,132),(28,132)],'#e0203f',.5),lambda p:(facets(p,ngon(80,80,60,60,6,np.pi/6),'#a9dcf8',.6),facets(p,ngon(80,80,30,30,6,0),'#e6f7ff',.4,1,.2)),m_amber,m_opal,
+ lambda p:facets(p,[(80+34*np.sin(t)*1.05,80-66*np.cos(t)) for t in np.linspace(0,2*np.pi,14,endpoint=False)],'#3346c8',.5),m_melon,m_eye,lambda p:(cluster(p),part(p,p.rrect(28,118,104,20,9),'#e0b04a',9,.9,34)),m_grand]
+@piece
+def gems():
+    for i,f in enumerate(GEMS): p=Piece(160,160,f'gem{i}'); f(p); p.save(f'gem{i+1}')
+    p=Piece(270,280,'case'); p.slab(p.disc(122,122,84),18); p.carve(54,54,136,136,68,13,9,9,5,.3); facets(p,[(100,88),(144,88),(168,113),(122,164),(76,113)],'#21c4e8',.5); gleam(p,104,104,11); p.save('btn-case')
+# the cave garden: twelve more plants, the last one rare
+def c_caps(p,L,c='#19b9d8'):
+    for x,y,r,h in L:
+        glow(p,ell(p,x,y,0,r,r*.7),c,10,.55); part(p,p.rrect(x-r*.24,y,r*.48,h,r*.22),'#d9d2f4',r*.3,.25); part(p,ell(p,x,y,0,r,r*.9)*np.clip((y+r*.3-p.yy)*K*.5+.5,0,1),c,r*.8,.8,34)
+        for dx,dy,q in ((-.42,-.1,.14),(.05,-.48,.17),(.46,-.06,.13)): p.over(hexc('#eaffff'),p.disc(x+dx*r,y+dy*r,r*q))
+def c_lily(p,c='#a85cff',c2='#e6d0ff'):
+    stem(p,[(X,Y),(X-3,140),(X,96)]); base(p)
+    for n,l,w,k,o in ((6,68,27,c,-90),(6,44,20,c2,-60)):
+        for i in range(n): shard(p,X,92,360/n*i+o,l,w,k)
+    ball(p,X,92,12,'#ffd23c')
+def c_curl(p): curl(p,X,Y,98,122,25,1,'#8a4be0',9); curl(p,X,Y,204,116,27,-1,'#8a4be0',9); curl(p,X,Y,150,74,33,1,'#e05ad0',11); base(p,5,50,'#5a4aa8')
+def c_shards(p,k=1):
+    base(p,5,58,'#3f8f6a')
+    for a,l,w,c in ((-146,66,24,'#19c9b0'),(-34,64,24,'#19c9b0'),(-118,96,30,'#38e0a0'),(-62,92,30,'#38e0a0'),(-90,128,36,'#8ff0c0')): shard(p,X+(a+90)*.18*k,Y,a,l*k,w*k,c)
+def c_thistle(p):
+    stem(p,[(X,Y),(X+3,140),(X,112)]); base(p,6,64)
+    for l,c in ((58,'#c8184a'),(42,'#ff4f7a')):
+        for a in np.linspace(-172,-8,11): leaf(p,X,104,a,l,11,c,.6)
+    part(p,ell(p,X,114,0,25,21),'#4a8a44',16,.35,rough=14)
+def c_opal(p):
+    stem(p,[(X,Y),(X,100)]); base(p,5,66)
+    for k,(n,r,w) in enumerate(((7,36,25),(5,21,20),(3,9,14))):
+        for i in range(n): t=np.radians(360/n*i+k*31); part(p,ell(p,X+np.cos(t)*r,92+np.sin(t)*r*.92,np.degrees(t)+90,w*1.15,w*.8),(('#8fd8ff','#ffb8e0','#c8b0ff','#a8f0d8')[i%4],('#ffe0f0','#d8f4ff')[i%2],'#fff6dc')[k],w,.7)
+def c_tree(p):
+    stem(p,[(X,Y+6),(X-3,150),(X,108)],22,'#5a4a7a'); stem(p,[(X,150),(108,114)],11,'#5a4a7a'); stem(p,[(X,142),(194,108)],11,'#5a4a7a')
+    for x,y in ((104,112),(198,108),(150,86)): glow(p,p.disc(x,y,26),'#ffffff',14,.4)
+    for x,y,s in ((106,118,.62),(196,114,.62),(150,104,.95)):
+        for a,l,w,c in ((-168,58,22,'#e3173e'),(-12,58,22,'#1673f0'),(-140,72,25,'#ff7a18'),(-40,72,25,'#12c4d4'),(-114,84,27,'#ffc21f'),(-66,84,27,'#19b45a'),(-90,94,29,'#b04cff')): shard(p,x,y,a,l*s,w*s,c)
+PLANTS3=[(lambda p:c_caps(p,((108,146,30,48),(198,154,26,40),(152,104,44,88))),lambda p:c_caps(p,((128,164,19,26),(172,156,24,34)))),(c_lily,bud('#a85cff')),(lambda p:f_bells(p,'#12b8b0'),bud('#12b8b0')),(lambda p:f_berry(p,'#ffc21f'),lambda p:bush(p,.64)),
+  (lambda p:f_tulip(p,'#cdb8f4','#f4ecff'),bud('#e0d2ff')),(c_curl,lambda p:(curl(p,X,Y,150,128,24,1,'#e05ad0',10),base(p,4,46,'#5a4aa8'))),(lambda p:f_bubble(p,'#ff6a3c'),bud('#ff6a3c')),(c_shards,lambda p:c_shards(p,.55)),(c_thistle,bud('#d8285a')),
+  (c_opal,bud('#ffd0ea')),(lambda p:g_flower(p,'#24307a','#ff6fc4',6,42,24,-90),bud('#33429a')),(c_tree,lambda p:(stem(p,[(X,Y),(X-2,150),(X,116)],11,'#5a4a7a'),[shard(p,X,130,a,l,20,c) for a,l,c in ((-150,42,'#ff7a18'),(-30,42,'#12c4d4'),(-90,56,'#b04cff'))]))]
+@piece
+def plants3():
+    for i,(full,half) in enumerate(PLANTS3):
+        for n,f in (('plant',full),('bud',half)): p=Piece(300,260,f'{n}c{i}'); f(p); p.save(f'{n}{i+25}')
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True); 
     for k in (sys.argv[1:] or P): P[k]()

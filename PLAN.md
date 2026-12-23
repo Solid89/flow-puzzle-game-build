@@ -38,10 +38,15 @@ Adds to DESIGN.md; where the two differ, this file is newer.
 - Tiny Railway, all 100 levels, laid out by size like Potion Works. Its rule is the bridge: one line goes straight over it left-right,
   another straight under it up-down, both must be used, and lines cannot turn on it. 1 to 4 bridges a level (tools/gen_bridges.cpp).
   Painted wooden lines, oak and grass, 20 train cars to collect, and its own garden with 12 new plants. Water and coins are shared.
-- `SETS` in game/game.js lists the playable worlds. Pictures of world 2 are named name-2 (render with W=2).
+- Prism Caves, all 100 levels, laid out by size like the others. Its rule is color mixing: three lines end at a crystal, two colors
+  and the color they make. The mixed dot wears a ring in its two colors (red+yellow orange, red+blue purple, yellow+blue green,
+  blue+green teal, red+purple pink). 30 levels have two crystals, and which is which is for the player to find out; none of the
+  10x10 boards do. Made with tools/gen_prisms.cpp. Cut-crystal lines that glow, purple rock, 20 gems, a garden with 12 plants.
+- `SETS` in game/game.js lists the playable worlds. Pictures of worlds 2 and 3 are named name-2 and name-3 (render with W=2 or W=3).
+- iPhones paint a layer with mix-blend-mode as a solid sheet over the garden: use plain see-through layers.
 
 ## Before release
-- Remove the "Try it early (for testing)" button (`#peek`, `save.peek`): it opens Tiny Railway before Potion Works is finished.
+- Remove the "Try it early (for testing)" button (`.peek`, `save.peek`): it opens every built world at once.
 
 ## Next, one checkpoint at a time
-1. Prism Caves (world 3).
+1. Frost Lake (world 4).

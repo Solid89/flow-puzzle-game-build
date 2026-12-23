@@ -4,13 +4,15 @@ const $=id=>document.getElementById(id),KEY='flowpuzzle.v1',BOARD=840,PAD=40,HIN
 const LIMIT={5:60,6:120,7:180,8:300,9:420,10:600},mins=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
 // ---- the worlds that can be played: their levels, and what every fifth level wins ----
 const SETS=[
-  {w:1,name:'Potion Works',levels:LEVELS,shelf:'Potion shelf',art:'flask',one:'potion',won:'New potion',set:['Dragon Fizz','Moon Milk','Fern Tonic','Bottled Sun','Whisper Wine','Ember Syrup','Mermaid Dew','Heart Elixir','Goblin Gulp','Stardust',
+  {w:1,name:'Potion Works',garden:'Potion Garden',rule:'valve',levels:LEVELS,shelf:'Potion shelf',art:'flask',one:'potion',won:'New potion',set:['Dragon Fizz','Moon Milk','Fern Tonic','Bottled Sun','Whisper Wine','Ember Syrup','Mermaid Dew','Heart Elixir','Goblin Gulp','Stardust',
     'Cherry Hex','Tide Tonic','Midnight Ink','Peach Fog','Frost Mint','Silver Sigh','Pixie Punch','Lemon Spark','Lava Drop','Elder Gold']},
-  {w:2,name:'Tiny Railway',levels:LEVELS2,wood:1,shelf:'Train yard',art:'train',one:'train car',won:'New train car',set:['Little Red','Coal Tub','Log Hauler','Milk Tanker','Green Goods','Blue Bullet','Apple Cart','Circus Tent','Tall Traveler','Sunny Coach',
-    'Snow Plow','Yard Crane','Cheese Wheels','Fish Tank','Night Sleeper','Balloon Car','Cake Express','Red Caboose','Crystal Car','Golden Engine']}];
+  {w:2,name:'Tiny Railway',garden:'Railway Garden',rule:'bridge',levels:LEVELS2,wood:1,still:1,road:['#b08a5a',0],shelf:'Train yard',btn:'yard',art:'train',one:'train car',won:'New train car',set:['Little Red','Coal Tub','Log Hauler','Milk Tanker','Green Goods','Blue Bullet','Apple Cart','Circus Tent','Tall Traveler','Sunny Coach',
+    'Snow Plow','Yard Crane','Cheese Wheels','Fish Tank','Night Sleeper','Balloon Car','Cake Express','Red Caboose','Crystal Car','Golden Engine']},
+  {w:3,name:'Prism Caves',garden:'Crystal Garden',rule:'prism',levels:LEVELS3,crys:1,still:1,road:['#5b4d86',6],shelf:'Gem case',btn:'case',art:'gem',one:'gem',won:'New gem',set:['Rose Heart','Sea Drop','Sun Citrine','Mint Step','Violet Geode','Sky Kite','Ember Star','Twin Shards','Moon Pearl','Royal Oval',
+    'Clover Quartz','Ruby Square','Frost Hex','Honey Amber','Rainbow Opal','Midnight Marquise','Melon Slice','Dragon Eye','Crystal Crown','Grand Prism']}];   // still: its lines only move when something changes
 SETS.forEach(w=>w.levels.forEach(l=>l.w=w.w));
 let W=SETS[0];              // the world being played or looked at
-const sx=(w=W)=>w.w>1?w.w:'',pic2=(n,w=W)=>`art/${n}${w.w>1?'-'+w.w:''}.webp`;   // ids and pictures of world 2 end in 2
+const sx=(w=W)=>w.w>1?w.w:'',pic2=(n,w=W)=>`art/${n}${w.w>1?'-'+w.w:''}.webp`;   // ids and pictures of world 2 end in 2, of world 3 in 3
 const TO={right:[1,0],left:[-1,0],down:[0,1],up:[0,-1]};
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}};
 let save={best:{},seen:{},...load()};
@@ -22,19 +24,20 @@ const liquid=new Liquid($('liquid'),$('shadow'),PAD);
 function start(i,w=W){
   W=w;skin();const L=W.levels[i],n=L.size;stroke=null;clearTimeout(G.say);G.say=0;
   Object.assign(G,{i,L,n,C:BOARD/n,paths:L.lines.map(()=>[]),moves:0,last:-1,ms:0,hints:save.left?.[id(L)]??HINTS,used:0,undo:[],won:false,lostAt:0,ghost:null,late:false,soon:false});$('fx').replaceChildren();
-  G.dot={};G.valve={};G.bridge={};for(const c of L.bridges||[])G.bridge[c]=1;liquid.wood=W.wood?G.C/2:0;
-  L.lines.forEach((l,j)=>{G.dot[l.path[0]]=j;G.dot[l.path[l.path.length-1]]=j});
+  G.dot={};G.valve={};G.bridge={};G.prism={};G.trio={};for(const c of L.bridges||[])G.bridge[c]=1;for(const z of L.prisms||[])G.prism[z.at]=z;liquid.wood=W.wood?G.C/2:0;liquid.crys=W.crys;
+  L.lines.forEach((l,j)=>{const z=l.path.at(-1);G.dot[l.path[0]]=j;if(G.prism[z])G.trio[j]=z;else G.dot[z]=j});   // trio: the lines that meet at one prism
   for(const v of L.valves)G.valve[v.at]=TO[v.to];
   G.show=L.lines.map(()=>({cells:[],T:0}));G.pulse=null;G.dirty=true;
   const at=(c,off,w,h)=>{const s=G.C/168;return`--x:${(c%n+.5)*G.C-off*s};--y:${((c/n|0)+.5)*G.C-off*s};--w:${w*s};--h:${h*s};`};
   $('board').style.backgroundImage=`url(${pic2('board'+n)})`;
-  $('under').innerHTML=L.valves.map(v=>`<div class="s" style="${at(v.at,100,200,200)}background-image:url(art/valve-${v.to}-under.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<div class="s" data-c="${c}" style="${at(c,100,200,200)}background-image:url(art/bridge.webp)"></div>`).join('');
+  $('under').innerHTML=L.valves.map(v=>`<div class="s" style="${at(v.at,100,200,200)}background-image:url(art/valve-${v.to}-under.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<div class="s" data-c="${c}" style="${at(c,100,200,200)}background-image:url(art/bridge.webp)"></div>`).join('')+(L.prisms||[]).map(z=>`<div class="s" style="${at(z.at,100,200,200)}background-image:url(art/socket-3.webp)"></div>`).join('');
   $('over').innerHTML=L.valves.map(v=>`<div class="s valve" data-c="${v.at}" style="${at(v.at,100,200,200)}--dx:${TO[v.to][0]};--dy:${TO[v.to][1]};background-image:url(art/valve-${v.to}-over.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<i class="s eave" hidden data-c="${c}" style="${at(c,35,70,184).replace(/--y:[^;]*/,`--y:${((c/n|0)+.5)*G.C-92*G.C/168}`)}"></i>`).join('')
-    +L.lines.map((l,j)=>[l.path[0],l.path[l.path.length-1]].map(c=>`<div class="s dot" data-j="${j}" data-c="${c}" style="${at(c,80,200,210)}background-image:url(${pic2('dot'+l.color)})"></div>`).join('')).join('');
+    +L.lines.map((l,j)=>[l.path[0],l.path[l.path.length-1]].map(c=>G.prism[c]?'':`<div class="s dot" data-j="${j}" data-c="${c}" style="${at(c,80,200,210)}background-image:url(${pic2('dot'+l.color+(G.prism[G.trio[j]]?.mix[2]===l.color?'-mix':''))})"></div>`).join('')).join('')
+    +(L.prisms||[]).map(z=>`<div class="s prism" data-c="${z.at}" style="${at(z.at,100,200,200)}"><i></i><b></b></div>`).join('');
   write('where',`World ${W.w}  •  Level ${L.level}`);write('par',`${L.lines.length} moves in ${mins(LIMIT[n])}`);
   hud(true);keep();
 }
-const done=j=>{const p=G.paths[j];return p.length>1&&G.dot[p[p.length-1]]===j};
+const ends=(j,c)=>G.dot[c]===j||!!G.prism[c],done=j=>{const p=G.paths[j];return p.length>1&&ends(j,p[p.length-1])};
 const starsFor=m=>{const k=G.L.lines.length;return Math.max(1,3-(m<=k?0:m<=k+3?1:2)-G.used-(G.late?1:0))}; // extra moves cost stars, and so do each hint and running out of time
 const write=(id,t)=>{const e=$(id);if(e.textContent!==String(t))e.textContent=t};   // leave unchanged text alone
 function hud(fresh){
@@ -43,10 +46,14 @@ function hud(fresh){
   // judged when the finger lifts, not halfway through a line
   if(!stroke){let lost=0;document.querySelectorAll('#hud .star').forEach((e,i)=>{const on=i<s;if(on===e.classList.contains('on'))return;if(on){e.classList.add('on');clearTimeout(G.say);G.say=0;if(fresh!==true&&!calm.matches)sparks(e,9,95)}else if(fresh)dull(e);else lose(e,lost++)});
     if(lost&&!fresh&&!full())say(G.hinting=='time'?'Time is up: one star lost':G.hinting?'Hint used: one star lost':'Extra move: star lost! Undo to win it back')}
-  write('moves',G.moves);write('left',G.hints+(save.hints||0));
+  shine();write('moves',G.moves);write('left',G.hints+(save.hints||0));
   $('bar').style.setProperty('--w',784*fill/all);$('bar').style.visibility=fill?'visible':'hidden';
   if(!G.say)write('note',ok==k&&fill<all?`All joined! Now fill the last ${all-fill} square${all-fill>1?'s':''}`:`${fill} of ${all} squares filled  •  ${ok} of ${k} colors`);
 }
+// A prism glows in the colours of the lines that have reached it, and in the mixed colour once all three are there.
+function shine(){document.querySelectorAll('.prism').forEach(e=>{const c=+e.dataset.c,L=G.paths.map((p,j)=>p.length>1&&p[p.length-1]===c?j:-1).filter(j=>j>=0),lit=L.length>2,col=(lit?[G.prism[c].at&&G.L.lines[L.find(j=>G.prism[G.trio[j]].mix[2]===G.L.lines[j].color)].color]:L.map(j=>G.L.lines[j].color)).map(k=>COLORS[k]);
+  const on=e.classList.contains('lit'),sig=col.join();if(e.was===sig&&on===lit)return;e.was=sig;e.firstChild.style.background=!col.length?'none':col.length<2?col[0]:`linear-gradient(90deg,${col.join()})`;e.classList.toggle('some',col.length>0);e.classList.toggle('lit',lit);
+  if(lit&&!on){Sound.fx('bloom',0,90);if(!calm.matches){sparks(e,14,150);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}})}
 function say(t){clearTimeout(G.say);write('note',t);G.say=setTimeout(()=>{G.say=0;hud()},2600)}
 const id=L=>L.w+'-'+L.level;    // world-level, the name progress is saved under
 const clock=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
@@ -59,6 +66,7 @@ const nextTo=(a,b)=>{const d=Math.abs(a-b);return d==G.n||(d==1&&(a/G.n|0)==(b/G
 function stop(j,a,b,from){
   if(G.bridge[a]&&from!==undefined&&b-a!==a-from)return'bridge';   // straight on, over or under
   if(G.dot[b]!==undefined&&G.dot[b]!==j)return'dot';
+  if(G.prism[b]){if(G.trio[j]===undefined)return'whole';if(G.paths.some((p,k)=>k!==j&&p.length>1&&p[p.length-1]===b&&G.trio[k]!==G.trio[j]))return'mixed'}
   for(const c of [a,b]){const v=G.valve[c];if(v&&b-a!==v[0]+v[1]*G.n)return c}
   return null;
 }
@@ -68,7 +76,10 @@ function grab(e){
   if(stroke||open||home||G.won||e.button>0)return;
   const [x,y]=where(e),c=clampCell(y)*G.n+clampCell(x);let j=G.dot[c],path=null;
   if(x<-.3||y<-.3||x>G.n+.3||y>G.n+.3)return;
+  let pick=null;
   if(j!==undefined)path=[c];
+  else if(G.prism[c]&&(pick=G.paths.map((p,k)=>k).filter(k=>done(k)&&G.paths[k].at(-1)===c)).length){   // several lines end here: the way the finger moves tells which one to pick up
+    const far=k=>{const q=G.paths[k].at(-2);return Math.hypot(q%G.n+.5-x,(q/G.n|0)+.5-y)};j=pick.sort((a,b)=>far(a)-far(b))[0];path=G.paths[j].slice()}
   else{j=G.paths.findIndex(p=>p[p.length-1]===c);if(j<0)j=G.paths.findIndex(p=>p.includes(c));if(j>=0)path=G.paths[j].slice(0,G.paths[j].indexOf(c)+1);
     else{ // a near miss still picks up the closest dot or loose end
       let best=.85;const near=(cell,j2,p)=>{const d=Math.hypot(cell%G.n+.5-x,(cell/G.n|0)+.5-y);if(d<best){best=d;j=j2;path=p}};
@@ -76,18 +87,19 @@ function grab(e){
       for(const d in G.dot)near(+d,G.dot[d],[+d]);
       if(!path)return}}
   e.preventDefault();try{$('play').setPointerCapture(e.pointerId)}catch{}
-  stroke={id:e.pointerId,j,path,x,y,snap:snap(),live:false,told:-1};
+  stroke={id:e.pointerId,j,path,x,y,snap:snap(),live:false,told:-1,pick};
   document.querySelectorAll(`.dot[data-j="${j}"]`).forEach(d=>d.classList.add('on'));
   move(e);
 }
 // A bridge is two places in one square: over it (left-right) and under it (up-down).
-const place=(p,k)=>G.bridge[p[k]]&&Math.abs(p[k]-p[k-1])==G.n?p[k]+G.n**2:p[k];
-function filled(){const c={};for(const p of G.paths)for(const q of p)c[q]=(c[q]||0)+1;let n=0;for(const q in c)n+=c[q]>=(G.bridge[q]?2:1);return n}   // a bridge counts once both ways are used
+// A prism has a place for each line that ends there.
+const place=(p,k,j)=>G.prism[p[k]]?p[k]+G.n**2*(2+j):G.bridge[p[k]]&&Math.abs(p[k]-p[k-1])==G.n?p[k]+G.n**2:p[k];
+function filled(){const c={};for(const p of G.paths)for(const q of p)c[q]=(c[q]||0)+1;let n=0;for(const q in c)n+=c[q]>=(G.prism[q]?3:G.bridge[q]?2:1);return n}   // a bridge counts once both ways are used, a prism once all three lines are there
 const snap=()=>({paths:G.paths.map(p=>p.slice()),moves:G.moves,last:G.last});
 function step(b){
   const s=stroke,p=s.path,a=p[p.length-1],k=p.indexOf(b);
   if(k>=0){p.length=k+1;return true}
-  if(p.length>1&&G.dot[a]===s.j)return false;           // already joined
+  if(p.length>1&&ends(s.j,a))return false;           // already joined
   const why=stop(s.j,a,b,p[p.length-2]);if(why!==null){s.why=why;return false}
   p.push(b);return true;
 }
@@ -101,6 +113,7 @@ function move(e){
       // stay put until the finger is clearly inside the next square, so corners are not clipped by accident
       if(Math.abs(X-cx-.5)>.43&&X>0&&X<G.n||Math.abs(Y-cy-.5)>.43&&Y>0&&Y<G.n)continue;
       const goal=cy*G.n+cx;
+      if(s.pick&&!s.live&&goal!==s.path.at(-1)){const k=s.pick.find(k=>G.paths[k].at(-2)===goal);s.pick=null;if(k!==undefined&&k!==s.j){s.j=k;s.path=G.paths[k].slice();document.querySelectorAll('.dot').forEach(d=>d.classList.toggle('on',+d.dataset.j===k))}}
       if(s.path.includes(goal)){if(goal!==s.path[s.path.length-1])moved=step(goal)||moved;continue}
       for(let g=0;g<2*G.n;g++){const h=s.path[s.path.length-1],dx=X-h%G.n-.5,dy=Y-(h/G.n|0)-.5;if(h===goal)break;
         const sx=cx-h%G.n?Math.sign(dx):0,sy=cy-(h/G.n|0)?Math.sign(dy)*G.n:0,o=Math.abs(dx)>Math.abs(dy)?[sx,sy]:[sy,sx];
@@ -108,15 +121,16 @@ function move(e){
     }
     s.x=x;s.y=y}
   if(moved){s.live=true;s.told=-1;
-    const mine=new Set(s.path.map((_,k)=>place(s.path,k)));
-    G.paths=s.snap.paths.map((p,j)=>{if(j===s.j)return s.path.slice();const k=p.findIndex((_,k)=>mine.has(place(p,k)));return k<0?p:k<2?[]:p.slice(0,k)});
+    const mine=new Set(s.path.map((_,k)=>place(s.path,k,s.j)));
+    G.paths=s.snap.paths.map((p,j)=>{if(j===s.j)return s.path.slice();const k=p.findIndex((_,k)=>mine.has(place(p,k,j)));return k<0?p:k<2?[]:p.slice(0,k)});
     if(s.path.length>1&&done(s.j)&&!s.popped){s.popped=true;pop(s.j);Sound.fx('join',G.L.lines[s.j].color)}else if(!done(s.j))s.popped=false;
     Sound.fx('flow',s.path.length,0,.05);G.dirty=true;hud();if(full())return drop({pointerId:s.id})}
-  else if(s.why=='bridge'&&s.told!==s.why){s.told=s.why;Sound.fx('knock');say('Lines go straight across a bridge')}
+  else if(SAY[s.why]&&s.told!==s.why){s.told=s.why;Sound.fx('knock');say(SAY[s.why])}
   else if(typeof s.why=='number'&&s.told!==s.why){s.told=s.why;Sound.fx('knock');const v=document.querySelector(`.valve[data-c="${s.why}"]`);v.classList.remove('no');void v.offsetWidth;v.classList.add('no');
     const [vx,vy]=G.valve[s.why],h=s.path[s.path.length-1],back=h===s.why+vx+vy*G.n;
     say(back?'Wrong way! Start from the other dot':'Valves only go the way the arrow points')}
 }
+const SAY={bridge:'Lines go straight across a bridge',whole:'Only mixing colors go into a crystal',mixed:'This crystal is mixing other colors'};
 function pop(j){document.querySelectorAll(`.dot[data-j="${j}"]`).forEach(d=>{d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')})}
 const full=()=>G.L.lines.every((l,j)=>done(j))&&filled()==G.n**2;
 function drop(e){
@@ -152,7 +166,7 @@ $('levels').onclick=()=>free()&&goHome();
 $('menu').onclick=()=>free()&&menu();
 $('pause').onclick=()=>free()&&pause();
 
-document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.closest('#undo,#restart,#hint,#nodes,#nodes2,#beds,.lock'))Sound.fx('tap')},true);
+document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.closest('#undo,#restart,#hint,#nodes,#nodes2,#nodes3,#beds,.lock'))Sound.fx('tap')},true);
 function sound(back){acts=[];const o={music:1,fx:1,...save.sound},flip=k=>()=>{save.sound={...o,[k]:o[k]?0:1};Sound.set(save.sound);keep();speaker();sound(back)};
   show('Sound',btn(`Music: ${o.music?'on':'off'}`,flip('music'),o.music)+btn(`Sound effects: ${o.fx?'on':'off'}`,flip('fx'),o.fx)+btn('Back',back))}
 const speaker=()=>{const o=save.sound;document.querySelectorAll('.sound').forEach(e=>e.style.backgroundImage=`url(art/icon-${o&&!o.music&&!o.fx?'mute':'sound'}.webp)`)};
@@ -167,11 +181,12 @@ function close(){award.n++;$('fx').replaceChildren();$('shade').className='';$('
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a]()});
 function rules(kind){acts=[];
   const pic=(...n)=>`<div>${n.map((f,i)=>`<i style="background-image:url(art/${f}.webp);${f[0]=='v'?'height:calc(150*var(--u));margin:calc(-75*var(--u)) 0 0 calc(-75*var(--u));':''}${n.length>1&&f[0]!='v'?`transform:translateX(calc(${i?38:-38}*var(--u))) scale(.8)`:''}"></i>`).join('')}</div>`;
-  const R={join:`<div class="rule">${pic(...W.w>1?['dot0-2','dot0-2']:['dot0','dot0'])}<p>Drag from a dot to its match.</p></div>`,fill:`<div class="rule">${pic(W.w>1?'tile-2':'tile')}<p>Fill every square. Lines can’t cross${W.w>1?', except at a bridge':''}.</p></div>`,
+  const tag=W.w>1?'-'+W.w:'',R={join:`<div class="rule">${pic('dot0'+tag,'dot0'+tag)}<p>Drag from a dot to its match.</p></div>`,fill:`<div class="rule">${pic('tile'+tag)}<p>Fill every square. Lines can’t cross${W.w==2?', except at a bridge':''}.</p></div>`,
     star:`<div class="rule">${pic('star-on')}<p>Each time you draw is one move. Extra moves and hints cost stars, and so does running out of time.</p></div>`,
     valve:`<div class="rule">${pic('valve-right-under','valve-right-over')}<p>A valve only lets a line through the way its arrow points.</p></div>`,
-    bridge:`<div class="rule">${pic('bridge')}<p>Two lines share a bridge: one goes over, one goes under. Both ways must be used.</p></div>`};
-  show(kind=='valve'?'New: one-way valve':kind=='bridge'?'New: bridges':'How to play',kind=='bridge'?R.bridge+'<p>Lines always go straight across.</p>':kind=='valve'?R.valve+'<p>Blocked? Start from the other dot.</p>':R.join+R.fill+(kind=='all'?W.w>1?R.bridge:R.valve:'')+R.star);
+    bridge:`<div class="rule">${pic('bridge')}<p>Two lines share a bridge: one goes over, one goes under. Both ways must be used.</p></div>`,
+    prism:`<div class="rule">${pic('prism-3')}<p>Three lines end at a crystal: two colors go in, and the color they make comes out.</p></div><div class="rule">${pic('dot5-mix-3')}<p>The ring shows which two colors to mix: red and yellow make orange.</p></div>`};
+  show(kind=='valve'?'New: one-way valve':kind=='bridge'?'New: bridges':kind=='prism'?'New: color crystals':'How to play',kind=='prism'?R.prism:kind=='bridge'?R.bridge+'<p>Lines always go straight across.</p>':kind=='valve'?R.valve+'<p>Blocked? Start from the other dot.</p>':R.join+R.fill+(kind=='all'?R[W.rule]:'')+R.star);
   $('panel').insertAdjacentHTML('beforeend',btn(kind=='all'?'Got it':'Start',()=>{if(kind!='all')save.seen[kind]=1;close();keep()},1))}
 function win(){
   Sound.fx('win',0,120);G.won=true;G.pulse=performance.now();const set=G.i/5|0,had=bottle(set),was=earned(),lit=total();const s=starsFor(G.moves),k=id(G.L),old=save.best[k],fast=old&&G.ms>=old.ms;
@@ -186,7 +201,7 @@ function win(){
     award([...$('won').querySelectorAll('.star')],s);if(prize){const me=award.n;setTimeout(()=>{const e=$('prize');if(award.n!=me||!e)return;e.style.opacity=1;Sound.fx('prize');if(calm.matches)return;const r=e.querySelector('img').getBoundingClientRect();
       e.animate([{transform:'scale(.2) rotate(-14deg)',opacity:0},{transform:'scale(1.18) rotate(5deg)',opacity:1,offset:.55},{transform:'none',opacity:1}],{duration:620,easing:'ease-out'});burst(r.left+r.width/2,r.top+r.height/2,24,260)},1900+(3-s)*750)}},Math.max(1250,G.lostAt+2300-performance.now()));
 }
-addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused','Sound','Potion shelf','Train yard','Sky','My plants','Plant a seed','Shop','My worms'].includes(open))close()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused','Sound','Potion shelf','Train yard','Gem case','Sky','My plants','Plant a seed','Shop','My worms'].includes(open))close()});
 
 /* ---------- stars ---------- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),unit=()=>$('stage').offsetWidth/1000,rnd=(a,b)=>a+Math.random()*(b-a);
@@ -235,15 +250,16 @@ function shelf(w){W=w;skin();acts=[];save['shelf'+sx()]=shelfFull();keep();badge
   show(W.shelf,`<p>${shelfFull()} of ${W.set.length} collected</p>`+[0,5,10,15].map(r=>`<div class="ledge flasks">${[0,1,2,3,4].map(c=>r+c).map(k=>{const b=bottle(k);return`<button data-k="${k}" class="${b?'':'none'}" aria-label="${about(k)}"><img class="${W.art}" alt="" src="art/${W.art}${k+1}.webp">${b>1?STAR:''}</button>`}).join('')}</div>`).join('')+`<p id="about">${about(Math.min(shelfFull(),W.set.length-1))}</p>`+btn('Back',close,1));}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)write('about',about(+b.dataset.k))});
 function badge(){for(const w of SETS){const f=$('fresh'+sx(w)),n=f&&shelfFull(w)-(save['shelf'+sx(w)]||0);if(f){f.hidden=n<1;write(f.id,Math.max(n,0))}}
-  const s=waiting().length,w=water();$('sown').hidden=!s;for(const e of ['sow','sow2'])if($(e)){$(e).hidden=!s&&!(w&&(thirsty()||wilting()));write(e,s||'!')}
+  const s=waiting().length,w=water();$('sown').hidden=!s;for(const e of ['sow','sow2','sow3'])if($(e)){$(e).hidden=!s&&!(w&&(thirsty()||wilting()));write(e,s||'!')}
   write('sown',s);write('wet',w)}   // the sprout button: seeds to plant, or ! when a plant could be watered
 
 /* ---------- the garden: about one level in three gives water, a seed, coins or a chest ---------- */
 // What was won is always worked out from the finished levels, and what was used from the garden itself, so the two can't disagree.
 const GIFT={W:'water',S:'seeds',C:'coins',X:'chest'},GIFTS='S'+'..W...S..C..W...S..X'.repeat(5).slice(1),gift=i=>GIFT[GIFTS[i]]?GIFTS[i]:'';
 const PLANTS=['Sunburst','Giggle Caps','Moonpetal','Fizzberry','Ember Tulip','Bubble Bloom','Blushing Rose','Curly Fern','Night Bells','Prickle Posy','Starflower','Golden Tree',
-  'Signal Poppy','Station Daisy','Whistle Bells','Cherry Stop','Lavender Line','Steam Puff','Pumpkin Freight','Platform Tulip','Blue Junction','Pineapple Express','Midnight Dahlia','Starlight Fir'],BEDS=12,RARE=BEDS-1,GOLD=2,rare=k=>k%BEDS==RARE;   // twelve for each world, the last one rare
-let plot=0;   // which garden is showing: 0 potion, 1 railway
+  'Signal Poppy','Station Daisy','Whistle Bells','Cherry Stop','Lavender Line','Steam Puff','Pumpkin Freight','Platform Tulip','Blue Junction','Pineapple Express','Midnight Dahlia','Starlight Fir',
+  'Glowcap','Amethyst Lily','Echo Bells','Lantern Berry','Quartz Tulip','Cave Curl','Ember Bubble','Jade Shards','Ruby Thistle','Opal Rose','Deepwater Orchid','Prism Tree'],BEDS=12,RARE=BEDS-1,GOLD=2,rare=k=>k%BEDS==RARE;   // twelve for each world, the last one rare
+let plot=0;   // which garden is showing: 0 potion, 1 railway, 2 crystal
 const part=k=>k/BEDS|0;
 const seedLevel=[...GIFTS].flatMap((g,i)=>g=='S'?[i]:[]),need=k=>rare(k)?[4,10]:[3,6];   // water to become a bud, and to bloom
 // "bonus" is what someone had won under the first, more generous rules, so that nobody loses anything.
@@ -268,9 +284,9 @@ const plotOf=i=>$('beds').children[i%BEDS],gold=i=>i%BEDS==GOLD;
 function bed(i){if(part(i)!=plot)return;const b=beds()[i],e=plotOf(i),w=waiting(),can=!b&&w.some(k=>rare(k)==gold(i));let h='';
   if(b){const s=grown(b),[a,z]=need(b[0]),from=s?a:0,to=s?z:a;h=`<img class="s${s}${wilted(b)?' wilt':''}" alt="" src="art/${picture(b)}.webp" style="animation-delay:${-i*1.7}s">`+(s<2?`<span class="pips">${[...Array(to-from)].map((_,k)=>`<i class="${k<b[1]-from?'on':''}"></i>`).join('')}</span>`:'')}
   if(e.was!==h){e.was=h;e.innerHTML=h}e.classList.toggle('can',can);e.setAttribute('aria-label',b?`${PLANTS[b[0]]}, ${wilted(b)?'wilted, needs water':left(b)?drops(left(b))+' to bloom':'in full bloom'}`:gold(i)?'Gold bed, empty':'Empty bed')}
-function garden(){if(plot&&!opened(SETS[1]))plot=0;for(let i=0;i<BEDS;i++)bed(plot*BEDS+i);adorn();weather();gsay();badge();
-  $('swap').hidden=!opened(SETS[1]);$('swap').classList.toggle('low',beds().some((b,i)=>part(i)!=plot&&wilted(b)));$('leave').dataset.to=plot;write('gname',(plot?'Railway':'Potion')+' Garden');$('garden').className='world'+(plot?' g2':'')}
-$('swap').onclick=()=>{plot=1-plot;garden();if(!calm.matches)$('beds').animate([{opacity:0,transform:`translateX(${plot?30:-30}%)`},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'})};
+function garden(){if(plot&&!opened(SETS[plot]))plot=0;for(let i=0;i<BEDS;i++)bed(plot*BEDS+i);adorn();weather();gsay();badge();
+  $('swap').hidden=!opened(SETS[1]);$('swap').classList.toggle('low',beds().some((b,i)=>part(i)!=plot&&wilted(b)));$('leave').dataset.to=plot;write('gname',SETS[plot].garden);$('garden').className='world'+(plot?' g'+(plot+1):'')}
+$('swap').onclick=()=>{do plot=(plot+1)%SETS.length;while(!opened(SETS[plot]));garden();if(!calm.matches)$('beds').animate([{opacity:0,transform:`translateX(${plot?30:-30}%)`},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'})};
 function plant(i,k){Sound.fx('plant');beds()[i]=[k,0,Date.now()];keep();garden();gsay('Planted! Tap it to water it');const e=plotOf(i);if(calm.matches)return;sparks(e,12,120);
   e.querySelector('img').animate([{transform:'scale(.1)'},{transform:'scale(1.25)',offset:.6},{transform:'none'}],{duration:560,easing:'ease-out'})}
 function pour(i){const b=beds()[i],s=grown(b),e=plotOf(i),dry=wilted(b);if(dry)purse().water--;else b[1]++;b[2]=Date.now();keep();badge();Sound.fx('pour');
@@ -292,7 +308,7 @@ const ledges=(a,f)=>[0,4,8].map(n=>a.slice(n,n+4)).filter(r=>r.length).map(r=>`<
 function tell(k){const b=beds().find(b=>b&&b[0]==k);return b?left(b)?`${PLANTS[k]}: ${drops(left(b))} to full bloom`:`${PLANTS[k]}: in full bloom`:waiting().includes(k)?`${PLANTS[k]}: tap ${rare(k)?'the gold':'an empty'} bed to plant it`:`${PLANTS[k]}: win its seed at ${seedAt(k)}`}
 $('seeds').onclick=()=>{acts=[];const from=plot*BEDS,got=earned().kinds.filter(k=>part(k)==plot),w=waiting().filter(k=>part(k)==plot);show('My plants',`<p>${got.length} of ${BEDS} seeds found</p>`+ledges([...Array(BEDS).keys()].map(k=>from+k),k=>`<button data-s="${k}" class="${got.includes(k)?'':'none'}" aria-label="${tell(k)}"><img alt="" src="art/plant${k+1}.webp"></button>`)+`<p id="about">${tell(w[0]??from+Math.min(got.length,RARE))}</p>`+btn('My worms',wormBook)+btn('Back',close,1))};
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)write('about',tell(+b.dataset.s))});
-$('water').onclick=()=>gsay(!water()?'Out of water. Win it or visit the shop':wilting()?beds().some((b,i)=>part(i)==plot&&wilted(b))?'Tap a drooping plant to revive it':'A plant droops in your other garden':thirsty()?'Tap a plant to water it':'Plant a seed first, then water it');
+$('water').onclick=()=>gsay(!water()?'Out of water. Win it or visit the shop':wilting()?beds().some((b,i)=>part(i)==plot&&wilted(b))?'Tap a drooping plant to revive it':'A plant droops in another garden':thirsty()?'Tap a plant to water it':'Plant a seed first, then water it');
 
 /* ---------- shop, weekly prize, ornaments and borders ---------- */
 const ITEMS={hint:{n:'Extra hint',c:25,p:'gift-hint',d:'For any level, once its own 3 are used'},water:{n:'Five drops',c:20,p:'gift-water',d:'Water for thirsty plants'},
@@ -360,7 +376,7 @@ function popUp(){if(!home||page>=0)return;if(open||document.hidden||$('yard').qu
   b.onclick=()=>{if(b.hit)return;b.hit=1;if(!m.includes(k)){m.push(k);save.wormDay=today();purse().coins+=5;keep();Sound.fx('node');gsay(`You met ${WORMS[k]}! ${m.length} of ${WORMS.length}, +5 coins`);if(!calm.matches)sparks(b,20,170)}else{Sound.fx('worm');gsay(`${WORMS[k]} says hello`);if(!calm.matches)sparks(b,7,90)}}}
 
 /* ---------- the worlds, side by side ---------- */
-const WORLDS=[...SETS.map(w=>w.name),'Prism Caves','Frost Lake','Star Portals','Lantern Garden','Sky Islands','Ember Forge','Coral Current','Gear City'];
+const WORLDS=[...SETS.map(w=>w.name),'Frost Lake','Star Portals','Lantern Garden','Sky Islands','Ember Forge','Coral Current','Gear City'];
 let page=0;   // -1 garden, 0 Potion Works, 1 Tiny Railway ...
 const pages=$('worlds'),turn=i=>pages.scrollTo({left:(i+1)*pages.clientWidth,   // the garden is page -1, left of Potion Works
   behavior:calm.matches?'auto':'smooth'});
@@ -370,8 +386,8 @@ pages.insertAdjacentHTML('beforeend',WORLDS.map((w,i)=>i?`<div class="world them
  <div class="a t" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))" id="sub${i+1}">World ${i+1}  •  Locked</div>
  <img class="a look" alt="" loading="lazy" src="art/world${i+1}.webp" style="--x:64;--y:316;--w:872;--h:1154"><div class="a dim" style="--x:64;--y:316;--w:872;--h:1154"></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:var(--frame)"></div>
- <div class="a t need" id="need${i+1}" style="--x:120;--y:${i==1?384:424};--w:760;--h:130;${i==1?'':'font-size:calc(40*var(--u))'}">Finish ${WORLDS[i-1]} to open</div>${i==1?'<div class="a t" id="toopen" style="--x:120;--y:524;--w:760;--h:50;font-size:calc(36*var(--u))"></div>':''}
- <button class="a pic lock" aria-label="${w} is locked"></button>${i==1?'<button class="wide t back" id="peek" style="top:calc(1266*var(--u))">Try it early (for testing)</button>':''}
+ <div class="a t need" id="need${i+1}" style="--x:120;--y:${i<SETS.length?384:424};--w:760;--h:130;${i<SETS.length?'':'font-size:calc(40*var(--u))'}">Finish ${WORLDS[i-1]} to open</div>${i<SETS.length?`<div class="a t" id="toopen${i+1}" style="--x:120;--y:524;--w:760;--h:50;font-size:calc(36*var(--u))"></div>`:''}
+ <button class="a pic lock" aria-label="${w} is locked"></button>${i<SETS.length?'<button class="wide t back peek" style="top:calc(1266*var(--u))">Try it early (for testing)</button>':''}
  <button class="a pic turn prev" data-to="${i-1}" aria-label="Previous world"></button><button class="wide t back" data-to="0">Back to ${WORLDS[0]}</button>${i<WORLDS.length-1?`<button class="a pic turn next" data-to="${i+1}" aria-label="Next world"></button>`:''}
 </div></div>`:'').join(''));
 // each world has its own frame, sign, buttons and sky; they are only fetched when that world is close
@@ -381,21 +397,22 @@ pages.addEventListener('click',e=>{const b=e.target.closest('[data-to],.lock');i
 // a world opens when every level of the one before it is finished (or, while testing, with the "Try it early" button)
 const complete=w=>w.levels.every(l=>save.best[id(l)]),opened=w=>w.w==1||!!save.peek||complete(SETS[w.w-2]);
 function gates(){
-  mapOf(SETS[0]);  if(opened(SETS[1]))lay2();else{const n=LEVELS.filter(l=>save.best[id(l)]).length;write('need2',`Finish all ${LEVELS.length} levels of ${SETS[0].name} to open`);write('toopen',`${n} of ${LEVELS.length} finished`)}
-  const all=complete(SETS[1]);write('sub3',`World 3  •  ${all?'Opening soon':'Locked'}`);write('need3',all?`You did it! ${WORLDS[2]} is still being built`:`Finish ${WORLDS[1]} to open`);$('world3').querySelector('.lock').hidden=all}
-$('peek').onclick=()=>{save.peek=1;keep();gates();garden();W=SETS[1];skin();Sound.fx('node')};
-// the same screen in another world's materials: the pictures drawn for world 2 are called name-2
+  mapOf(SETS[0]);
+  for(const w of SETS.slice(1)){if(opened(w)){layMap(w);continue}const L=SETS[w.w-2],n=L.levels.filter(l=>save.best[id(l)]).length;write('need'+w.w,`Finish all ${L.levels.length} levels of ${L.name} to open`);write('toopen'+w.w,`${n} of ${L.levels.length} finished`)}
+  const k=SETS.length+1,all=complete(SETS.at(-1));write('sub'+k,`World ${k}  •  ${all?'Opening soon':'Locked'}`);write('need'+k,all?`You did it! ${WORLDS[k-1]} is still being built`:`Finish ${WORLDS[k-2]} to open`);$('world'+k).querySelector('.lock').hidden=all}
+document.querySelectorAll('.peek').forEach(e=>e.onclick=()=>{const w=+e.closest('.world').id.slice(5);save.peek=1;keep();gates();garden();W=SETS[w-1];skin();Sound.fx('node')});
+// the same screen in another world's materials: the pictures drawn for world 2 are called name-2, for world 3 name-3
 function skin(){if(skin.was===W.w)return;skin.was=W.w;document.body.className=W.w>1?'w'+W.w:'';write('title',W.name);
   $('stage').querySelectorAll('[style*="art/btn-"],[style*="art/plaque-"]').forEach(e=>e.style.backgroundImage=e.style.backgroundImage.replace(/art\/([a-z]+-[a-z]+)(-\d)?\.webp/,(_,n)=>pic2(n)));
-  if(W.w>1&&!skin.got){skin.got=1;for(const n of ['bridge',...[0,1,2,3,4,5,6,7].map(k=>`dot${k}-2`),'panel-2','board6-2'])new Image().src=`art/${n}.webp`}}
-function lay2(){const w=SETS[1],e=$('world2');if($('road2'))return;
+  if(W.w>1&&!(skin.got??={})[W.w]){skin.got[W.w]=1;const t='-'+W.w;for(const n of [...W.w==2?['bridge']:['prism-3','socket-3',...[2,4,5,6,7].map(k=>`dot${k}-mix-3`)],...[0,1,2,3,4,5,6,7].map(k=>`dot${k}`+t),'panel'+t,'board6'+t])new Image().src=`art/${n}.webp`}}
+function layMap(w){const k=w.w,e=$('world'+k);if($('road'+k))return;
   e.innerHTML=`<div class="sheet"><div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:var(--sign)"></div>
- <h2 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(66*var(--u));line-height:calc(76*var(--u))">${w.name}</h2><div class="a t" id="tally2" role="status" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))"></div>
+ <h2 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(66*var(--u));line-height:calc(76*var(--u))">${w.name}</h2><div class="a t" id="tally${k}" role="status" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))"></div>
  <button class="a pic sound" aria-label="Sound" style="--x:784;--y:92;--w:120;--h:120"></button>
- <div class="a" id="road2" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip2"><div id="track2"><canvas id="roadshadow2"></canvas><canvas id="roadliquid2"></canvas><div id="nodes2"></div></div></div></div>
+ <div class="a" id="road${k}" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip${k}"><div id="track${k}"><canvas id="roadshadow${k}"></canvas><canvas id="roadliquid${k}"></canvas><div id="nodes${k}"></div></div></div></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:var(--frame)"></div>
- <button class="a pic turn prev" data-to="0" aria-label="Previous world"></button>${[['shelf2','Train yard',136,'btn-yard','fresh2'],['sprout2','Garden',292,'btn-garden','sow2']].map(([id,n,x,a,b])=>`<button class="a pic" id="${id}" aria-label="${n}" style="--x:${x};--y:1524;--w:243;--h:252;background-image:url(art/${a}-2.webp)"><span class="a pic t" id="${b}" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button>`).join('')}<button class="a pic" id="go2" style="--x:468;--y:1546;--w:330;--h:194;background-image:url(art/btn-play.webp)"></button><button class="a pic turn next" data-to="2" aria-label="Next world"></button></div>`;
-  $('sprout2').onclick=()=>{plot=1;garden();turn(-1)};mapOf(w);speaker();badge()}
+ <button class="a pic turn prev" data-to="${k-2}" aria-label="Previous world"></button>${[['shelf'+k,w.shelf,136,'btn-'+w.btn,'fresh'+k],['sprout'+k,'Garden',292,'btn-garden','sow'+k]].map(([id,n,x,a,b])=>`<button class="a pic" id="${id}" aria-label="${n}" style="--x:${x};--y:1524;--w:243;--h:252;background-image:url(art/${a}-${k}.webp)"><span class="a pic t" id="${b}" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button>`).join('')}<button class="a pic" id="go${k}" style="--x:468;--y:1546;--w:330;--h:194;background-image:url(art/btn-play.webp)"></button><button class="a pic turn next" data-to="${k}" aria-label="Next world"></button></div>`;
+  $('sprout'+k).onclick=()=>{plot=k-1;garden();turn(-1)};mapOf(w);speaker();badge()}
 pages.addEventListener('click',e=>{if(e.target.closest('.sound'))sound(close)});
 
 /* ---------- main page: the level map ---------- */
@@ -422,10 +439,10 @@ function makeMap(w){
       const to=goal(),moving=m.flow<to;if(moving){m.flow=Math.min(to,m.flow+dt/520*Math.max(1,(to-m.flow)/1.6));m.nodes();m.look();Sound.fx('stream',0,0,.11);if(m.flow>=to){save[FLOW]=m.flow;keep()}}
       const at=Math.round(Math.max(0,Math.min(tall-BAND,q('road').scrollTop/unit()-24+577-BAND/2)));
       if(bandTop<0||Math.abs(at-bandTop)>110||at!=bandTop&&(at==0||at==tall-BAND)){bandTop=at;m.dirty=true;for(const c of [map.c,map.sc])c.style.top=`calc(${at}*var(--u))`}
-      if(!moving&&!m.dirty&&(calm.matches||w.wood||now-drawn<32))return;
-      const all=TRAIL.map(p=>[p[0],p[1]-bandTop,p[2]]),T=[w.wood?{color:'#b08a5a',pts:all}:{color:'#8fb3b5',glass:1,pts:all}];if(m.flow>.02)T.push({color:w.wood?0:4,pts:Liquid.cut(all,m.flow)});
+      if(!moving&&!m.dirty&&(calm.matches||w.still||now-drawn<32))return;
+      const all=TRAIL.map(p=>[p[0],p[1]-bandTop,p[2]]),T=[w.road?{color:w.road[0],dim:1,pts:all}:{color:'#8fb3b5',glass:1,pts:all}];if(m.flow>.02)T.push({color:w.road?w.road[1]:4,pts:Liquid.cut(all,m.flow)});
       map.draw(T,36,calm.matches?0:now/1000,m.dirty);drawn=now;m.dirty=false}};
-  map.wood=w.wood?45:0;map.onready=()=>m.size();q('track').style.height=`calc(${tall}*var(--u))`;for(const c of [map.c,map.sc])c.style.height=`calc(${BAND}*var(--u))`;
+  map.wood=w.wood?45:0;map.crys=w.crys;map.onready=()=>m.size();q('track').style.height=`calc(${tall}*var(--u))`;for(const c of [map.c,map.sc])c.style.height=`calc(${BAND}*var(--u))`;
   q('go').onclick=()=>enter(m.suggest(),w);q('shelf').onclick=()=>shelf(w);m.size();
   q('nodes').addEventListener('click',e=>{const b=e.target.closest('.node');if(!b)return;const i=+b.dataset.i;if(ready(i))return enter(i,w);
     b.classList.remove('no');void b.offsetWidth;b.classList.add('no');Sound.fx('knock');m.tally(`Finish level ${L[i-1].level} first`)});
@@ -437,7 +454,7 @@ function goHome(){
 }
 function enter(i,w){
   start(i,w);home=false;$('home').className='gone';$('stage').inert=false;close();prev=performance.now();G.dirty=true;
-  const intro=W.w>1?'bridge':G.L.valves.length?'valve':'draw';if(!save.seen[intro])rules(intro);
+  const intro=W.w>1?W.rule:G.L.valves.length?'valve':'draw';if(!save.seen[intro])rules(intro);
 }
 
 /* ---------- picture loop ---------- */
@@ -445,7 +462,7 @@ let prev=performance.now(),drawn=0;
 function aim(j){ // squares the tube should run through, and how far along them (in squares)
   const s=stroke&&stroke.j===j?stroke:null,p=s&&(s.live||!G.paths[j].length)?s.path:G.paths[j];
   if(!p.length)return{cells:null,T:0};
-  if(!s||(!s.live&&p!==s.path)||(p.length>1&&G.dot[p[p.length-1]]===j))return{cells:p,T:p.length-1};
+  if(!s||(!s.live&&p!==s.path)||(p.length>1&&ends(j,p[p.length-1])))return{cells:p,T:p.length-1};
   const h=p[p.length-1],dx=s.x-h%G.n-.5,dy=s.y-(h/G.n|0)-.5;
   for(const [d,m] of (Math.abs(dx)>Math.abs(dy)?[[Math.sign(dx),dx],[Math.sign(dy)*G.n,dy]]:[[Math.sign(dy)*G.n,dy],[Math.sign(dx),dx]])){
     const b=h+d,q=Math.min(Math.abs(m),.57);if(!d||b<0||b>=G.n**2||!nextTo(h,b))continue;
@@ -475,7 +492,7 @@ function frame(now){
       else if(to.length>=d.cells.length||d.T<=to.length-1)d.cells=to}
     const g=a.T-d.T;if(Math.abs(g)>.004){d.T+=g*ease;busy=true}else d.T=a.T;
     if(!a.cells&&d.T<.03){d.cells=[];d.T=0}});
-  if(!busy&&!(G.ghost&&!open)&&(open||calm.matches||W.wood||now-drawn<32))return;
+  if(!busy&&!(G.ghost&&!open)&&(open||calm.matches||W.still||now-drawn<32))return;
   if(G.pulse&&now-G.pulse>1300)G.pulse=null;
   const over=cells=>cells.filter((c,k)=>G.bridge[c]&&k&&Math.abs(c-cells[k-1])==1),z=G.C/168;   // the bridges this line goes over
   document.querySelectorAll('.eave').forEach(e=>{const c=+e.dataset.c,off=!G.show.some(d=>{const k=d.cells.indexOf(c);return k>0&&d.T>k-.6&&Math.abs(c-d.cells[k-1])==G.n});if(e.hidden!=off)e.hidden=off});
