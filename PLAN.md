@@ -61,6 +61,14 @@ Adds to DESIGN.md; where the two differ, this file is newer.
 - `SETS` in game/game.js lists the playable worlds. Pictures of world N are named name-N (render with W=N).
 - iPhones paint a layer with mix-blend-mode as a solid sheet over the garden: use plain see-through layers.
 
+## The new look
+- Approved from the trial in trial/: pictures rendered in 3D with Blender (glass tubes, walnut, brass, ivory letters in Paytone One), on a
+  dark table. No words under the buttons, no running count under the board (short messages show over the progress tube only when
+  something happens), large time and moves, stars well inside their plaque.
+- Done: Potion Works' board, buttons and panels (levels, rules, menu, win). Next: its map and garden, then the other worlds one at a time.
+- Pieces: tools/look/render.py JOB SAMPLES (needs `pip install bpy pillow numpy`, about 25 minutes for all), then tools/look/build.py.
+  The board is drawn by game/glass.js, square by square. The rules for this look are the `.w1` lines in game/index.html.
+
 ## Before release
 - Remove the "Try it early (for testing)" button (`.peek`, `save.peek`): it opens every built world at once.
 

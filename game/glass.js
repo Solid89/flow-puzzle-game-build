@@ -2,7 +2,7 @@
 // spot, a marble, or a piece of glass tube lit and shaded where it lies. art/glass.webp holds a row for each colour. Lengths are design units.
 class Glass{
   static KEYS=['LR','DU','DR','DL','LU','RU','tR','oR','tD','oD','tL','oL','tU','oU','o','empty'];
-  static P=168;                       // pixels to a square in the picture
+  static P=168;static D=176;          // pixels to a square in the picture, and from one to the next
   constructor(canvas,ready){this.c=canvas;this.g=canvas.getContext('2d');const pic=n=>{const i=new Image();i.onload=()=>{this.base=0;ready()};i.src=`art/${n}.webp`;return i};
     this.strip=pic('glass');this.shade=pic('glass-shade');this.front=pic('glass-front');this.still=document.createElement('canvas');this.part=document.createElement('canvas');this.floor=document.createElement('canvas');this.paths=[];
     const b=this.bub=document.createElement('canvas'),q=b.getContext('2d');b.width=b.height=32;q.beginPath();q.arc(16,16,12,0,7);q.fillStyle='#ffffff38';q.fill();q.lineWidth=2.5;q.strokeStyle='#ffffffa0';q.stroke();q.beginPath();q.arc(12,11,3.6,0,7);q.fillStyle='#fff';q.fill()}
@@ -10,7 +10,7 @@ class Glass{
   // which side of square a the square b lies on
   side(a,b){return b-a==1?'R':a-b==1?'L':b>a?'D':'U'}
   key(p,i){const c=p[i],a=i?this.side(c,p[i-1]):'',b=i<p.length-1?this.side(c,p[i+1]):'';return a&&b?[a,b].sort().join(''):(c in this.dots?'o':'t')+(a||b)}
-  put(g,j,k,c){const P=Glass.P,n=this.n,s=this.c.width/n,x=Math.round(c%n*s),y=Math.round((c/n|0)*s);g.drawImage(this.strip,Glass.KEYS.indexOf(k)*P,j*P,P,P,x,y,Math.round((c%n+1)*s)-x,Math.round(((c/n|0)+1)*s)-y)}
+  put(g,j,k,c){const P=Glass.P,n=this.n,s=this.c.width/n,x=Math.round(c%n*s),y=Math.round((c/n|0)*s);g.drawImage(this.strip,Glass.KEYS.indexOf(k)*Glass.D+4,j*Glass.D+4,P,P,x,y,Math.round((c%n+1)*s)-x,Math.round(((c/n|0)+1)*s)-y)}
   shadeOver(g){g.globalCompositeOperation='source-atop';g.drawImage(this.shade,0,0,this.c.width,this.c.width);g.globalCompositeOperation='source-over'}
   // the point t squares along a rounded path, and the direction there
   static at(pts,t){let i=1;while(i<pts.length-1&&pts[i][2]<t)i++;const a=pts[i-1],b=pts[i]||a,k=Math.min(1,Math.max(0,(t-a[2])/(b[2]-a[2]||1))),dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[a[0]+dx*k,a[1]+dy*k,dx/L,dy/L]}
@@ -27,7 +27,7 @@ class Glass{
       const cut=Liquid.cut(pts,T);h.globalCompositeOperation='destination-in';h.lineWidth=s;h.lineJoin='round';h.beginPath();const o=Glass.at(pts,Math.max(0,k-1));h.moveTo(o[0],o[1]-up);cut.forEach(a=>a[2]>k-1&&h.lineTo(a[0],a[1]-up));h.stroke();h.globalCompositeOperation='source-over';
       const [x,y,dx,dy]=Glass.at(pts,T),e=g.createRadialGradient(x+R*.4,y-up+R*.65,R*.3,x+R*.4,y-up+R*.65,R*1.5);e.addColorStop(0,'#000a');e.addColorStop(1,'#0000');g.fillStyle=e;g.fillRect(x-R*2,y-up-R*2,R*4.5,R*4.5);
       g.drawImage(this.part,0,0);
-      const from=Math.abs(dx)>Math.abs(dy)?dx>0?'L':'R':dy>0?'U':'D',P=Glass.P;g.save();g.beginPath();g.ellipse(x,y-up,R,R*1.035,0,0,7);g.clip();g.drawImage(this.strip,Glass.KEYS.indexOf('t'+from)*P,j*P,P,P,x-s/2,y-s/2,s,s);g.restore()}
+      const from=Math.abs(dx)>Math.abs(dy)?dx>0?'L':'R':dy>0?'U':'D',P=Glass.P;g.save();g.beginPath();g.ellipse(x,y-up,R,R*1.035,0,0,7);g.clip();g.drawImage(this.strip,Glass.KEYS.indexOf('t'+from)*Glass.D+4,j*Glass.D+4,P,P,x-s/2,y-s/2,s,s);g.restore()}
     for(const {color:j,cells:p,ghost} of ghosts){g.globalAlpha=ghost;p.forEach((c,i)=>c in this.dots||this.put(g,j,this.key(p,i),c))}g.globalAlpha=1;
     this.shadeOnly(g,lines,ghosts);
     if(this.front.width)g.drawImage(this.front,0,W-this.front.height*W/this.front.width,W,this.front.height*W/this.front.width)}
