@@ -164,6 +164,8 @@ def board8(): board5(8)
 @piece
 def board9(): board5(9)
 @piece
+def board10(): board5(10)
+@piece
 def board5(n=5):   # the square playing area is 840 wide, starting at (80,80) of a 1110x1170 picture
     p=Piece(1110,1170,f'board{n}'); O,S=80,840; b=p.rrect(O-42,O-42,S+84,S+84,60); p.shadow(b,30,70,30,.65); alb,th,sp,pw=p.material(*WOOD)
     for dz in range(38,0,-1): p.over(alb*(.34+.2*(1-dz/38)),p.shift(b,0,dz))
@@ -232,7 +234,9 @@ def nodes():   # the level medallions: filled with potion, next to play, locked
 def flasks():   # the ten bottles of the potion shelf: a half-width for each height, blown glass, liquid, cork
     S=[('#e3173e',lambda t:np.sqrt(np.clip(1-(2*t-1)**2,0,1))*62),('#1673f0',lambda t:18+50*t**1.1),('#0ea653',lambda t:52+0*t),('#ffb000',lambda t:62*np.sin(np.pi*np.clip(.12+t*.8,0,1))**.6),
        ('#9a35dd',lambda t:34+26*np.cos(t*2*np.pi*1.5)**2),('#ff5f0d',lambda t:64-34*t),('#12c4d4',lambda t:np.where(t<.45,38*np.sqrt(np.clip(1-(t/.45*2-1)**2,.12,1)),60*np.sqrt(np.clip(1-((t-.45)/.55*2-1)**2,.05,1)))),
-       ('#ff4fae',lambda t:64*np.clip(np.sin(np.pi*(.25+.75*t)),0,1)**.8+4),('#8ed81f',lambda t:40+20*t**3),('#f4e9c8',lambda t:64*np.clip(1-np.abs(2*t-1),0,1)**.8+6)]
+       ('#ff4fae',lambda t:64*np.clip(np.sin(np.pi*(.25+.75*t)),0,1)**.8+4),('#8ed81f',lambda t:40+20*t**3),('#f4e9c8',lambda t:64*np.clip(1-np.abs(2*t-1),0,1)**.8+6),
+       ('#8c1030',lambda t:22+42*np.abs(2*t-1)**1.3),('#0b9c8a',lambda t:20+46/(1+np.exp(-(t-.45)*14))),('#3034c4',lambda t:30+0*t),('#ff9e7a',lambda t:64*np.sqrt(np.clip(np.sin(np.pi*np.clip(t*.86+.02,0,1)),0,1))*(.45+.55*t)),('#7df0bd',lambda t:28+34*np.clip(np.sin(t*2*np.pi*2-.6),0,1)**.7),
+       ('#c4d2e2',lambda t:np.interp(t,[0,.28,.72,1],[24,60,60,24])),('#d61fb4',lambda t:np.where(t<.5,50*np.sqrt(np.clip(1-(t/.5*2-1)**2,.08,1)),50*np.sqrt(np.clip(1-((t-.5)/.5*2-1)**2,.08,1)))),('#f2ee2e',lambda t:np.interp(t,[0,.5,.52,1],[22,34,62,62])),('#ff3a12',lambda t:10+56*np.sin(np.pi*np.clip(t,0,1)**1.7*.72)),('#c99a12',lambda t:np.interp(t,[0,.2,.4,.6,.8,1],[30,58,38,58,38,62]))]
     for i,(c,f) in enumerate(S):
         p=Piece(180,230,'flask'); top,bot=84,204; t=np.clip((p.yy-top)/(bot-top),0,1); half=np.maximum(f(t),17*np.exp(-((p.yy-top)/14)**2)); X=np.abs(p.xx-84)
         body=np.clip((half-X)*K+.5,0,1)*np.clip((p.yy-top)*K+.5,0,1)*np.clip((bot-p.yy)*K+.5,0,1); body=np.clip((cv2.GaussianBlur(body,(0,0),5*K)-.5)*7+.5,0,1); neck=p.rrect(68,46,32,52,6); m=np.maximum(body,neck)
@@ -359,8 +363,15 @@ def garden():   # mossy ground with twelve stone-ringed beds: centres (158+278c,
 def drop(p,x=122,y=134): part(p,np.maximum(p.disc(x,y,29),p.drawn(lambda d,q:d.polygon([(x*q,(y-56)*q),((x+26)*q,(y-12)*q),((x-26)*q,(y-12)*q)],fill=255))),'#2f9bff',29,.95,34); p.over(np.ones(3,np.float32),ell(p,x-12,y-2,70,11,4.5)*.75)
 def seeds(p):
     for x,y,a in ((104,132,-60),(142,132,60),(122,108,90)): part(p,ell(p,x,y,a,23,14),'#c98436',14,.5); p.shade(ell(p,x,y,a,17,1.8),.4)
-def coins(p):
-    for y in (144,131,118): p.over(hexc('#5a3508'),ell(p,122,y+6,0,37,20)); part(p,ell(p,122,y,0,36,19),'#f3b323',7,.9,30)
+def coin(p,x,y,r):   # polished gold: thick ridged edge, raised rim, and a star struck into the middle
+    o=p.disc(x,y,r); d=np.hypot(p.xx-x,p.yy-y); a=np.arctan2(p.yy-y,p.xx-x); p.shadow(o,5,9,5,.6)
+    for dz in range(8,0,-1): p.over(hexc('#a86a08')*(.55+.45*(np.sin(a*44)>0))[...,None],p.shift(o,0,dz))
+    star=p.drawn(lambda D,q:D.polygon([((x+R*np.cos(t))*q,(y+R*np.sin(t))*q) for k in range(10) for R,t in [((r*.56 if k%2==0 else r*.25),np.pi*(k/5-.5))]],fill=255))
+    rim=np.sqrt(np.clip(1-((d-r*.88)/(r*.12))**2,0,1))*r*.13; h=rim+p.bevel(star,r*.2)*1.1
+    face=mix('#ffb80a','#ffe25a',np.clip(.5-(p.xx-x+p.yy-y)/(2.4*r),0,1)); lit=p.light(face,h,.75,24,.62); p.over(lit,o)
+    p.shade(np.clip(1-np.abs(d-r*.74)/2.2,0,1)*o,.32); p.shade(np.clip(cv2.GaussianBlur(p.shift(star,2,3),(0,0),1.6*K)-star,0,1),.5)
+    g=np.clip(1-np.abs((p.xx-x)+(p.yy-y)*.6+r*.42)/(r*.13),0,1)*np.clip((r*.72-d)*K,0,1); p.over(np.ones(3,np.float32),cv2.GaussianBlur(g.astype(np.float32),(0,0),1.5)*.42)   # a glint across the metal
+def coins(p): coin(p,103,107,33); coin(p,138,133,38)
 def chest(p):
     b=p.rrect(80,118,84,48,8); l=p.rrect(76,84,92,40,18); part(p,b,'#8a4a1e',10,.2,rough=5); part(p,l,'#a65a26',18,.3,rough=5)
     for x in (92,142): part(p,p.rrect(x,84,11,82,3),'#e0a83a',5,.9,30,sh=.25)

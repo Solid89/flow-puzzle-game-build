@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Potion Works</title>
-<meta name="claude:search" content="A connect-the-matching-dots puzzle game for phones. Draw glossy tubes of bubbling liquid between matching dots with a finger, fill every square, and send lines the right way through brass one-way valves. Dark carved wood, cracked slate tiles and fifty levels with stars, a timer, undo and hints. Similar to flow, pipe or link puzzles.">
+<meta name="claude:search" content="A connect-the-matching-dots puzzle game for phones. Draw glossy tubes of bubbling liquid between matching dots with a finger, fill every square, and send lines the right way through brass one-way valves. Dark carved wood, cracked slate tiles and a hundred levels with stars, a timer, undo and hints. Similar to flow, pipe or link puzzles.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b323b">
 <link rel="stylesheet" href="fonts.css">
@@ -53,7 +53,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .lock{--x:324;--y:830;--w:397;--h:412;background-image:url(art/node-lock.webp),radial-gradient(circle at 44.4% 42.8%,#04141bd9 33%,#0000 35%);border-radius:50%}.lock.no{animation:shy .4s}
 .need{white-space:normal;font-size:calc(46*var(--u));line-height:1.35}
 .back{position:absolute;left:calc(130*var(--u));top:calc(1552*var(--u));width:calc(700*var(--u));height:calc(180*var(--u));margin:0;padding:0 calc(20*var(--u)) calc(30*var(--u)) 0}
-#road{overflow:hidden auto;touch-action:pan-x pan-y;overscroll-behavior:auto contain;scrollbar-width:none}#road::-webkit-scrollbar{display:none}
+#road{will-change:transform;overflow:hidden auto;touch-action:pan-x pan-y;overscroll-behavior:auto contain;scrollbar-width:none}#road::-webkit-scrollbar{display:none}
 #strip{padding:calc(24*var(--u)) 0;background:url(art/slate.webp) 0 100%/100% auto repeat-y}#track{position:relative}
 #road canvas{position:absolute;inset:0;width:100%;height:100%}
 .node{position:absolute;width:calc(270*var(--u));height:calc(280*var(--u));left:calc((var(--x) - 120)*var(--u));top:calc((var(--y) - 120)*var(--u));background:url(art/node-lock.webp) center/100% 100%;border-radius:50%}
@@ -80,6 +80,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .seal{position:absolute;width:calc(70*var(--u));height:calc(70*var(--u));background:url(art/star-on.webp) center/100% 100%}#prize .seal{left:calc(28*var(--u));top:calc(88*var(--u))}
 .ledge{display:flex;justify-content:center;width:100%;padding-bottom:calc(26*var(--u));background:linear-gradient(#c07a3c,#7a4420 18%,#4a2610 70%,#1a0c04) 0 100%/100% calc(34*var(--u)) no-repeat;border-radius:calc(10*var(--u));filter:drop-shadow(0 calc(10*var(--u)) calc(8*var(--u)) #0009)}
 .ledge button{width:calc(166*var(--u));height:calc(206*var(--u))}.ledge img{width:calc(162*var(--u));height:calc(207*var(--u))}.ledge .seal{left:calc(44*var(--u));top:calc(112*var(--u))}
+.flasks{padding-bottom:calc(24*var(--u))}.flasks button{width:calc(140*var(--u));height:calc(172*var(--u))}.flasks img{width:calc(136*var(--u));height:calc(174*var(--u))}.ledge.flasks .seal{left:calc(35*var(--u));top:calc(92*var(--u));width:calc(60*var(--u));height:calc(60*var(--u))}
 .none img,img.none{filter:brightness(0) opacity(.5)}.ledge .none img{filter:brightness(0) invert(.32) opacity(.6)}
 .hang{position:absolute;left:calc(172*var(--u));top:calc(-34*var(--u));width:calc(94*var(--u));height:calc(120*var(--u))}
 #panel #about{font-size:calc(32*var(--u));min-height:calc(92*var(--u))}
@@ -96,6 +97,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .rule{display:grid;grid-template-columns:calc(200*var(--u)) 1fr;align-items:center;gap:calc(18*var(--u));width:100%;text-align:left}.rule p{text-align:left;text-wrap:wrap!important}
 .rule div{position:relative;height:calc(130*var(--u))}.rule i{position:absolute;top:50%;left:50%;background:center/100% 100%;width:calc(150*var(--u));height:calc(157*var(--u));margin:calc(-61*var(--u)) 0 0 calc(-60*var(--u))}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+/* #road is its own layer: without that the first sideways swipe on a long map is lost */
 </style>
 </head>
 <body>

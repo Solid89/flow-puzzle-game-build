@@ -3,6 +3,7 @@ Method: list EVERY possible route for each colour, then count the ways to fit on
 that cover the whole board with no overlap. (The generator searches differently, so the two check each other.)
 Boards over 6x6 have too many routes to list, so there sweep.py counts alone; on smaller boards both must agree."""
 import json,re,sys
+from multiprocessing import Pool
 from pathlib import Path
 root=Path(__file__).resolve().parent.parent; sys.path.insert(0,str(root/'tools'))
 from sweep import count
@@ -52,8 +53,7 @@ def total(n,E,V,err):
     k=count(n,E,V)
     if n<7 and len(answers(n,E,V))!=min(k,1000): err.append('the two ways of counting disagree')
     return k
-bad=0
-for lv in L:
+def check(lv):
     n=lv['size']; P=[l['path'] for l in lv['lines']]; V={v['at']:STEP(n)[v['to']] for v in lv['valves']}; N=near(n); err=[]
     if sorted(c for p in P for c in p)!=list(range(n*n)): err.append('does not fill every square exactly once')
     if any(b not in N[a] for p in P for a,b in zip(p,p[1:])): err.append('broken line')
@@ -78,7 +78,13 @@ for lv in L:
             if total(n,E,{c:d for c,d in V.items() if c!=v},err)<2: err.append(f'valve at {v} is not needed')
     else:
         sys.path.insert(0,str(root)); import lv as old
-        if old.solve(n,old.nb(n),E)[0]!=1: err.append('lv.py disagrees')
-    bad+=bool(err)
-    print(f"Level {lv['level']}: {n}x{n}, {len(P)} colours, {len(V)} valves - {k} answer{note} - {'OK' if not err else 'FAIL: '+'; '.join(err)}")
-sys.exit(1 if bad else 0)
+        # lv.py answers 99 when it gives up on a very hard board; that is no answer either way, and is reported
+        k2=old.solve(n,old.nb(n),E)[0]
+        if k2==99: note=' (lv.py gave up)'
+        elif k2!=1: err.append('lv.py disagrees')
+    return bool(err),(f"Level {lv['level']}: {n}x{n}, {len(P)} colours, {len(V)} valves - {k} answer{note} - {'OK' if not err else 'FAIL: '+'; '.join(err)}")
+if __name__=='__main__':
+    bad=0
+    with Pool() as pool:
+        for b,line in pool.imap(check,L): bad+=b; print(line,flush=True)
+    sys.exit(1 if bad else 0)

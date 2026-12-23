@@ -3,24 +3,24 @@
 Adds to DESIGN.md; where the two differ, this file is newer.
 
 ## Decided by the owner
-- 50 levels per world (replaces the 20 suggested in DESIGN.md).
+- 100 levels per world (replaces the 20 suggested in DESIGN.md), hard enough that hints are worth using.
 - Only Potion Works is open at first. Finishing every level of a world opens the next one, which sits to its right.
   Levels climb upwards in every world, as they do in Potion Works.
 - Losing a star is animated when it happens, and again on the win page, where lost stars fall off.
 - After a win the map shows the potion flowing to the next level and then waits: the player taps the number to go in.
 - Hints cost a star. Every stroke counts as a move.
-- A collectible every 5 levels: the potion shelf, 10 bottles in Potion Works, with a gold star for all 15 stars.
+- A collectible every 5 levels: the potion shelf, 20 bottles in Potion Works, with a gold star for all 15 stars.
   Each world is to have its own set.
 - The main page gets a garden to collect and grow: seeds to plant, water to grow them, and later the power to change
   the season and day/night.
 - Arrows (one-way valves) made boards easier: a line may start from either dot, so an arrow only gives a straight stretch away.
-  Levels 1-20 have none; from 21 every third level has a single one, and difficulty is measured with the arrow's help counted.
+  Levels 1-20 have none; from 21 to 90 every third level has a single one, and difficulty is measured with the arrow's help counted.
 - Levels earn money, spent on items to use in the game.
 
 ## Built
-- Potion Works, all 50 levels: 1 on 5x5 (a lesson; 5x5 is too easy), 2-7 on 6x6, 8-20 on 7x7, 21-35 on 8x8, 36-50 on 9x9.
-- The Potion Garden, left of the map: 12 beds, 11 seeds plus a rare one at level 50. Each level gives water, a seed or coins,
-  and every tenth a chest; three stars add 5 coins. What was won is worked out from the finished levels, never stored.
+- Potion Works, all 100 levels: 1 on 5x5 (a lesson), 2-4 on 6x6, 5-14 on 7x7, 15-35 on 8x8, 36-90 on 9x9, 91-100 on 10x10.
+- The Potion Garden, left of the map: 12 beds, 11 seeds plus a rare one at level 100. Rewards are kept scarce: about one level
+  in three (levels ending 3 water, 7 a seed, 0 coins or a chest). What was won is worked out from the finished levels, not stored.
 - Music and sound effects (game/sound.js), made in code and composed as it plays, each with its own switch: calm and natural,
   never grating or childish. All in D major pentatonic, so effects fit the music.
 - Star animations, the level map, and pages for the other nine worlds (locked, showing their approved art).

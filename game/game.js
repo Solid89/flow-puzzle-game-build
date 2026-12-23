@@ -159,7 +159,7 @@ function win(){
   Sound.fx('win',0,120);G.won=true;G.pulse=performance.now();const set=G.i/5|0,had=bottle(set),was=earned();const s=starsFor(G.moves),k=id(G.L),old=save.best[k],fast=old&&G.ms>=old.ms;
   save.best[k]={stars:Math.max(s,old?.stars||0),ms:Math.min(G.ms,old?.ms??1/0)};keep();
   const got=bottle(set),now=earned(),fresh=now.kinds.find(k=>!was.kinds.includes(k)),loot=[fresh===undefined?'':`${PLANTS[fresh]} seed`,now.water>was.water?`+${now.water-was.water} water`:'',now.coins>was.coins?`+${now.coins-was.coins} coins`:''].filter(Boolean),
-    cells=(loot.length?`<div class="gain"><img alt="" src="art/gift-${old?'coins':GIFT[gift(G.i)]}.webp"><p>${loot.join('<br>')}</p></div>`:'')+(got>had?`<div class="gain"><img class="flask" alt="" src="art/flask${set+1}.webp">${got>1?STAR:''}<p>${had?'Gold star for':'New potion:'}<br>${POTIONS[set]}${had?'':'!'}</p></div>`:''),prize=cells&&`<div id="prize">${cells}</div>`;
+    cells=(loot.length?`<div class="gain"><img alt="" src="art/gift-${GIFT[gift(G.i)]}.webp"><p>${loot.join('<br>')}</p></div>`:'')+(got>had?`<div class="gain"><img class="flask" alt="" src="art/flask${set+1}.webp">${got>1?STAR:''}<p>${had?'Gold star for':'New potion:'}<br>${POTIONS[set]}${had?'':'!'}</p></div>`:''),prize=cells&&`<div id="prize">${cells}</div>`;
   const i=G.i,more=G.moves-G.L.lines.length,count=(n,w)=>n>0?`${n} ${w}${n>1?'s':''}`:'',cause=[count(more,'extra move'),count(G.used,'hint')].filter(Boolean).join(' and ');
   setTimeout(()=>{if(G.i!==i||!G.won)return;acts=[];const last=i==LEVELS.length-1;
     show(`Level ${G.L.level} complete!`,stars(0,'id="won"')+`<p id="why">${s==3?'Perfect!':`${cause}: ${3-s} star${s<2?'s':''} lost`}</p>${prize}<div class="score"><p>Moves<b>${G.moves}</b></p><p>Time<b>${clock(G.ms)}</b></p><p>Best time<b>${clock(save.best[k].ms)}</b></p></div>`
@@ -209,24 +209,29 @@ function award(all,s){
 award.n=0;
 
 /* ---------- the potion shelf: a bottle for every five levels, a gold star on it for all fifteen stars ---------- */
-const POTIONS=['Dragon Fizz','Moon Milk','Fern Tonic','Bottled Sun','Whisper Wine','Ember Syrup','Mermaid Dew','Heart Elixir','Goblin Gulp','Stardust'],STAR='<i class="seal"></i>';
+const POTIONS=['Dragon Fizz','Moon Milk','Fern Tonic','Bottled Sun','Whisper Wine','Ember Syrup','Mermaid Dew','Heart Elixir','Goblin Gulp','Stardust',
+  'Cherry Hex','Tide Tonic','Midnight Ink','Peach Fog','Frost Mint','Silver Sigh','Pixie Punch','Lemon Spark','Lava Drop','Elder Gold'],STAR='<i class="seal"></i>';
 const bottle=k=>{const b=LEVELS.slice(k*5,k*5+5).map(l=>save.best[id(l)]);return b.every(Boolean)?b.every(x=>x.stars==3)?2:1:0},shelfFull=()=>POTIONS.filter((_,k)=>bottle(k)).length;
 function about(k){const L=LEVELS.slice(k*5,k*5+5),b=bottle(k),n=L.reduce((a,l)=>a+(save.best[id(l)]?.stars||0),0);
   return b==2?`${POTIONS[k]}: all 15 stars!`:b?`${POTIONS[k]}: ${n} of 15 stars. Get all 15 for a gold star`:`Finish levels ${k*5+1} to ${k*5+5} to win this potion`}
 function shelf(){acts=[];save.shelf=shelfFull();keep();badge();
-  show('Potion shelf',`<p>${shelfFull()} of ${POTIONS.length} collected</p>`+[[0,1,2],[3,4,5,6],[7,8,9]].map(r=>`<div class="ledge">${r.map(k=>{const b=bottle(k);return`<button data-k="${k}" class="${b?'':'none'}" aria-label="${about(k)}"><img alt="" src="art/flask${k+1}.webp">${b>1?STAR:''}</button>`}).join('')}</div>`).join('')+`<p id="about">${about(Math.min(shelfFull(),POTIONS.length-1))}</p>`+btn('Back',close,1));}
+  show('Potion shelf',`<p>${shelfFull()} of ${POTIONS.length} collected</p>`+[0,5,10,15].map(r=>`<div class="ledge flasks">${[0,1,2,3,4].map(c=>r+c).map(k=>{const b=bottle(k);return`<button data-k="${k}" class="${b?'':'none'}" aria-label="${about(k)}"><img alt="" src="art/flask${k+1}.webp">${b>1?STAR:''}</button>`}).join('')}</div>`).join('')+`<p id="about">${about(Math.min(shelfFull(),POTIONS.length-1))}</p>`+btn('Back',close,1));}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)write('about',about(+b.dataset.k))});
 function badge(){const n=shelfFull()-(save.shelf||0);$('fresh').hidden=n<1;write('fresh',Math.max(n,0));
   const s=waiting().length,w=water();$('sown').hidden=$('sow').hidden=!s;$('sow').hidden=!s&&!(w&&thirsty());write('sow',s||'!');write('sown',s);write('wet',w)}   // the sprout button: seeds to plant, or ! when a plant could be watered
 $('shelf').onclick=shelf;
 
-/* ---------- the garden: levels give water, seeds and coins, and a chest every tenth level ---------- */
+/* ---------- the garden: about one level in three gives water, a seed, coins or a chest ---------- */
 // What was won is always worked out from the finished levels, and what was used from the garden itself, so the two can't disagree.
-const GIFT={W:'water',S:'seeds',C:'coins',X:'chest'},GIFTS='SWCSWWSCWX'+'WSWCWSWCWX'.repeat(4),gift=i=>GIFTS[i];
+const GIFT={W:'water',S:'seeds',C:'coins',X:'chest'},GIFTS='S'+'..W...S..C..W...S..X'.repeat(5).slice(1),gift=i=>GIFT[GIFTS[i]]?GIFTS[i]:'';
 const PLANTS=['Sunburst','Giggle Caps','Moonpetal','Fizzberry','Ember Tulip','Bubble Bloom','Blushing Rose','Curly Fern','Night Bells','Prickle Posy','Starflower','Golden Tree'],RARE=PLANTS.length-1,GOLD=2;
-const seedLevel=[...GIFTS].flatMap((g,i)=>g=='S'?[i]:[]).concat(LEVELS.length-1),need=k=>k==RARE?[4,10]:[3,6];   // water to become a bud, and to bloom
-function earned(){let water=0,coins=0;LEVELS.forEach((l,i)=>{const b=save.best[id(l)],g=gift(i);if(!b)return;water+=g=='W'?3:g=='X'?4:0;coins+=(g=='C'?20:g=='X'?30:0)+(b.stars==3?5:0)});
-  return{water,coins,kinds:seedLevel.flatMap((l,k)=>save.best[id(LEVELS[l])]?[k]:[])}}
+const seedLevel=[...GIFTS].flatMap((g,i)=>g=='S'?[i]:[]),need=k=>k==RARE?[4,10]:[3,6];   // water to become a bud, and to bloom
+// "bonus" is what someone had won under the first, more generous rules, so that nobody loses anything.
+function earned(){const x={water:0,coins:0,seeds:0,...save.bonus};let {water,coins,seeds}=x;LEVELS.forEach((l,i)=>{const g=gift(i);if(!g||!save.best[id(l)])return;water+=g=='W'?6:g=='X'?4:0;coins+=g=='C'?40:g=='X'?60:0;seeds+=g=='S'});
+  const more=Math.max(0,seeds-RARE);return{water,coins:coins+more*40,kinds:[...Array(seeds-more).keys(),...(save.best[id(LEVELS.at(-1))]?[RARE]:[])]}}
+const seedAt=k=>1+(k==RARE?LEVELS.length-1:seedLevel[k-(save.bonus?.seeds||0)]);
+function upgrade(){if(save.rules==2)return;save.rules=2;const old={water:0,coins:0,seeds:0},now=earned();LEVELS.slice(0,50).forEach((l,i)=>{const b=save.best[id(l)],g=('SWCSWWSCWX'+'WSWCWSWCWX'.repeat(4))[i];if(!b)return;old.water+=g=='W'?3:g=='X'?4:0;old.coins+=(g=='C'?20:g=='X'?30:0)+(b.stars==3?5:0);old.seeds+=g=='S'});
+  save.bonus={water:Math.max(0,old.water-now.water),coins:Math.max(0,old.coins-now.coins),seeds:Math.max(0,old.seeds-now.kinds.length)}}
 const beds=()=>{if(!Array.isArray(save.beds)||save.beds.length!=PLANTS.length)save.beds=PLANTS.map(()=>null);return save.beds};   // each bed: [plant, water it has had]
 const water=()=>earned().water-beds().reduce((n,b)=>n+(b?b[1]:0),0),waiting=()=>earned().kinds.filter(k=>!beds().some(b=>b&&b[0]==k)),grown=b=>{const [a,z]=need(b[0]);return b[1]<a?0:b[1]<z?1:2},thirsty=()=>beds().some(b=>b&&grown(b)<2);
 const picture=b=>['sprout','bud'+(b[0]+1),'plant'+(b[0]+1)][grown(b)],drops=n=>`${n} more drop${n>1?'s':''}`,left=b=>need(b[0])[1]-b[1];
@@ -251,10 +256,10 @@ function tend(i){const b=beds()[i],e=$('beds').children[i],ok=waiting().filter(k
   if(ok.length==1)return plant(i,ok[0]);
   if(ok.length){acts=[];show('Plant a seed','<p>Tap the one you want here</p>'+ledges(ok,k=>`<button data-a="${acts.push(()=>{close();plant(i,k)})-1}" aria-label="${PLANTS[k]}"><img alt="" src="art/plant${k+1}.webp"></button>`)+btn('Not now',close));return}
   if(i==GOLD)return gsay(`For the rare seed from level ${LEVELS.length}`);
-  const k=seedLevel.find(l=>!save.best[id(LEVELS[l])]);gsay(k===undefined||k==seedLevel[RARE]?'All your seeds are planted':`Your next seed is at level ${k+1}`)}
+  const k=earned().kinds.length<RARE?seedLevel.find(l=>!save.best[id(LEVELS[l])]):undefined;gsay(k===undefined?'All your seeds are planted':`Your next seed is at level ${k+1}`)}
 $('beds').addEventListener('click',e=>{const b=e.target.closest('.bed');if(b)tend(+b.dataset.i)});
 const ledges=(a,f)=>[0,4,8].map(n=>a.slice(n,n+4)).filter(r=>r.length).map(r=>`<div class="ledge plants">${r.map(f).join('')}</div>`).join('');
-function tell(k){const b=beds().find(b=>b&&b[0]==k);return b?left(b)?`${PLANTS[k]}: ${drops(left(b))} to full bloom`:`${PLANTS[k]}: in full bloom`:waiting().includes(k)?`${PLANTS[k]}: tap ${k==RARE?'the gold':'an empty'} bed to plant it`:`${PLANTS[k]}: win its seed at level ${seedLevel[k]+1}`}
+function tell(k){const b=beds().find(b=>b&&b[0]==k);return b?left(b)?`${PLANTS[k]}: ${drops(left(b))} to full bloom`:`${PLANTS[k]}: in full bloom`:waiting().includes(k)?`${PLANTS[k]}: tap ${k==RARE?'the gold':'an empty'} bed to plant it`:`${PLANTS[k]}: win its seed at level ${seedAt(k)}`}
 $('seeds').onclick=()=>{acts=[];const got=earned().kinds,w=waiting();show('My plants',`<p>${got.length} of ${PLANTS.length} seeds found</p>`+ledges(PLANTS.map((_,k)=>k),k=>`<button data-s="${k}" class="${got.includes(k)?'':'none'}" aria-label="${tell(k)}"><img alt="" src="art/plant${k+1}.webp"></button>`)+`<p id="about">${tell(w[0]??Math.min(got.length,RARE))}</p>`+btn('Back',close,1))};
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)write('about',tell(+b.dataset.s))});
 $('water').onclick=()=>gsay(!water()?'Out of water. Win more in levels':thirsty()?'Tap a plant to water it':'Plant a seed first, then water it');
@@ -289,7 +294,7 @@ const made=[];
 function nodes(){ // medallions light up when the potion gets to them
   const got=Math.floor(flow/2+.02);if(got===reach)return;const first=reach<0;reach=got;
   const box=$('nodes');for(let i=0;i<spots;i++){const c=trail[i*2],L=LEVELS[i],b=save.best[id(L)],k=b&&(i<=got||i>doneCount())?'done':i<=got?'now':'lock';
-    const html=`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}"><b class="serif">${L.level}</b>${stars(b?b.stars:0)}${i%5==4?`<img class="hang${bottle(i/5|0)?'':' none'}" alt="" src="art/flask${(i+1)/5}.webp">`:''}${b?'':`<img class="gift" alt="" src="art/gift-${GIFT[gift(i)]}.webp">`}</button>`;
+    const html=`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}"><b class="serif">${L.level}</b>${stars(b?b.stars:0)}${i%5==4?`<img class="hang${bottle(i/5|0)?'':' none'}" alt="" src="art/flask${(i+1)/5}.webp">`:''}${b||!gift(i)?'':`<img class="gift" alt="" src="art/gift-${GIFT[gift(i)]}.webp">`}</button>`;
     if(made[i]===html)continue;made[i]=html;const t=document.createElement('template');t.innerHTML=html;box.children[i]?box.children[i].replaceWith(t.content):box.append(t.content)}
   const e=$('nodes').children[got];if(!first&&e)Sound.fx('node');if(!first&&e&&!calm.matches){e.animate([{transform:'scale(.7)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:480,easing:'ease-out'});sparks(e,16,190)}
 }
@@ -360,7 +365,7 @@ addEventListener('pagehide',keep);document.addEventListener('visibilitychange',(
 window.claude?.hot?.snapshot?.(state);
 function boot(d){
   if(d&&d.now)save={...save,...d};
-  Sound.set(save.sound);speaker();
+  upgrade();Sound.set(save.sound);speaker();
   const w=save.now,i=w?LEVELS.findIndex(L=>id(L)==w.id):-1,L=LEVELS[i];
   // only bring back a half-played board if it still fits the level
   const fits=L&&(w.board?w.board==board(L):i==0)&&Array.isArray(w.paths)&&w.paths.length==L.lines.length&&w.paths.every((p,j)=>!p.length||[L.lines[j].path[0],L.lines[j].path[L.lines[j].path.length-1]].includes(p[0]));
