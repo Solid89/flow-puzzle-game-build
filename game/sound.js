@@ -45,6 +45,7 @@ function Engine(ctx){
     fall:t=>{air(t,700,300,.13,.25,.8,.08);glass(t,64,.09,.6)},land:t=>{wood(t,140,.2);glass(t+.01,62,.045,.4)},
     prize:t=>[69,74,78,81,86].forEach((m,i)=>{glass(t+i*.085,m,.07,1.5,i*.2-.4);if(i%2==0)key(t+i*.085,m-12,.2,0,1)}),
     stream:t=>bubble(t,rnd(220,420),.09,rnd(-.4,.4),rnd(.05,.1)),node:t=>{glass(t,74,.09,1.4);glass(t+.1,81,.07,1.6);key(t,62,.24,0,1)},
+    worm:t=>{bubble(t,250,.12);bubble(t+.09,340,.11);bubble(t+.17,300,.08)},
     plant:t=>{thump(t,95,.24,.07);air(t,420,240,.14,.08,.8);thump(t+.13,85,.16,.06);air(t+.13,380,220,.1,.07,.8)},
     pour:t=>{for(let i=0;i<8;i++)bubble(t+.18+i*.05+rnd(0,.03),rnd(480,900),.08,rnd(-.4,.4),.045)},
     grow:t=>[62,66,69,74].forEach((m,i)=>glass(t+i*.08,m,.065,1.1,i*.2-.3)),bloom:t=>{[62,69,74,78,81,86].forEach((m,i)=>{glass(t+i*.09,m,.065,1.7,i*.16-.4);key(t+i*.09,m,.2-.015*i,i*.12-.3,1)})}};

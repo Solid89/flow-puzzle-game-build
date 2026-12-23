@@ -12,6 +12,12 @@ Adds to DESIGN.md; where the two differ, this file is newer.
 - A hint shows one colour's way faintly for about 2.5 seconds; it never draws for the player. It costs a star.
 - Every world has its own frame, sign, buttons, lock and sky, made of the materials in DESIGN.md (`THEME` and `dress` in tools/render_game_art.py). Wood belongs to Potion Works only.
 - Every stroke counts as a move.
+- Taking too long costs one star: 1 minute on 5x5, 2 on 6x6, 3 on 7x7, 5 on 8x8, 7 on 9x9, 10 on 10x10 (`LIMIT`). Undo does not give it back, restarting does.
+- The green button on the map is a play symbol, without words.
+- A daily gift: a card of seven days (`DAILY`); missing a day starts the card again. New players get the first one on day two.
+- Plants wilt after 4 days without water; one drop revives them. They never die.
+- Ten worms, each different, pop up in the garden; tap to meet them. At most one new worm a day.
+- The shop sells hints, water, ornaments and borders. One prize a week (`WEEKLY`) can only be won, with 12 new stars, and comes round again after five weeks.
 - A collectible every 5 levels: the potion shelf, 20 bottles in Potion Works, with a gold star for all 15 stars.
   Each world is to have its own set.
 - The main page gets a garden to collect and grow: seeds to plant, water to grow them, and later the power to change
@@ -29,6 +35,5 @@ Adds to DESIGN.md; where the two differ, this file is newer.
 - Star animations, the level map, and pages for the other nine worlds (locked, showing their approved art).
 
 ## Next, one checkpoint at a time
-1. Money and a shop for items used in levels.
-2. Seasons and day/night for the garden.
-3. Tiny Railway (bridges).
+1. Seasons and day/night for the garden.
+2. Tiny Railway (bridges).

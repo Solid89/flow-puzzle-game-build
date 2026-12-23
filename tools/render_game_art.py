@@ -514,6 +514,88 @@ def world(n):
     for _ in range(cnt): z=sr*p.rng.uniform(.35,1.15)*.6; x,y=p.rng.uniform(0,560),p.rng.uniform(0,1000); m=np.maximum(m,np.exp(-((p.xx-x)**2+(p.yy-y)**2)/(2*(z*.7)**2)).astype(np.float32)*p.rng.uniform(.4,1))
     p.over(hexc(sc),m*sk); p.save(f'back{n}',72)
 for _n in THEME: P[f'world{_n}']=(lambda n:lambda:world(n))(_n)
+# ---------- things to win, buy and find: borders, ornaments, worms ----------
+def ring(name,fn):      # goes round a bed in place of the stones; centre (130,130) of 260x260
+    p=Piece(260,260,name); d=np.hypot(p.xx-130,p.yy-130); m=np.clip((19-np.abs(d-100))*K*.4+.5,0,1); n=p.noise(14); p.over(p.light(mix('#1d0f08','#4a2b14',n),n*18,.04,10),m); fn(p,d); p.save(name)
+def spots(n,r=100,off=0): return sorted(((130+r*np.cos(a),130+r*np.sin(a),a) for a in (2*np.pi*k/n+off for k in range(n))),key=lambda q:q[1])
+def e_candy(p,d):
+    m=np.clip((18-np.abs(d-100))*K+.5,0,1); h=np.sqrt(np.clip(18**2-(d-100)**2,0,None)); a=np.arctan2(p.yy-130,p.xx-130); w=np.clip(np.sin(a*14+(d-100)*.075)*7+.5,0,1)
+    p.shadow(m,5,8,6,.55); p.over(p.light(mix('#fffaf0','#e01a36',w)*(.92+.12*p.noise(20)[...,None]),h*1.1,.95,45),m)
+def e_gem(p,d):
+    for k,(x,y,a) in enumerate(spots(15)): c=('#b04cff','#21b9e8','#e23fb4','#6a4df0','#2fd08a')[(k*2)%5]; shard(p,x-7,y+14,-104,31,15,c); shard(p,x+6,y+15,-74,38,17,c)
+def e_shell(p,d):
+    for k,(x,y,a) in enumerate(spots(13)):
+        c=(('#f7b7a8','#ffd9cc'),('#ffe0a6','#fff3d6'),('#c9b2f0','#e9dcff'))[k%3]
+        for i,t in enumerate((-64,64,-34,34,0)): b=a+np.radians(t); part(p,ell(p,x+np.cos(b)*9,y+np.sin(b)*9,np.degrees(b),15,6.5),c[i%2],6,.6,30,1.4,.35,.6)
+        ball(p,x-np.cos(a)*9,y-np.sin(a)*9,6,c[0])
+def e_caps(p,d): caps(p,[(x,y-4,(19,16)[k%2],20) for k,(x,y,a) in enumerate(spots(13))])
+def e_gear(p,d):
+    for k,(x,y,a) in enumerate(spots(12)): stamp(p,110,110,x,y,lambda q,k=k:cog(q,27,('#a8701c','#8d99a6','#b5622a')[k%3],9),f'g{k}')
+@piece
+def edges():
+    for n,f in (('candy',e_candy),('gem',e_gem),('shell',e_shell),('caps',e_caps),('gear',e_gear)): ring('edge-'+n,f)
+poly=lambda p,Z,r=2:np.clip((cv2.GaussianBlur(p.drawn(lambda d,k:d.polygon([(x*k,y*k) for x,y in Z],fill=255)),(0,0),r*K)-.5)*r*K*1.6+.5,0,1)
+def eyes(p,x,y,g=9,r=6):
+    for s in (-1,1): p.over(p.solid('#ffffff'),p.disc(x+s*g,y,r)); p.over(p.solid('#1a1210'),p.disc(x+s*g+1,y+1,r*.55)); p.over(p.solid('#ffffff'),p.disc(x+s*g-1,y-1.5,r*.2))
+def smile(p,x,y,r=8): p.over(p.solid('#3a1512'),p.drawn(lambda d,k:d.arc([(x-r)*k,(y-r)*k,(x+r)*k,(y+r)*k],20,160,fill=255,width=round(2.6*k))))
+def gnome(p,hat='#d8202f',coat='#2769c9',beard='#fbf6ea',skin='#f3b48c',boot='#4a2a14',belt='#e0a83a',sp=.3):
+    for x in (66,104): part(p,ell(p,x,170,0,20,11),boot,10,.4)
+    part(p,poly(p,[(50,166),(56,112),(114,112),(120,166)],5),coat,24,sp); part(p,p.rrect(51,142,68,11,3),boot,5,.4); part(p,p.rrect(76,139,18,17,3),belt,5,.9,30)
+    for x,a in ((46,60),(124,120)): part(p,ell(p,x,134,a,23,11),coat,10,sp); ball(p,x-6 if x<80 else x+6,150,9,skin)
+    part(p,p.disc(85,96,27),skin,20,.3); part(p,poly(p,[(55,92),(115,92),(108,124),(85,150),(62,124)],5),beard,18,.2,rough=9); part(p,poly(p,[(48,88),(122,88),(104,52),(92,14),(82,10),(68,50)],5),hat,26,sp); part(p,p.rrect(47,80,76,14,7),beard if beard!=hat else belt,7,.2); ball(p,85,101,9,skin); eyes(p,85,97,17,4.6)
+def flamingo(p):
+    stem(p,[(78,124),(74,150),(80,178)],5,'#e8763c'); stem(p,[(96,124),(98,150),(94,178)],5,'#e8763c')
+    t=np.linspace(0,1,22); stem(p,[(112+18*np.sin(u*5.6)-u*8,112-u*78) for u in t],13,'#ff6fa3'); part(p,ell(p,84,112,-14,42,27),'#ff5f98',26,.4); part(p,ell(p,74,108,-22,30,16),'#ff8db7',14,.35); leaf(p,58,108,168,34,18,'#ff4f8c')
+    ball(p,96,34,15,'#ff6fa3'); part(p,poly(p,[(105,30),(130,42),(124,56),(106,44)],2),'#2b2226',6,.6); eyes(p,99,30,0,4)
+def snowman(p):
+    for x,y,r in ((85,146,36),(85,94,27),(85,54,21)): part(p,p.disc(x,y,r),'#f3f9ff',r*.9,.35,20,1.0,.45,5)
+    for g in (-1,1): stem(p,[(85+g*24,92),(85+g*50,74),(85+g*62,78)],5,'#5a3418'); stem(p,[(85+g*50,74),(85+g*56,60)],4,'#5a3418')
+    part(p,p.rrect(60,70,50,12,6),'#d8202f',6,.2,rough=5); part(p,p.rrect(94,74,13,34,5),'#d8202f',6,.2,rough=5); part(p,poly(p,[(84,54),(112,60),(84,62)],1.4),'#ff7a1f',5,.4); eyes(p,83,47,8,3.8)
+    for y in (92,104,138): ball(p,82,y,4,'#20242a')
+    part(p,p.rrect(56,34,58,8,4),'#23262e',4,.5); part(p,p.rrect(66,6,38,31,5),'#23262e',10,.5); part(p,p.rrect(66,26,38,7,2),'#d8202f',3,.3)
+def lamp(p): part(p,p.rrect(80,112,10,68,4),'#4a3a2c',5,.5); part(p,ell(p,85,178,0,28,9),'#4a3a2c',8,.5); part(p,p.rrect(60,106,50,9,4),'#4a3a2c',4,.5); stamp(p,120,130,85,56,lantern)
+@piece
+def ornaments():
+    for n,f in (('gnome',gnome),('gold',lambda p:gnome(p,'#ffc52e','#e09a1c','#fff0b8','#f0b030','#a8701c','#fff3c0',.9)),('flamingo',flamingo),('snowman',snowman),('lantern',lamp)): p=Piece(170,195,'o'+n); f(p); p.save('orn-'+n)
+def worm(p,c,c2,extra,n=9):      # a stack of soft rings with a face; the foot stands in the hole at (75,190)
+    P=[(75+13*np.sin(k*.72+.4),188-k*13) for k in range(n)]
+    for k,(x,y) in enumerate(P): cc=c2[k%len(c2)] if k%2 else c; part(p,ell(p,x,y,0,21,12.5),cc,13,.6,34,1.3,.3,1.2)
+    x,y=P[-1]; y-=17; ball(p,x,y,26,c); shine(p,x-2,y-4,22); eyes(p,x,y-2,10,7.5); smile(p,x,y+6,8)
+    for s in (-1,1): p.over(p.solid('#ff6f7f'),ell(p,x+s*17,y+7,0,5,3.5)*.55)
+    extra(p,x,y)
+def w_leaf(p,x,y): stem(p,[(x,y-24),(x+2,y-36)],4,'#4d8a2a'); leaf(p,x+2,y-34,-150,24,14,'#74c93f'); leaf(p,x+2,y-34,-30,24,14,'#74c93f')
+def w_hat(p,x,y): part(p,ell(p,x,y-22,0,27,6),'#23262e',5,.6); part(p,p.rrect(x-16,y-54,32,33,4),'#23262e',10,.6); part(p,p.rrect(x-16,y-32,32,8,2),'#c8202f',3,.3)
+def w_specs(p,x,y):
+    for s in (-1,1): m=np.clip((2-np.abs(np.hypot(p.xx-x-s*11,p.yy-y+2)-11))*K+.5,0,1); p.shadow(m,1,2,1,.5); p.over(p.light(p.solid('#8a4a1e'),p.bevel(m,2),.8,30),m)
+def w_bow(p,x,y):
+    for s in (-1,1): part(p,poly(p,[(x+8,y-26),(x+8+s*21,y-38),(x+8+s*21,y-14)],2),'#ff3f8f',7,.5)
+    ball(p,x+8,y-26,5.5,'#ffd23c')
+def w_ant(p,x,y):
+    for s in (-1,1): stem(p,[(x+s*8,y-20),(x+s*15,y-40)],4,'#2a6f8a'); glow(p,p.disc(x+s*15,y-42,7),'#fff36a',5,.9); ball(p,x+s*15,y-42,7,'#ffe14a')
+def w_crown(p,x,y):
+    part(p,poly(p,[(x-20,y-18),(x-23,y-44),(x-10,y-31),(x,y-49),(x+10,y-31),(x+23,y-44),(x+20,y-18)],1.4),'#ffc21f',6,.9,28)
+    for a,c in ((-12,'#e3173e'),(0,'#1673f0'),(12,'#0ea653')): ball(p,x+a,y-24,3.6,c)
+def w_wiz(p,x,y): part(p,ell(p,x,y-19,0,30,7),'#3a2a9a',6,.4); part(p,poly(p,[(x-21,y-20),(x+21,y-20),(x+12,y-42),(x+16,y-60),(x-2,y-48)],3),'#4b37c8',14,.4); p.over(p.light(p.solid('#ffd23c'),p.bevel(star(p,x,y-33,8),4),.8,30),star(p,x,y-33,8))
+def w_patch(p,x,y): p.over(p.solid('#191316'),p.disc(x-10,y-2,9.5)); p.over(p.solid('#191316'),p.drawn(lambda d,k:d.line([((x-26)*k,(y-9)*k),((x+22)*k,(y-14)*k)],fill=255,width=round(3*k)))); part(p,ell(p,x,y-19,-4,25,10)*np.clip((y-14-p.yy)*K+.5,0,1),'#d8202f',9,.3)
+def w_tash(p,x,y):
+    for s in (-1,1): part(p,ell(p,x+s*9,y+8,s*18,12,4.6),'#5a2e14',4,.4)
+    part(p,p.rrect(x-24,y+22,48,10,5),'#1673f0',5,.2,rough=4)
+R7=['#ff5f0d','#ffb000','#0ea653','#1673f0']
+WORMS=[('#f58a93',['#f7a6ab'],lambda p,x,y:None),('#8ccf2b',['#5f9f22'],w_leaf),('#c98a5c',['#a86a40'],w_hat),('#f2c14a',['#fff0b8'],w_specs),('#c78bff',['#ff9ad0'],w_bow),('#35c6d8',['#1c8fb0'],w_ant),('#ff4f6e',R7,w_leaf),('#ffb52e',['#e08a12'],w_crown),('#7a6af0',['#a99cff'],w_wiz),('#f3ece0',['#33303a'],w_patch)]
+@piece
+def worms():
+    for i,(c,c2,f) in enumerate(WORMS): p=Piece(150,200,f'worm{i}'); worm(p,c,c2,f if i!=6 else w_tash,8); p.save(f'worm{i+1}')
+    p=Piece(170,80,'mound'); n=p.noise(12); p.over(p.light(mix('#24120a','#6b3f1d',n),n*24,.05,10),ell(p,85,46,0,72,26)); p.shade(ell(p,85,36,0,38,12),.85); p.save('mound-back')
+    p=Piece(170,80,'mound'); n=p.noise(12); m=ell(p,85,46,0,72,26)*np.clip((p.yy-38-6*np.cos((p.xx-85)/28))*K*.5+.5,0,1)
+    p.over(p.light(mix('#2b160b','#7a4a24',n),n*24+p.bevel(m,16),.05,10),m); [ball(p,x,y,r,'#6b3f1d') for x,y,r in ((40,54,7),(60,62,6),(104,63,7),(128,55,6),(84,66,5))]; p.save('mound-front')
+@piece
+def shopbits():
+    def bulb(p): glow(p,p.disc(122,110,36),'#ffd640',12,.5); part(p,p.rrect(105,140,34,32,6),'#b9c0c8',8,.8); [p.shade(p.rrect(105,y,34,2.5,1),.4) for y in (150,159)]; part(p,p.disc(122,108,36),'#ffd640',34,.9,34); shine(p,122,108,36)
+    p=Piece(244,244,'hint'); bulb(p); p.save('gift-hint')
+    p=Piece(270,280,'shop'); p.slab(p.disc(122,122,84),18); p.carve(54,54,136,136,68,13,9,9,5,.3); coins(p); p.save('btn-shop')
+    p=Piece(340,200,'play'); m=p.rrect(20,16,280,136,62); p.shadow(m,8,24,10,.5); c='#23b457'
+    for dz in range(16,0,-1): p.over(hexc(c)*.36,p.shift(m,0,dz))
+    p.over(p.light(p.solid(c)*(.8+.4*p.noise(26)[...,None]),p.bevel(m,40),.9,40),m); p.putty(p.drawn(lambda d,k:d.polygon([(126*k,38*k),(208*k,84*k),(126*k,130*k)],fill=255)),edge=4,tall=6,soft=4); p.save('btn-play')
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True); 
     for k in (sys.argv[1:] or P): P[k]()
