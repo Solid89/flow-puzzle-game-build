@@ -9,15 +9,15 @@ function letter(font,px,ch,ink){
   const css=`700 ${px}px ${font}`,pad=Math.ceil(px*.34)+2;probe.font=css;const m=probe.measureText(ch);
   const w=Math.ceil(m.width)+pad*2,up=Math.ceil(m.fontBoundingBoxAscent),h=up+Math.ceil(m.fontBoundingBoxDescent)+pad*2;
   const make=read=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:!!read});g.font=css;g.lineJoin=g.lineCap='round';return g};
-  const put=(g,fat,dy=0)=>{g.lineWidth=fat*px;g.strokeText(ch,pad,pad+up+dy);g.fillText(ch,pad,pad+up+dy)},plump=.055,tall=Math.max(1,Math.round(px*.055));
+  const put=(g,fat,dy=0)=>{g.lineWidth=fat*px;g.strokeText(ch,pad,pad+up+dy);g.fillText(ch,pad,pad+up+dy)},neat=font.includes('Game'),plump=neat?.004:.055,tall=Math.max(1,Math.round(px*(neat?.045:.055)));   // neat: Potion Works' ivory letters, crisp and without a dark edge
   // underneath: soft shadow, dark edge, and the side of the letter
-  const base=make();base.fillStyle=base.strokeStyle='#2d190a';base.shadowColor='rgba(0,0,0,.65)';base.shadowBlur=px*.16;base.shadowOffsetX=px*.09;base.shadowOffsetY=px*.15;put(base,plump+.13,tall/2);
-  base.shadowColor='transparent';const c=rgb(ink);for(let d=tall;d>0;d--){base.fillStyle=base.strokeStyle=`rgb(${[c[0]*.5,c[1]*.4,c[2]*.28].map(Math.round)})`;put(base,plump,d)}
+  const base=make();base.fillStyle=base.strokeStyle='#2d190a';base.shadowColor='rgba(0,0,0,.65)';base.shadowBlur=px*.16;base.shadowOffsetX=px*.09;base.shadowOffsetY=px*.15;put(base,plump+(neat?.015:.13),tall/2);
+  base.shadowColor='transparent';const c=rgb(ink);for(let d=tall;d>0;d--){base.fillStyle=base.strokeStyle=`rgb(${(neat?[c[0]*.66,c[1]*.55,c[2]*.42]:[c[0]*.5,c[1]*.4,c[2]*.28]).map(Math.round)})`;put(base,plump,d)}
   // the face: blow the shape up, then light every pixel
   const face=make(true);face.fillStyle=face.strokeStyle='#fff';put(face,plump);
   const im=face.getImageData(0,0,w,h),d=im.data,N=w*h,a=new Float32Array(N),u=new Float32Array(N),z=new Float32Array(N);
   for(let i=0;i<N;i++)a[i]=d[i*4+3]/255;
-  const rounds=Math.min(220,Math.ceil((px*.125)**2*1.6)+8);
+  const rounds=Math.min(220,Math.ceil((px*(neat?.05:.125))**2*1.6)+8);
   for(let k=0;k<rounds;k++)for(let y=1;y<h-1;y++)for(let i=y*w+1,e=i+w-2;i<e;i++)if(a[i]>.02)u[i]=a[i]*((u[i-1]+u[i+1]+u[i-w]+u[i+w])*.25+.25);
   for(let i=0;i<N;i++)u[i]=Math.sqrt(2*u[i]);
   for(let y=1;y<h-1;y++)for(let i=y*w+1,e=i+w-2;i<e;i++)z[i]=(u[i]*4+(u[i-1]+u[i+1]+u[i-w]+u[i+w])*2+u[i-w-1]+u[i-w+1]+u[i+w-1]+u[i+w+1])/16;
@@ -54,7 +54,8 @@ const watch=new MutationObserver(list=>{const hit=new Set();
     const added=[...m.addedNodes],gone=[...m.removedNodes];if([...added,...gone].every(n=>n.localName=='canvas'))continue;
     hit.add(m.target);for(const n of added)if(n.nodeType==1){hit.add(n);n.querySelectorAll('*').forEach(e=>hit.add(e))}}
   hit.forEach(e=>e.isConnected&&e.localName!='canvas'&&puff(e))});
-Promise.all(['Title','Label'].map(f=>document.fonts.load(`700 40px ${f}`))).catch(()=>{}).then(()=>{
+Promise.all(['Title','Label','Game'].map(f=>document.fonts.load(`700 40px ${f}`))).catch(()=>{}).then(()=>{
   roots().forEach(r=>watch.observe(r,{childList:true,characterData:true,subtree:true}));
-  let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(()=>{letters.clear();words.clear();all()},60)}).observe(document.getElementById('stage'));all()});
+  let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(()=>{letters.clear();words.clear();all()},60)}).observe(document.getElementById('stage'));all();
+  let old=document.body.className;new MutationObserver(()=>{const c=document.body.className;if((c=='w1')!=(old=='w1')){const r=document.getElementById('stage');puff(r);r.querySelectorAll('*').forEach(e=>e.localName!='canvas'&&puff(e))}old=c}).observe(document.body,{attributeFilter:['class']})});
 }
