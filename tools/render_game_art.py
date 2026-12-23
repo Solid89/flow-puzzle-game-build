@@ -176,8 +176,8 @@ def board9(): board5(9)
 def board10(): board5(10)
 @piece
 def board5(n=5):   # the square playing area is 840 wide, starting at (80,80) of a 1110x1170 picture
-    p=Piece(1110,1170,f'board{n}'); O,S=80,840; b=p.rrect(O-42,O-42,S+84,S+84,60); p.shadow(b,30,70,30,.65); alb,th,sp,pw=p.material(*WOOD)
-    for dz in range(38,0,-1): p.over(alb*(.34+.2*(1-dz/38)),p.shift(b,0,dz))
+    p=Piece(1110,1170,f'board{n}'); O,S=80,840; b=p.rrect(O-42,O-42,S+84,S+84,60); p.shadow(b,24,40,24,.65); alb,th,sp,pw=p.material(*WOOD)
+    for dz in range(12,0,-1): p.over(alb*(.34+.2*(1-dz/12)),p.shift(b,0,dz))
     p.over(p.light(alb,p.bevel(b,26)+th,sp,pw),b); p.wood=alb; p.carve(O-14,O-14,S+28,S+28,34,18,13,13,6,.2); well=p.rrect(O-14,O-14,S+28,S+28,34)
     c=S/n; t=np.zeros((p.H,p.W),np.float32)
     for j in range(n):

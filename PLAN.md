@@ -8,6 +8,7 @@ Adds to DESIGN.md; where the two differ, this file is newer.
   Levels climb upwards in every world, as they do in Potion Works.
 - Losing a star is animated when it happens, and again on the win page, where lost stars fall off.
 - After a win the map shows the potion flowing to the next level and then waits: the player taps the number to go in.
+- Entering a level always starts it clean, with no lines drawn; half-played boards are not kept. Hints already spent on it stay spent until it is won.
 - A hint shows one colour's way faintly for about 2.5 seconds; it never draws for the player. It costs a star.
 - Every world has its own frame, sign, buttons, lock and sky, made of the materials in DESIGN.md (`THEME` and `dress` in tools/render_game_art.py). Wood belongs to Potion Works only.
 - Every stroke counts as a move.

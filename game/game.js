@@ -8,9 +8,9 @@ let stroke=null,open=null,home=true;  // the line under the finger; the panel th
 const liquid=new Liquid($('liquid'),$('shadow'),PAD);
 
 /* ---------- level ---------- */
-function start(i,was){
+function start(i){
   const L=LEVELS[i],n=L.size;stroke=null;clearTimeout(G.say);G.say=0;
-  Object.assign(G,{i,L,n,C:BOARD/n,paths:L.lines.map(()=>[]),moves:0,last:-1,ms:0,hints:HINTS,used:0,undo:[],won:false,lostAt:0,ghost:null},was);$('fx').replaceChildren();
+  Object.assign(G,{i,L,n,C:BOARD/n,paths:L.lines.map(()=>[]),moves:0,last:-1,ms:0,hints:save.left?.[id(L)]??HINTS,used:0,undo:[],won:false,lostAt:0,ghost:null});$('fx').replaceChildren();
   G.dot={};G.valve={};L.lines.forEach((l,j)=>{G.dot[l.path[0]]=j;G.dot[l.path[l.path.length-1]]=j});
   for(const v of L.valves)G.valve[v.at]=TO[v.to];
   G.show=L.lines.map(()=>({cells:[],T:0}));G.pulse=null;G.dirty=true;
@@ -36,10 +36,9 @@ function hud(fresh){
   if(!G.say)write('note',ok==k&&fill<all?`All joined! Now fill the last ${all-fill} square${all-fill>1?'s':''}`:`${fill} of ${all} squares filled  •  ${ok} of ${k} colors`);
 }
 function say(t){clearTimeout(G.say);write('note',t);G.say=setTimeout(()=>{G.say=0;hud()},2600)}
-const board=L=>L.size+':'+L.lines.map(l=>l.path[0]+'-'+l.path[l.path.length-1]).join();   // tells a board from the one it replaced
 const id=L=>'1-'+L.level;    // world-level, the name progress is saved under
 const clock=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-const state=()=>({...save,now:G.won?{id:id(G.L)}:{id:id(G.L),board:board(G.L),paths:G.paths,moves:G.moves,last:G.last,ms:Math.round(G.ms),hints:G.hints,used:G.used}});
+const state=()=>save;   // a half-played board is not kept: every visit to a level starts clean
 function keep(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}}
 
 /* ---------- drawing with a finger ---------- */
@@ -129,7 +128,7 @@ $('hint').onclick=()=>{if(!free())return;
   const bad=G.L.lines.map((l,j)=>j).filter(j=>!same(G.paths[j],G.L.lines[j].path));
   if(G.ghost)return;                                    // one look at a time
   const j=bad.find(j=>!done(j))??bad[0];if(j===undefined)return;
-  Sound.fx('hint');G.hints--;G.used++;pop(j);const on=()=>document.querySelectorAll('#hud .star.on').length,had=on();G.hinting=true;hud();G.hinting=false;
+  Sound.fx('hint');(save.left??={})[id(G.L)]=--G.hints;G.used++;pop(j);const on=()=>document.querySelectorAll('#hud .star.on').length,had=on();G.hinting=true;hud();G.hinting=false;
   G.ghost={j,at:performance.now()+(on()<had&&!calm.matches?2100:0)};keep()};   // wait until the lost star is out of the way
    // shows the way faintly; the player still has to draw it
 $('levels').onclick=()=>free()&&goHome();
@@ -159,7 +158,7 @@ function rules(kind){acts=[];
   $('panel').insertAdjacentHTML('beforeend',btn(kind=='all'?'Got it':'Start',()=>{if(kind!='all')save.seen[kind]=1;close();keep()},1))}
 function win(){
   Sound.fx('win',0,120);G.won=true;G.pulse=performance.now();const set=G.i/5|0,had=bottle(set),was=earned();const s=starsFor(G.moves),k=id(G.L),old=save.best[k],fast=old&&G.ms>=old.ms;
-  save.best[k]={stars:Math.max(s,old?.stars||0),ms:Math.min(G.ms,old?.ms??1/0)};keep();
+  save.best[k]={stars:Math.max(s,old?.stars||0),ms:Math.min(G.ms,old?.ms??1/0)};delete save.left?.[k];keep();
   const got=bottle(set),now=earned(),fresh=now.kinds.find(k=>!was.kinds.includes(k)),loot=[fresh===undefined?'':`${PLANTS[fresh]} seed`,now.water>was.water?`+${now.water-was.water} water`:'',now.coins>was.coins?`+${now.coins-was.coins} coins`:''].filter(Boolean),
     cells=(loot.length?`<div class="gain"><img alt="" src="art/gift-${GIFT[gift(G.i)]}.webp"><p>${loot.join('<br>')}</p></div>`:'')+(got>had?`<div class="gain"><img class="flask" alt="" src="art/flask${set+1}.webp">${got>1?STAR:''}<p>${had?'Gold star for':'New potion:'}<br>${POTIONS[set]}${had?'':'!'}</p></div>`:''),prize=cells&&`<div id="prize">${cells}</div>`;
   const i=G.i,more=G.moves-G.L.lines.length,count=(n,w)=>n>0?`${n} ${w}${n>1?'s':''}`:'',cause=[count(more,'extra move'),count(G.used,'hint')].filter(Boolean).join(' and ');
@@ -306,15 +305,14 @@ function nodes(){ // medallions light up when the potion gets to them
 $('track').style.height=`calc(${tall}*var(--u))`;for(const c of [map.c,map.sc])c.style.height=`calc(${BAND}*var(--u))`;
 // keep the end of the potion in the middle of the window
 function look(){const a=trail[Math.floor(flow)],b=trail[Math.min(stops,Math.ceil(flow))],y=c=>(c/3|0)*270+135,f=flow%1;$('road').scrollTop=(24+EDGE+y(a)+(y(b)-y(a))*f)*unit()-$('road').clientHeight/2}
-const half=()=>!G.won&&G.paths.some(p=>p.length);
-const suggest=()=>{const d=doneCount();if(half())return G.i;if(d<LEVELS.length)return d;let w=0;LEVELS.forEach((l,i)=>{if(save.best[id(l)].stars<save.best[id(LEVELS[w])].stars)w=i});return w};
+const suggest=()=>{const d=doneCount();if(d<LEVELS.length)return d;let w=0;LEVELS.forEach((l,i)=>{if(save.best[id(l)].stars<save.best[id(LEVELS[w])].stars)w=i});return w};
 function goHome(){
   close();home=true;$('home').className='';$('stage').inert=true;pages.scrollLeft=pages.clientWidth;gates();garden();dress();reach=-1;roadDirty=true;
   const to=goal();if(calm.matches||flow>to)flow=to;nodes();tally();look();
-  const i=suggest();write('go',half()?`Continue level ${LEVELS[i].level}`:save.best[id(LEVELS[i])]?`Replay level ${LEVELS[i].level}`:`Play level ${LEVELS[i].level}`);
+  const i=suggest();write('go',save.best[id(LEVELS[i])]?`Replay level ${LEVELS[i].level}`:`Play level ${LEVELS[i].level}`);
 }
 function enter(i){
-  if(i!==G.i||G.won)start(i);home=false;$('home').className='gone';$('stage').inert=false;close();prev=performance.now();G.dirty=true;
+  start(i);home=false;$('home').className='gone';$('stage').inert=false;close();prev=performance.now();G.dirty=true;
   const intro=G.L.valves.length?'valve':'draw';if(!save.seen[intro])rules(intro);
 }
 $('go').onclick=()=>enter(suggest());
@@ -372,12 +370,9 @@ liquid.onready=map.onready=fit;new ResizeObserver(fit).observe(play);
 addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{prev=performance.now();if(document.hidden)keep()});
 window.claude?.hot?.snapshot?.(state);
 function boot(d){
-  if(d&&d.now)save={...save,...d};
+  if(d&&d.best)save={...save,...d};
   upgrade();Sound.set(save.sound);speaker();
-  const w=save.now,i=w?LEVELS.findIndex(L=>id(L)==w.id):-1,L=LEVELS[i];
-  // only bring back a half-played board if it still fits the level
-  const fits=L&&(w.board?w.board==board(L):i==0)&&Array.isArray(w.paths)&&w.paths.length==L.lines.length&&w.paths.every((p,j)=>!p.length||[L.lines[j].path[0],L.lines[j].path[L.lines[j].path.length-1]].includes(p[0]));
-  start(Math.max(0,i),fits?{paths:w.paths,moves:w.moves,last:w.last,ms:w.ms,hints:w.hints,used:w.used||0}:undefined);
+  delete save.now;start(suggest());
   flow=Math.min(save.flow||0,goal());goHome();requestAnimationFrame(frame);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
