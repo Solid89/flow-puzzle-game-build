@@ -156,7 +156,7 @@ def sheet(m,f,step=5,x0=-40,y0=-40,x1=912,y1=1194):
     xs=np.arange(x0,x1+step,step); ys=np.arange(y0,y1+step,step); X_,Y_=np.meshgrid(xs,ys); Z=f(X_,Y_); n=len(xs); i=np.arange((len(ys)-1)*(n-1)); r=i//(n-1); c=i%(n-1); a=r*n+c; return merged(np.stack([X_,Y_,Z],-1),np.stack([a,a+n,a+n+1,a+1],-1),m)
 def ground(season,quick=1):
     (c1,c2),tall=SEASONS[season]; rng=np.random.default_rng(4); inbed=lambda x,y,r:np.min([np.hypot(x-a,y-b) for a,b in BEDS],0)<r
-    if season=='-winter': snow=mat('snow','#8ea6c2',.5,Subsurface_Weight=.4,Subsurface_Scale=.15,Coat_Weight=.1); sheet(snow,lambda x,y:12+26*waves(x,y,1,150)+7*waves(x,y,2,48)-60*(np.min([np.hypot(x-a,y-b) for a,b in BEDS],0)<92))
+    if season=='-winter': snow=mat('snow','#a2aebd',.6,Subsurface_Weight=.3,Subsurface_Scale=.15,Coat_Weight=.1); sheet(snow,lambda x,y:12+24*waves(x,y,1,250)+1.2*waves(x,y,2,26)-60*(np.min([np.hypot(x-a,y-b) for a,b in BEDS],0)<92))
     else:
         base=mottled('lawn',c1,c1,.9,.6); sheet(base,lambda x,y:4+4*waves(x,y,1,190)-50*(np.min([np.hypot(x-a,y-b) for a,b in BEDS],0)<92),8); N=int(150000*quick); x=rng.uniform(-20,892,N); y=rng.uniform(-20,1174,N); k=~inbed(x,y,96); x,y=x[k],y[k]; n=len(x)
         a=rng.uniform(0,6.283,n); w=rng.uniform(1.5,2.6,n); h=rng.uniform(9,19,n)*tall; b=rng.uniform(0,6.283,n); lean=rng.uniform(2,11,n); z=4+4*waves(x,y,1,190); dx,dy=np.cos(a)*w,np.sin(a)*w; lx,ly=np.cos(b)*lean,np.sin(b)*lean
