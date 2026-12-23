@@ -56,8 +56,17 @@ class Piece:
             return mix(a,b,np.clip((n-.3)*2+s.noise(5,oct=2)*.3-.1,0,1))*(1-cr*.45)[...,None],n*16+s.noise(7)*3-cr*5,.08,10
         if kind=='brass':
             g=s.noise(60); f=s.noise(5); return mix(a,b,np.clip(g*.9+f*.3-.1,0,1)),f*1.6+g*3,.9,35
-    def slab(s,m,depth=14,rad=20):
-        alb,th,sp,pw=s.material(*WOOD); s.shadow(m,8,depth+14,10,.5)
+        # the other worlds, as in tex/render2.py
+        if kind=='enamel': g=s.noise(150); return mix(a,b,np.clip(g*1.1-.05,0,1)),g*4+s.noise(9),.75,45
+        if kind=='metal': br=s.noise(240,2,3); return mix(a,b,np.clip((br-.5)*2.2+s.noise(200)*.7,0,1)),br*1.2,.55,22
+        if kind=='felt': f=s.noise(3,oct=2); return mix(a,b,np.clip((f-.5)*1.8+s.noise(90)*.9-.2,0,1)),f*3.2,0,5
+        if kind=='sand': f=s.noise(3,oct=2); r=np.sin((s.yy*.8+s.xx*.25+s.noise(180)*150)/13)*.5+.5; return mix(a,b,np.clip((f-.5)*1.6+r*.5+.15,0,1)),f*2.5+r*5,.06,8
+        if kind=='ice':
+            n=s.noise(130,oct=5); cr=np.clip(1-s.voro(30)/3,0,1); w=s.rng
+            sc=s.drawn(lambda d,k:[d.line([(x*k,y*k),((x+u)*k,(y+v)*k)],fill=int(c),width=round(1.2*k)) for x,y,u,v,c in zip(w.uniform(0,s.w,160),w.uniform(0,s.h,160),w.uniform(-80,80,160),w.uniform(-30,30,160),w.uniform(40,255,160))])
+            return np.clip(mix(a,b,np.clip((n-.3)*2.2,0,1))+(sc*.35+cr*.35)[...,None],0,1),n*9+s.noise(14)*3,.75,60
+    def slab(s,m,depth=14,rad=20,mat=WOOD):
+        alb,th,sp,pw=s.material(*mat); s.shadow(m,8,depth+14,10,.5)
         for dz in range(depth,0,-1): s.over(alb*.32,s.shift(m,0,dz))
         s.over(s.light(alb,s.bevel(m,rad)+th,sp,pw),m); s.wood=alb
     def sink(s,m,k=.6):       # simple dark bed (under the valves)
@@ -387,6 +396,124 @@ def speaker():
     def on(d,k): cone(d,k); [d.arc([(62-r)*k,(60-r)*k,(62+r)*k,(60+r)*k],-48,48,fill=255,width=round(8*k)) for r in (24,41)]
     def off(d,k): cone(d,k); [d.line([(76*k,y*k),(98*k,(120-y)*k)],fill=255,width=round(9*k)) for y in (48,72)]
     for n,f in (('sound',on),('mute',off)): p=Piece(120,120,n); p.putty(p.drawn(f),soft=1.4,edge=2.4,tall=3); p.save('icon-'+n)
+# ---------- the map page of every world, in that world's own materials ----------
+#      frame material                  rim       backdrop             specks in the backdrop
+THEME={2:(('stone','#4f463c','#a39480'),'#c58a48',('#7ab8dd','#2f6d8f'),('#ffffff',26,60,.10)),3:(('stone','#2a2040','#7a6a9c'),'#b9a7e0',('#2c1b55','#08040f'),('#c79bff',70,5,.5)),
+ 4:(('ice','#7fb6dc','#e4f6ff'),'#e8f6ff',('#a9d6ee','#3d7ca9'),('#ffffff',150,5,.75)),5:(('metal','#303a5a','#aab6d8'),'#c8d2f0',('#1a2260','#02030c'),('#ffffff',190,2.6,.9)),
+ 6:(('stone','#4c4a42','#a7a394'),'#d9a441',('#4a1f52','#12081c'),('#ffcf6a',46,6,.55)),7:(('felt','#c9b995','#fff3d6'),'#f4e2b8',('#5a9be0','#f0b98a'),('#ffffff',30,75,.13)),
+ 8:(('metal','#1d1715','#6f625c'),'#8d8078',('#5a1708','#0c0302'),('#ff8a2a',110,3.4,.8)),9:(('sand','#b98f55','#f6dca6'),'#f0cf94',('#0f8fa3','#032a44'),('#c9fbff',60,9,.28)),
+ 10:(('metal','#6b4612','#f0c96c'),'#e6bd62',('#5a4020','#130c05'),('#ffd98a',40,4,.3))}
+SIGNMAT={2:('enamel','#7d1518','#c22a26')}      # a red enamel station sign; every other sign is made of the frame's material
+def stamp(p,w,h,x,y,fn,seed='s'):   # draw something small on its own and lay it on the big picture with its middle at (x,y)
+    q=Piece(w,h,seed); fn(q); x0,y0=round((x-w/2)*K),round((y-h/2)*K); X0,Y0=max(0,x0),max(0,y0); X1,Y1=min(p.W,x0+q.W),min(p.H,y0+q.H)
+    if X1<=X0 or Y1<=Y0: return
+    a=q.a[Y0-y0:Y1-y0,X0-x0:X1-x0]; z=np.s_[Y0:Y1,X0:X1]; p.rgb[z]=p.rgb[z]*(1-a[...,None])+q.rgb[Y0-y0:Y1-y0,X0-x0:X1-x0]; p.a[z]=p.a[z]*(1-a)+a
+def glow(p,m,c,blur,k): p.over(hexc(c),np.clip(cv2.GaussianBlur(m.astype(np.float32),(0,0),blur*K)*k,0,1))
+def around(b,step,inset):     # evenly spaced places along the edge of a box, with the direction of the edge
+    x,y,w,h=b; x+=inset; y+=inset; w-=2*inset; h-=2*inset; out=[]
+    for ax,ay,dx,dy,L in ((x,y,1,0,w),(x+w,y,0,1,h),(x+w,y+h,-1,0,w),(x,y+h,0,-1,h)):
+        n=max(1,round(L/step)); out+=[(ax+dx*L*(i+.5)/n,ay+dy*L*(i+.5)/n,dx) for i in range(n)]
+    return out
+def rivet(q,c): m=q.disc(q.w/2,q.h/2,8); q.shadow(m,2,3,2,.6); q.over(q.light(q.solid(c),q.bevel(m,8)*1.1,.9,30),m)
+def shard(q,x,y,a,l,w,c):     # a pointed crystal with one bright and one dark side
+    u=np.array([np.cos(np.radians(a)),np.sin(np.radians(a))]); v=np.array([-u[1],u[0]]); b=np.array([x,y]); P=[b-v*w*.38,b+u*l*.68-v*w*.5,b+u*l,b+u*l*.62+v*w*.5,b+v*w*.38]; mid=b+u*l*.55+v*w*.08
+    poly=lambda Z:q.drawn(lambda d,k:d.polygon([tuple(z*k) for z in Z],fill=255)); m=poly(P); q.shadow(m,5,8,5,.5); q.over(hexc(c)*.62,m); q.over(np.clip(hexc(c)*1.05+.18,0,1),poly([P[0],P[1],P[2],mid])*.92); q.over(np.clip(hexc(c)*.5+.5,0,1),poly([P[1],P[2],mid])*.6)
+    q.over(np.ones(3,np.float32),q.drawn(lambda d,k:d.line([tuple(P[0]*k),tuple(P[1]*k),tuple(P[2]*k)],fill=255,width=round(1.6*k)))*.7)
+def cluster(q,flip=1):
+    for a,l,w,c in ((-150,62,24,'#6a4df0'),(-30,58,24,'#e23fb4'),(-118,84,30,'#21b9e8'),(-62,78,28,'#ffb52e'),(-90,102,34,'#b04cff')): shard(q,80,118,a if flip>0 else -a,l,w,c)
+def cog(q,R,c,n=12):
+    x,y=q.w/2,q.h/2; T=[]
+    for i in range(n):
+        for f,rr_ in ((-.32,.8),(-.2,1),(.2,1),(.32,.8)): t=2*np.pi*(i+f)/n; T.append((x+R*rr_*np.cos(t),y+R*rr_*np.sin(t)))
+    m=q.drawn(lambda d,k:d.polygon([(a*k,b*k) for a,b in T],fill=255)); hole=np.zeros_like(m)
+    for i in range(5): t=2*np.pi*i/5; hole=np.maximum(hole,q.disc(x+R*.47*np.cos(t),y+R*.47*np.sin(t),R*.155))
+    q.shadow(m,7,11,6,.6); q.over(hexc(c)*.3,q.shift(m,0,6)); alb,th,sp,pw=q.material('brass',c,'#ffe3a0'); q.over(q.light(alb,q.bevel(m,9)*1.2+th*.6,.8,28),m); q.shade(hole,.8); q.shade(np.clip(1-np.abs(np.hypot(q.xx-x,q.yy-y)-R*.7)/1.8,0,1),.4); ball(q,x,y,R*.2,'#c98436')
+def lantern(q):
+    m=ell(q,60,78,0,30,34); glow(q,m,'#ffae2e',16,.8); part(q,m,'#ffb63a',26,.6,30,.8); q.over(hexc('#fff3b0'),np.exp(-(((q.xx-60)/13)**2+((q.yy-82)/17)**2))*.9)
+    for t in (-.62,0,.62): q.shade(np.clip(1-np.abs(q.xx-60-t*30*np.sqrt(np.clip(1-((q.yy-78)/34)**2,0,1)))/1.6,0,1)*m,.5)
+    part(q,q.rrect(38,38,44,12,5),'#4a3a2c',5,.5); part(q,q.rrect(42,106,36,10,5),'#4a3a2c',5,.5); part(q,q.rrect(57,8,6,32,3),'#4a3a2c',3,.5)
+def vine(q,f=1):
+    pts=[(20+i*12,60+f*14*np.sin(i*.75)) for i in range(18)]; stem(q,pts,7,'#4d7a2a')
+    for i in range(1,17,2): x,y=pts[i]; leaf(q,x,y,-60-30*(i%4),34,19,'#5c9a34'); leaf(q,x,y,55+25*(i%4),32,18,'#457d2b')
+    for i in (4,11): petals(q,*pts[i],'#c67bf0','#ffd23c',5,9,5)
+def cloud(q):
+    m=np.zeros_like(q.a)
+    for x,y,r in ((62,82,30),(98,60,40),(142,66,36),(176,86,27),(118,88,34)): m=np.maximum(m,q.disc(x,y,r))
+    m=np.clip(m+q.rrect(40,84,160,34,17),0,1); m=np.clip((cv2.GaussianBlur(m,(0,0),2*K)-.5)*4+.5+(q.noise(4,oct=2)-.5)*.6,0,1)*(cv2.GaussianBlur(m,(0,0),2*K)>.3); part(q,m.astype(np.float32),'#f4f7fb',30,.02,8,1.0,.45,14)
+def coral(q,c='#ff5a6e'):
+    def grow(x,y,a,l,w,n):
+        x2,y2=x+l*np.cos(a),y+l*np.sin(a); stem(q,[(x,y),(x2,y2)],w,c); ball(q,x2,y2,w*.62,c)
+        if n: [grow(x2,y2,a+t,l*.76,w*.8,n-1) for t in (-.5,.42)]
+    grow(80,142,-np.pi/2,38,15,3)
+def starfish(q):
+    m=q.drawn(lambda d,k:d.polygon([((50+(R*np.cos(t)))*k,(50+R*np.sin(t))*k) for i in range(10) for R,t in [((40 if i%2==0 else 17),np.pi*(i/5-.42))]],fill=255)); m=np.clip((cv2.GaussianBlur(m,(0,0),3.4*K)-.5)*7+.5,0,1); part(q,m,'#ff9a3c',14,.2,14,1.2,.5,7)
+    for i in range(5):
+        for z in (9,18,27): t=np.pi*(2*i/5-.42); q.over(hexc('#ffe2ac'),q.disc(50+z*np.cos(t),50+z*np.sin(t),2.5))
+def shell(q):
+    for i,a in enumerate((-160,-20,-140,-40,-115,-65,-90)): t=np.radians(a); part(q,ell(q,50+24*np.cos(t),74+30*np.sin(t),a,30,10),('#f7c8c0','#ffe3da')[i%2],9,.5,30)
+    ball(q,50,76,9,'#e8a89c')
+def dress(p,n,b,sign):        # what makes each world's frame its own; b is the box of the frame
+    x,y,w,h=b; f=THEME[n][0]; C=((x+16,y+16),(x+w-16,y+16),(x+16,y+h-16),(x+w-16,y+h-16)); put=lambda W,H,X,Y,fn,sd='o':stamp(p,W,H,X,Y,fn,f'{sd}{X:.0f}{Y:.0f}'); e=p.edge(*b,60 if sign else 60); line=lambda at,wd:np.clip((wd-np.abs(e+at))*K+.5,0,1)
+    if n==2:
+        if sign: p.over(hexc('#ffe9b8'),line(9,2.4)); [put(30,30,X,Y,lambda q:rivet(q,'#f0d9a0')) for X,Y in ((x+w*.5-300,y+15),(x+w*.5+300,y+15),(x+w*.5-300,y+h-14),(x+w*.5+300,y+h-14))]
+        else:     # a track with sleepers and two steel rails runs all the way round
+            for X,Y,d in around(b,46,20): put(70,70,X,Y,lambda q,d=d:part(q,q.rrect(26,9,16,50,3) if d else q.rrect(9,26,50,16,3),'#7a4a22',5,.12,12,1.2,.5,6),'t')
+            for at in (10,30): m=line(at,3.6); p.shadow(m,3,5,3,.6); p.over(hexc('#3c4148'),p.shift(m,0,2)); p.over(p.light(p.solid('#c3ccd6'),p.bevel(m,3.6)*1.6,.95,26),m)
+    if n==3:
+        for X,Y in C if not sign else C[2:]: put(160,160,X+(10 if X<p.w/2 else -10),Y-30 if Y>p.h/2 or sign else Y+30,lambda q,g=(1 if Y>p.h/2 or sign else -1):(cluster(q,1) if g>0 else cluster_down(q)))
+    if n==4:
+        for i in range(int(w/20)):     # icicles under the sign, or hanging into the window
+            X=x+36+i*(w-72)/(w/20-1); l=p.rng.uniform(16,58); Y=y+(h+4 if sign else 46)
+            put(40,90,X,Y+38,lambda q,l=l:(lambda m:(q.shadow(m,3,4,3,.35),q.over(q.light(q.solid('#c9ecff'),q.bevel(m,7)*1.8,.95,40,.55),m*.93)))(q.drawn(lambda d,k:d.polygon([(11*k,7*k),(29*k,7*k),(20*k,(7+l)*k)],fill=255))),f'i{i}')
+        def snow(q,W):
+            m=q.rrect(20,22,W,18,9)
+            for X in np.arange(30,W+14,24): m=np.maximum(m,q.disc(X,30+q.rng.uniform(-4,4),q.rng.uniform(11,17)))
+            m=np.clip((cv2.GaussianBlur(m,(0,0),3*K)-.5)*5+.5,0,1); part(q,m,'#f7fcff',14,.25,20,1.1,.4,4)
+        put(w-30,70,x+w/2,y+8,lambda q:snow(q,w-70))
+    if n==5:
+        for c,at in (('#23e0ff',9),('#ff3fc0',27)) if not sign else (('#23e0ff',8),): m=line(at,2.2); glow(p,m,c,7,1.7); p.over(hexc(c),line(at,3)); p.over(np.ones(3,np.float32),line(at,1.2)*.95)
+        for X,Y in C: put(80,80,X,Y,lambda q:(lambda m:(glow(q,m,'#ffe14a',7,.8),q.over(q.light(q.solid('#ffd23c'),q.bevel(m,10)*1.6,.9,30),m)))(star(q,40,38,22)))
+    if n==6:
+        if sign: [put(250,120,X,Y,lambda q,g=g:vine(q,g)) for X,Y,g in ((x+118,y+6,1),(x+w-118,y+6,-1),(x+120,y+h-6,-1),(x+w-120,y+h-6,1))]
+        else:
+            [put(250,120,X,Y,lambda q,g=g:vine(q,g)) for X,Y,g in ((x+130,y+14,1),(x+w/2,y+14,-1),(x+w-130,y+14,1),(x+140,y+h-14,-1),(x+w-140,y+h-14,1))]
+            [put(120,130,X,y+96,lantern) for X in (x+74,x+w-74)]
+    if n==7:
+        for X,Y,d in around(b,26,12): put(40,40,X,Y,lambda q,d=d:part(q,q.rrect(11,17,18,6,3) if d else q.rrect(17,11,6,18,3),'#3f86cf',3,.05,8,1.2,.5,1),'t')
+        for X,Y in ((x+58,y+h-4),(x+w-58,y+h-4)) if sign else ((x+50,y+22),(x+w-50,y+30),(x+60,y+h-22),(x+w-70,y+h-18)): put(236,140,X,Y,cloud)
+    if n==8:
+        e2=p.voro(150); cr=np.clip(1-e2/3.2,0,1)*np.clip(.5-e*K,0,1)*(p.a>.9)*(p.hot if hasattr(p,'hot') else 1); glow(p,cr,'#ff4a0a',7,1.5); p.over(hexc('#ff7a18'),cr); p.over(hexc('#ffe08a'),np.clip(cr*1.8-1,0,1))
+        for X,Y,_ in around(b,150 if not sign else 210,15): put(36,36,X,Y,lambda q:rivet(q,'#9a8d85'))
+    if n==9:
+        S=((x+44,y+h-26,coral),(x+w-40,y+h-26,lambda q:coral(q,'#ff8a3c'))) if sign else ((x+30,y+h-60,coral),(x+w-28,y+h-60,lambda q:coral(q,'#c65cf0')),(x+100,y+h-40,lambda q:coral(q,'#ffb02e')))
+        for X,Y,fn in S: put(160,160,X,Y,fn)
+        put(100,100,x+w-30,y+20,starfish); put(100,100,x+34,y+22,shell)
+        if not sign: put(100,100,x+w-120,y+h-22,shell); put(100,100,x+w/2,y+h-22,starfish)
+    if n==10:
+        for X,Y,R,c in ((x+20,y+h-22,46,'#a8701c'),(x+w-18,y+22,44,'#a8701c'),(x+w-72,y+4,24,'#8d99a6')) if sign else ((x+18,y+24,58,'#a8701c'),(x+88,y+2,30,'#8d99a6'),(x+w-14,y+h-30,62,'#a8701c'),(x+w-94,y+h-6,34,'#b5622a'),(x+14,y+h-26,44,'#8d99a6'),(x+w-16,y+26,42,'#b5622a')): put(2*R+40,2*R+40,X,Y,lambda q,R=R,c=c:cog(q,R,c,10 if R<36 else 14))
+        for X,Y,_ in around(b,120 if not sign else 190,15): put(36,36,X,Y,lambda q:rivet(q,'#fff0c0'))
+def cluster_down(q):
+    for a,l,w,c in ((150,62,24,'#6a4df0'),(30,58,24,'#e23fb4'),(118,84,30,'#21b9e8'),(62,78,28,'#ffb52e'),(90,102,34,'#b04cff')): shard(q,80,42,a,l,w,c)
+def world(n):
+    fm,rim,(b0,b1),(sc,cnt,sr,sk)=THEME[n]; sm=SIGNMAT.get(n,fm)
+    p=Piece(920,290,f'sign{n}'); p.slab(p.rrect(20,20,860,210,60),22,26,sm); p.hot=np.clip(p.edge(46,42,808,160,44)*K+.5,0,1); p.carve(46,42,808,160,44,18,13,12,floor=sm,dark=.17); dress(p,n,(20,20,860,210),True); p.save(f'sign{n}',84)
+    p=Piece(1110,1360,f'frame{n}'); b=p.rrect(38,40,924,1210,60); p.shadow(b,30,60,28,.6); alb,th,sp,pw=p.material(*fm); p.wood=alb
+    for dz in range(34,0,-1): p.over(alb*(.34+.2*(1-dz/34)),p.shift(b,0,dz))
+    p.over(p.light(alb,p.bevel(b,26)+th,sp,pw),b); p.carve(68,70,864,1146,36,24,15,15,7,.3,None); dress(p,n,(38,40,924,1210),False); p.save(f'frame{n}',80)
+    bm=sm
+    for nm,q in (('prev',-1),('next',1)):
+        def tri(d,k,q=q): d.line([(k*(101-q*13),k*70),(k*(101+q*17),k*100),(k*(101-q*13),k*130)],fill=255,width=round(k*17),joint='curve'); [d.ellipse([k*(x-8.5),k*(y-8.5),k*(x+8.5),k*(y+8.5)],fill=255) for x,y in ((101-q*13,70),(101-q*13,130))]
+        p=Piece(220,230,nm); p.slab(p.disc(101,100,62),mat=bm); d=np.hypot(p.xx-101,p.yy-100); p.over(p.light(p.solid(rim),np.sqrt(np.clip(1-((d-56)/7)**2,0,1))*8,.8,30),np.clip((7-np.abs(d-56))*K,0,1)); p.putty(p.drawn(tri)); p.save(f'{nm}{n}')
+    p=Piece(660,170,'wide'); p.slab(p.rrect(20,16,600,112,50),mat=bm); e=p.edge(20,16,600,112,50); m=np.clip((3-np.abs(e+9))*K+.5,0,1); p.over(p.light(p.solid(rim),p.bevel(m,3)*1.5,.8,30),m); p.save(f'wide{n}')
+    p=Piece(270,280,'lock'); d=np.hypot(p.xx-120,p.yy-120); o=p.disc(120,120,98); p.shadow(o,16,24,10,.6)
+    for dz in range(12,0,-1): p.over(hexc(rim)*.32,p.shift(o,0,dz))
+    p.over(p.light(p.solid(rim),np.sqrt(np.clip(1-((d-88)/11)**2,0,1))*13+p.noise(6)*1.6,.7,32),o); f=p.disc(120,120,79); alb,th,sp,pw=p.material(*fm); p.over(p.light(alb*.4,th,sp*.5,pw),f); p.shade(np.clip(f-cv2.GaussianBlur(p.shift(f,5,8),(0,0),6*K),0,1)*f,.75)
+    p.putty(p.drawn(lambda d,k:(d.arc([98*k,76*k,142*k,124*k],180,360,fill=255,width=round(11*k)),d.rectangle([98*k,98*k,109*k,116*k],fill=255),d.rectangle([131*k,98*k,142*k,116*k],fill=255),rr(d,k,86,112,68,50,11))),IVORY)
+    q=np.maximum(p.disc(120,133,7),p.drawn(lambda d,k:d.polygon([(117*k,133*k),(123*k,133*k),(126*k,151*k),(114*k,151*k)],fill=255))); p.over(hexc('#1c1712'),q); p.save(f'lock{n}')
+    p=Piece(560,1000,f'back{n}'); im=mix(b0,b1,np.clip(p.yy/1000+(p.noise(110)-.5)*.5,0,1))*(.88+.24*p.noise(5,oct=2)[...,None]); p.over(np.clip(im,0,1),np.ones((p.H,p.W),np.float32)); m=np.zeros_like(p.a)
+    for _ in range(cnt): z=sr*p.rng.uniform(.35,1.15)*.6; x,y=p.rng.uniform(0,560),p.rng.uniform(0,1000); m=np.maximum(m,np.exp(-((p.xx-x)**2+(p.yy-y)**2)/(2*(z*.7)**2)).astype(np.float32)*p.rng.uniform(.4,1))
+    p.over(hexc(sc),m*sk); p.save(f'back{n}',72)
+for _n in THEME: P[f'world{_n}']=(lambda n:lambda:world(n))(_n)
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True); 
     for k in (sys.argv[1:] or P): P[k]()

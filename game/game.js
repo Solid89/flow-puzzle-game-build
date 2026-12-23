@@ -10,7 +10,7 @@ const liquid=new Liquid($('liquid'),$('shadow'),PAD);
 /* ---------- level ---------- */
 function start(i,was){
   const L=LEVELS[i],n=L.size;stroke=null;clearTimeout(G.say);G.say=0;
-  Object.assign(G,{i,L,n,C:BOARD/n,paths:L.lines.map(()=>[]),moves:0,last:-1,ms:0,hints:HINTS,used:0,undo:[],won:false,lostAt:0},was);$('fx').replaceChildren();
+  Object.assign(G,{i,L,n,C:BOARD/n,paths:L.lines.map(()=>[]),moves:0,last:-1,ms:0,hints:HINTS,used:0,undo:[],won:false,lostAt:0,ghost:null},was);$('fx').replaceChildren();
   G.dot={};G.valve={};L.lines.forEach((l,j)=>{G.dot[l.path[0]]=j;G.dot[l.path[l.path.length-1]]=j});
   for(const v of L.valves)G.valve[v.at]=TO[v.to];
   G.show=L.lines.map(()=>({cells:[],T:0}));G.pulse=null;G.dirty=true;
@@ -121,15 +121,17 @@ for(const t of ['touchmove','gesturestart','contextmenu','dblclick'])document.ad
 
 /* ---------- buttons ---------- */
 const free=()=>!stroke&&!open&&!home&&!G.won;
-$('undo').onclick=()=>{if(!free())return;const u=G.undo.pop();if(!u)return say('Nothing to undo');Sound.fx('undo');Object.assign(G,u,{dirty:true});clearTimeout(G.say);G.say=0;hud('undo');keep()};   // a star may come back here, but none is lost
+$('undo').onclick=()=>{if(!free())return;const u=G.undo.pop();if(!u)return say('Nothing to undo');Sound.fx('undo');Object.assign(G,u,{dirty:true,used:(u.used||0)+G.used});clearTimeout(G.say);G.say=0;hud('undo');keep()};   // a star may come back here, but none is lost
 $('restart').onclick=()=>{if(!free())return;if(!G.moves&&!G.used&&!G.paths.some(p=>p.length))return;Sound.fx('wash');G.undo.push({...snap(),ms:G.ms,used:G.used});Object.assign(G,{paths:G.L.lines.map(()=>[]),moves:0,last:-1,ms:0,used:0,dirty:true});hud();keep()};
 $('hint').onclick=()=>{if(!free())return;
   if(!G.hints)return say('No hints left on this level');
   const same=(p,q)=>p.length==q.length&&(p.every((c,i)=>c===q[i])||p.every((c,i)=>c===q[q.length-1-i]));
   const bad=G.L.lines.map((l,j)=>j).filter(j=>!same(G.paths[j],G.L.lines[j].path));
-  const j=bad.find(j=>!done(j))??bad[0],b=snap(),ans=G.L.lines[j].path,mine=new Set(ans);
-  G.paths=G.paths.map((p,k)=>{if(k===j)return ans.slice();const q=p.findIndex(c=>mine.has(c));return q<0?p:q<2?[]:p.slice(0,q)});
-  Sound.fx('hint');G.hints--;G.used++;G.dirty=true;pop(j);G.hinting=true;commit(b,j);G.hinting=false};
+  if(G.ghost)return;                                    // one look at a time
+  const j=bad.find(j=>!done(j))??bad[0];if(j===undefined)return;
+  Sound.fx('hint');G.hints--;G.used++;pop(j);const on=()=>document.querySelectorAll('#hud .star.on').length,had=on();G.hinting=true;hud();G.hinting=false;
+  G.ghost={j,at:performance.now()+(on()<had&&!calm.matches?2100:0)};keep()};   // wait until the lost star is out of the way
+   // shows the way faintly; the player still has to draw it
 $('levels').onclick=()=>free()&&goHome();
 $('menu').onclick=()=>free()&&menu();
 $('pause').onclick=()=>free()&&pause();
@@ -266,19 +268,22 @@ $('water').onclick=()=>gsay(!water()?'Out of water. Win more in levels':thirsty(
 
 /* ---------- the worlds, side by side ---------- */
 const WORLDS=['Potion Works','Tiny Railway','Prism Caves','Frost Lake','Star Portals','Lantern Garden','Sky Islands','Ember Forge','Coral Current','Gear City'];
+let page=0;   // -1 garden, 0 Potion Works, 1 Tiny Railway ...
 const pages=$('worlds'),turn=i=>pages.scrollTo({left:(i+1)*pages.clientWidth,   // the garden is page -1, left of Potion Works
   behavior:calm.matches?'auto':'smooth'});
-pages.insertAdjacentHTML('beforeend',WORLDS.map((w,i)=>i?`<div class="world" id="world${i+1}"><div class="sheet">
- <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
- <h2 class="a t serif" style="--x:60;--y:96;--w:880;--h:90;font-size:calc(80*var(--u));line-height:calc(90*var(--u))">${w}</h2>
- <div class="a t" style="--x:60;--y:184;--w:880;--h:44;font-size:calc(34*var(--u))" id="sub${i+1}">World ${i+1}  •  Locked</div>
+pages.insertAdjacentHTML('beforeend',WORLDS.map((w,i)=>i?`<div class="world themed" id="world${i+1}"><div class="sheet">
+ <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:var(--sign)"></div>
+ <h2 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(66*var(--u));line-height:calc(76*var(--u))">${w}</h2>
+ <div class="a t" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))" id="sub${i+1}">World ${i+1}  •  Locked</div>
  <img class="a look" alt="" loading="lazy" src="art/world${i+1}.webp" style="--x:64;--y:316;--w:872;--h:1154"><div class="a dim" style="--x:64;--y:316;--w:872;--h:1154"></div>
- <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
- <div class="a t need" id="need${i+1}" style="--x:120;--y:${i==1?384:418};--w:760;--h:130">Finish ${WORLDS[i-1]} to open</div>${i==1?'<div class="a t" id="toopen" style="--x:120;--y:524;--w:760;--h:50;font-size:calc(36*var(--u))"></div>':''}
+ <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:var(--frame)"></div>
+ <div class="a t need" id="need${i+1}" style="--x:120;--y:${i==1?384:424};--w:760;--h:130;${i==1?'':'font-size:calc(40*var(--u))'}">Finish ${WORLDS[i-1]} to open</div>${i==1?'<div class="a t" id="toopen" style="--x:120;--y:524;--w:760;--h:50;font-size:calc(36*var(--u))"></div>':''}
  <button class="a pic lock" aria-label="${w} is locked"></button>
  <button class="a pic turn prev" data-to="${i-1}" aria-label="Previous world"></button><button class="wide t back" data-to="0">Back to ${WORLDS[0]}</button>${i<WORLDS.length-1?`<button class="a pic turn next" data-to="${i+1}" aria-label="Next world"></button>`:''}
 </div></div>`:'').join(''));
-pages.addEventListener('scroll',()=>{const was=page;page=Math.round(pages.scrollLeft/pages.clientWidth)-1;if(was&&!page)roadDirty=true;pages.classList.toggle('grow',page<0)},{passive:true});
+// each world has its own frame, sign, buttons and sky; they are only fetched when that world is close
+function dress(){for(let i=Math.max(1,page-1);i<=Math.min(WORLDS.length-1,page+2);i++){const w=$('world'+(i+1));if(w.dataset.on)continue;w.dataset.on=1;for(const k of ['sign','frame','back','lock','prev','next','wide'])w.style.setProperty('--'+k,`url(art/${k}${i+1}.webp)`)}}
+pages.addEventListener('scroll',()=>{const was=page;page=Math.round(pages.scrollLeft/pages.clientWidth)-1;dress();if(was&&!page)roadDirty=true;pages.classList.toggle('grow',page<0)},{passive:true});
 pages.addEventListener('click',e=>{const b=e.target.closest('[data-to],.lock');if(!b)return;if(b.dataset.to)return turn(+b.dataset.to);Sound.fx('knock');b.classList.remove('no');void b.offsetWidth;b.classList.add('no')});
 function gates(){const n=LEVELS.filter(l=>save.best[id(l)]).length,all=n==LEVELS.length,w=$('world2');write('sub2',`World 2  •  ${all?'Opening soon':'Locked'}`);write('need2',all?`You did it! ${WORLDS[1]} is still being built`:`Finish all ${LEVELS.length} levels of ${WORLDS[0]} to open`);write('toopen',all?'':`${n} of ${LEVELS.length} finished`);w.querySelector('.lock').hidden=all}
 
@@ -287,7 +292,7 @@ function gates(){const n=LEVELS.filter(l=>save.best[id(l)]).length,all=n==LEVELS
 const spots=LEVELS.length,stops=2*(spots-1),rows=(stops/3|0)+1,goal=()=>Math.min(stops,2*doneCount()),trail=[...Array(stops+1)].map((_,k)=>{const r=k/3|0,c=k%3;return(rows-1-r)*3+(r%2?2-c:c)});
 // Only the stretch in the window (1154 tall) and a margin is drawn, so a long map costs no more than a short one.
 const EDGE=31,tall=rows*270+2*EDGE,BAND=Math.min(tall,1154+2*330),map=new Liquid($('roadliquid'),$('roadshadow'),EDGE,872,BAND),doneCount=()=>{let i=0;while(i<LEVELS.length&&save.best[id(LEVELS[i])])i++;return i};
-let bandTop=-1,flow=0,reach=-1,roadDirty=true,page=0; // squares the potion has reached; medallion it has reached
+let bandTop=-1,flow=0,reach=-1,roadDirty=true; // squares the potion has reached; medallion it has reached
 const ready=i=>i===0||!!save.best[id(LEVELS[i-1])]||!!save.best[id(LEVELS[i])];
 function tally(t){clearTimeout(tally.t);const n=LEVELS.reduce((a,l)=>a+(save.best[id(l)]?.stars||0),0);write('tally',t||`World 1  •  ${n} of ${LEVELS.length*3} stars`);if(t)tally.t=setTimeout(tally,2400)}
 const made=[];
@@ -304,7 +309,7 @@ function look(){const a=trail[Math.floor(flow)],b=trail[Math.min(stops,Math.ceil
 const half=()=>!G.won&&G.paths.some(p=>p.length);
 const suggest=()=>{const d=doneCount();if(half())return G.i;if(d<LEVELS.length)return d;let w=0;LEVELS.forEach((l,i)=>{if(save.best[id(l)].stars<save.best[id(LEVELS[w])].stars)w=i});return w};
 function goHome(){
-  close();home=true;$('home').className='';$('stage').inert=true;pages.scrollLeft=pages.clientWidth;gates();garden();reach=-1;roadDirty=true;
+  close();home=true;$('home').className='';$('stage').inert=true;pages.scrollLeft=pages.clientWidth;gates();garden();dress();reach=-1;roadDirty=true;
   const to=goal();if(calm.matches||flow>to)flow=to;nodes();tally();look();
   const i=suggest();write('go',half()?`Continue level ${LEVELS[i].level}`:save.best[id(LEVELS[i])]?`Replay level ${LEVELS[i].level}`:`Play level ${LEVELS[i].level}`);
 }
@@ -340,12 +345,15 @@ function aim(j){ // squares the tube should run through, and how far along them 
     if(q>.2)break}
   return{cells:p,T:p.length-1};
 }
+// a hint: one colour's way across the board, faint, for a moment
+const GLIMPSE=2600,glimpse=now=>{const h=G.ghost;if(!h)return[];const t=now-h.at,l=G.L.lines[h.j];return t<=0?[]:[{color:l.color,ghost:.5*Math.max(0,Math.min(1,t/300,(GLIMPSE-t)/700)),pts:Liquid.curve(l.path,G.n,BOARD)}]};
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(100,now-prev);prev=now;Sound.scene(!home,open=='Paused');
   if(home)return road(now,dt);
   if(!open&&!G.won&&!document.hidden)G.ms+=dt;
   const t=clock(G.ms);if($('time').textContent!==t)$('time').textContent=t;
+  if(G.ghost&&now-G.ghost.at>GLIMPSE){G.ghost=null;G.dirty=true}
   let busy=G.dirty||!!stroke||!!G.pulse;
   const ease=1-Math.exp(-dt/(stroke?26:55));
   G.show.forEach((d,j)=>{const a=aim(j),to=a.cells||d.cells;
@@ -354,9 +362,9 @@ function frame(now){
       else if(to.length>=d.cells.length||d.T<=to.length-1)d.cells=to}
     const g=a.T-d.T;if(Math.abs(g)>.004){d.T+=g*ease;busy=true}else d.T=a.T;
     if(!a.cells&&d.T<.03){d.cells=[];d.T=0}});
-  if(!busy&&(open||calm.matches||now-drawn<32))return;
+  if(!busy&&!(G.ghost&&!open)&&(open||calm.matches||now-drawn<32))return;
   if(G.pulse&&now-G.pulse>1300)G.pulse=null;
-  liquid.draw(G.show.map((d,j)=>d.T>.02?{color:G.L.lines[j].color,pts:Liquid.cut(Liquid.curve(d.cells,G.n,BOARD),d.T),pulse:G.pulse?(now-G.pulse)*1.6-120:undefined}:null).filter(Boolean),TUBE*G.C,calm.matches?0:now/1000,busy);
+  liquid.draw(G.show.map((d,j)=>d.T>.02?{color:G.L.lines[j].color,pts:Liquid.cut(Liquid.curve(d.cells,G.n,BOARD),d.T),pulse:G.pulse?(now-G.pulse)*1.6-120:undefined}:null).filter(Boolean).concat(glimpse(now)),TUBE*G.C,calm.matches?0:now/1000,busy);
   drawn=now;G.dirty=false;
 }
 const fit=()=>{liquid.size($('play').offsetWidth);map.size($('road').offsetWidth);if(home)look();if(fit.w!=pages.clientWidth){fit.w=pages.clientWidth;pages.scrollLeft=(page+1)*fit.w}G.dirty=roadDirty=true};

@@ -49,13 +49,16 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .world{flex:0 0 100%;display:grid;place-items:center;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .sheet{position:relative;isolation:isolate;width:calc(1000*var(--u));height:calc(1810*var(--u))}
 .turn{--w:253;--h:265;--y:1531}.next{--x:763;background-image:url(art/btn-next.webp)}.prev{--x:-26;background-image:url(art/btn-prev.webp)}
+.themed{background:var(--back) center/100% 100%}.themed .next{background-image:var(--next)}.themed .prev{background-image:var(--prev)}.themed .lock{background-image:var(--lock)}.themed .back{background-image:var(--wide)}
 .look{object-fit:cover;filter:brightness(.8) saturate(.85)}.dim{background:linear-gradient(#0009,#0005 30%,#0000 45%)}
 .lock{--x:324;--y:830;--w:397;--h:412;background-image:url(art/node-lock.webp),radial-gradient(circle at 44.4% 42.8%,#04141bd9 33%,#0000 35%);border-radius:50%}.lock.no{animation:shy .4s}
 .need{white-space:normal;font-size:calc(46*var(--u));line-height:1.35}
 .back{position:absolute;left:calc(130*var(--u));top:calc(1552*var(--u));width:calc(700*var(--u));height:calc(180*var(--u));margin:0;padding:0 calc(20*var(--u)) calc(30*var(--u)) 0}
-#road{will-change:transform;overflow:hidden auto;touch-action:pan-x pan-y;overscroll-behavior:auto contain;scrollbar-width:none}#road::-webkit-scrollbar{display:none}
+#road{contain:strict;overflow:hidden auto;touch-action:pan-x pan-y;overscroll-behavior:auto contain;scrollbar-width:none}#road::-webkit-scrollbar{display:none}
 #strip{padding:calc(24*var(--u)) 0;background:url(art/slate.webp) 0 100%/100% auto repeat-y}#track{position:relative}
-#road canvas{position:absolute;inset:0;width:100%;height:100%}
+/* iPhones may lay a canvas over its neighbours, so the medallions get a layer of their own above it */
+#nodes{position:absolute;inset:0;z-index:2;will-change:transform}
+#road canvas{z-index:0;position:absolute;inset:0;width:100%;height:100%}
 .node{position:absolute;width:calc(270*var(--u));height:calc(280*var(--u));left:calc((var(--x) - 120)*var(--u));top:calc((var(--y) - 120)*var(--u));background:url(art/node-lock.webp) center/100% 100%;border-radius:50%}
 .node:focus-visible{border-radius:50%;outline-offset:calc(-26*var(--u))}
 .node b{position:absolute;left:0;width:calc(240*var(--u));top:calc(66*var(--u));font-size:calc(74*var(--u));line-height:1;display:none}
@@ -97,7 +100,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .rule{display:grid;grid-template-columns:calc(200*var(--u)) 1fr;align-items:center;gap:calc(18*var(--u));width:100%;text-align:left}.rule p{text-align:left;text-wrap:wrap!important}
 .rule div{position:relative;height:calc(130*var(--u))}.rule i{position:absolute;top:50%;left:50%;background:center/100% 100%;width:calc(150*var(--u));height:calc(157*var(--u));margin:calc(-61*var(--u)) 0 0 calc(-60*var(--u))}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
-/* #road is its own layer: without that the first sideways swipe on a long map is lost */
+/* #road is painted on its own (contain): without that the first sideways swipe on a long map is lost */
 </style>
 </head>
 <body>
@@ -132,8 +135,8 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 </main>
 <section id="home" aria-label="Level map"><div id="worlds"><div class="world" id="garden"><div class="sheet">
  <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
- <h2 class="a t serif" style="--x:60;--y:96;--w:880;--h:90;font-size:calc(80*var(--u));line-height:calc(90*var(--u))">Potion Garden</h2>
- <div class="a t" id="gtally" role="status" style="--x:60;--y:184;--w:880;--h:44;font-size:calc(34*var(--u))"></div>
+ <h2 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(66*var(--u));line-height:calc(76*var(--u))">Potion Garden</h2>
+ <div class="a t" id="gtally" role="status" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))"></div>
  <img class="a" alt="" src="art/garden.webp" style="--x:64;--y:316;--w:872;--h:1154"><div class="a" id="beds" style="--x:64;--y:316;--w:872;--h:1154"></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
  <button class="a pic" id="water" style="--x:90;--y:1520;--w:270;--h:280;background-image:url(art/btn-water.webp)"><span class="t name">Water</span><span class="a pic t" id="wet" style="--x:148;--y:36;--w:84;--h:90;background-image:url(art/badge.webp);font-size:calc(34*var(--u));line-height:calc(76*var(--u));padding-right:calc(8*var(--u))">0</span></button>
@@ -141,9 +144,9 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
  <button class="a pic" data-to="0" id="leave" style="--x:666;--y:1520;--w:270;--h:280;background-image:url(art/btn-levels.webp)"><span class="t name">Levels</span></button>
 </div></div><div class="world" id="map"><div class="sheet">
  <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
- <h1 class="a t serif" style="--x:60;--y:96;--w:880;--h:90;font-size:calc(80*var(--u));line-height:calc(90*var(--u))">Potion Works</h1>
- <div class="a t" id="tally" role="status" style="--x:60;--y:184;--w:880;--h:44;font-size:calc(34*var(--u))"></div>
- <button class="a pic" id="sound" aria-label="Sound" style="--x:802;--y:82;--w:120;--h:120;background-image:url(art/icon-sound.webp)"></button>
+ <h1 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(66*var(--u));line-height:calc(76*var(--u))">Potion Works</h1>
+ <div class="a t" id="tally" role="status" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))"></div>
+ <button class="a pic" id="sound" aria-label="Sound" style="--x:784;--y:92;--w:120;--h:120;background-image:url(art/icon-sound.webp)"></button>
  <div class="a" id="road" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip"><div id="track"><canvas id="roadshadow"></canvas><canvas id="roadliquid"></canvas><div id="nodes"></div></div></div></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
  <button class="a pic" id="sprout" data-to="-1" aria-label="Garden" style="--x:-22;--y:1524;--w:243;--h:252;background-image:url(art/btn-garden.webp)"><span class="a pic t" id="sow" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button><button class="a pic" id="shelf" aria-label="Potion shelf" style="--x:134;--y:1524;--w:243;--h:252;background-image:url(art/btn-shelf.webp)"><span class="a pic t" id="fresh" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button><button class="wide go t" id="go"></button><button class="a pic turn next" data-to="1" aria-label="Next world"></button>

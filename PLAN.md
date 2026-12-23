@@ -8,7 +8,9 @@ Adds to DESIGN.md; where the two differ, this file is newer.
   Levels climb upwards in every world, as they do in Potion Works.
 - Losing a star is animated when it happens, and again on the win page, where lost stars fall off.
 - After a win the map shows the potion flowing to the next level and then waits: the player taps the number to go in.
-- Hints cost a star. Every stroke counts as a move.
+- A hint shows one colour's way faintly for about 2.5 seconds; it never draws for the player. It costs a star.
+- Every world has its own frame, sign, buttons, lock and sky, made of the materials in DESIGN.md (`THEME` and `dress` in tools/render_game_art.py). Wood belongs to Potion Works only.
+- Every stroke counts as a move.
 - A collectible every 5 levels: the potion shelf, 20 bottles in Potion Works, with a gold star for all 15 stars.
   Each world is to have its own set.
 - The main page gets a garden to collect and grow: seeds to plant, water to grow them, and later the power to change
