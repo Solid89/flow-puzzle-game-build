@@ -24,7 +24,7 @@ class Glass{
       // the end that is still moving: the last two squares are uncovered up to T, and a round end is laid there
       const k=Math.floor(T),q=p.slice(0,k+2);for(let i=0;i<k;i++)this.put(g,j,this.key(q,i),p[i]);
       const h=this.part.getContext('2d');h.clearRect(0,0,W,W);this.put(h,j,this.key(q,k),p[k]);this.put(h,j,this.key(q,k+1),p[k+1]);
-      const cut=Liquid.cut(pts,T);h.globalCompositeOperation='destination-in';h.lineWidth=s;h.lineJoin='round';h.beginPath();cut.forEach((a,i)=>a[2]<k-1.01?0:h.lineTo(a[0],a[1]-up));h.stroke();h.globalCompositeOperation='source-over';
+      const cut=Liquid.cut(pts,T);h.globalCompositeOperation='destination-in';h.lineWidth=s;h.lineJoin='round';h.beginPath();const o=Glass.at(pts,Math.max(0,k-1));h.moveTo(o[0],o[1]-up);cut.forEach(a=>a[2]>k-1&&h.lineTo(a[0],a[1]-up));h.stroke();h.globalCompositeOperation='source-over';
       const [x,y,dx,dy]=Glass.at(pts,T),e=g.createRadialGradient(x+R*.4,y-up+R*.65,R*.3,x+R*.4,y-up+R*.65,R*1.5);e.addColorStop(0,'#000a');e.addColorStop(1,'#0000');g.fillStyle=e;g.fillRect(x-R*2,y-up-R*2,R*4.5,R*4.5);
       g.drawImage(this.part,0,0);
       const from=Math.abs(dx)>Math.abs(dy)?dx>0?'L':'R':dy>0?'U':'D',P=Glass.P;g.save();g.beginPath();g.ellipse(x,y-up,R,R*1.035,0,0,7);g.clip();g.drawImage(this.strip,Glass.KEYS.indexOf('t'+from)*P,j*P,P,P,x-s/2,y-s/2,s,s);g.restore()}

@@ -16,13 +16,11 @@ def bar(pts,z,r=6.5,cyc=False): tube(pts,r,z,ivory,cyc)
 def arc(x,y,R,a,b,n=40): return [(x+R*math.cos(math.radians(a+(b-a)*i/n)),y+R*math.sin(math.radians(a+(b-a)*i/n))) for i in range(n+1)]
 def i_menu(x,y,z): [plate([rr(x,y+d,52,11,5.4)],z,12,5,ivory) for d in(-19,0,19)]
 def i_pause(x,y,z): [plate([rr(x+d,y,15,50,6)],z,12,5,ivory) for d in(-14,14)]
-def head(x,y,a,z,s=15,c=3.4):                         # an arrow head with rounded corners
-    a=math.radians(a); P=[]
-    for t in(0,2.2,-2.2):
-        px,py=x+(s-c*1.6)*math.cos(a+t),y+(s-c*1.6)*math.sin(a+t); w=1.25 if not t else .95
-        for i in range(-6,7): q=a+t+w*i/6; P.append((px+c*math.cos(q),py+c*math.sin(q)))
-    P=sorted(P); half=lambda P:__import__('functools').reduce(lambda h,p:(lambda f:f(f,h))(lambda f,h:f(f,h[:-1]) if len(h)>1 and (h[-1][0]-h[-2][0])*(p[1]-h[-2][1])-(h[-1][1]-h[-2][1])*(p[0]-h[-2][0])<=.02 else h+[p]),P,[])
-    P=half(P)[:-1]+half(P[::-1])[:-1]; plate([poly(P)],z,12,2.2,ivory)
+def head(x,y,a,z,s=15,c=4.6):                         # an arrow head with rounded corners
+    a=math.radians(a); P=[(x+(s-c*1.5)*math.cos(a+t),y+(s-c*1.5)*math.sin(a+t)) for t in(0,2.2,-2.2)]; M=[((p[0]+q[0])/2,(p[1]+q[1])/2) for p,q in zip(P,P[1:]+P[:1])]
+    for p,q in zip(P,P[1:]+P[:1]): tube([p,q],c,z+6.5,ivory,res=8)
+    for p in P: ball(p[0],p[1],z+6.5,c,ivory,24)
+    plate([poly(P)],z,6.5+c,.2,ivory)
 def hook(x,y,R,a,b,z):                               # a bent arrow from angle a to b
     P=arc(x,y,R,a,b); g=1 if b>a else -1; t=math.radians(b); bar(P,z+6,7); head(P[-1][0]-g*math.sin(t)*7,P[-1][1]+g*math.cos(t)*7,b+90*g,z,21)
 def i_undo(x,y,z): hook(x+2,y+3,24,95,-140,z)

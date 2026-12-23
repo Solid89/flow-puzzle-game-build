@@ -115,20 +115,20 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 body.w1{background:#04161a url(art/back1.webp) center/cover;--ink:#fff1d6}.w1 #stage,.w1 #stage .serif,.w1 #panel,.w1 #panel .serif{font-family:Game,Label,sans-serif}
 .w1 #stage [data-skin^=plaque],.w1 #stage .name,.w1 #shadow,.w1 #liquid,body:not(.w1) #glass{display:none}
 .w1 #board{--x:0!important;--y:20!important;--w:1000!important;--h:1810!important;z-index:-1;background-image:url(art/hud-1.webp)!important}
-.w1 #title{--y:71!important;--h:64!important;font-size:calc(66*var(--u))!important;line-height:calc(64*var(--u))!important}.w1 #where{--y:131!important;font-size:calc(36*var(--u))!important;line-height:calc(40*var(--u))}
+.w1 #title{--y:67!important;--h:64!important;font-size:calc(66*var(--u))!important;line-height:calc(64*var(--u))!important}.w1 #where{--y:134!important;font-size:calc(36*var(--u))!important;line-height:calc(40*var(--u))}
 .w1 #menu{--x:14!important;--y:28!important;--w:230!important;--h:230!important}.w1 #pause{--x:810!important;--y:28!important;--w:230!important;--h:230!important}
 .w1 .cap{--y:237!important;--h:50!important;font-size:calc(42*var(--u))!important;line-height:calc(50*var(--u))}.w1 .cap.l,.w1 #time{--x:20!important;--w:336!important}.w1 .cap.r,.w1 #moves{--x:734!important;--w:246!important}
-.w1 :is(#time,#moves){--y:298!important;--h:134!important;font-size:calc(126*var(--u))!important;line-height:calc(134*var(--u));letter-spacing:0}.w1 :is(#time,#moves).long{font-size:calc(96*var(--u))!important}
-.w1 #hud .star{--y:246!important;--w:112!important;--h:112!important;--x:403!important}.w1 #hud .star:nth-child(2){--x:477!important;--y:226!important;--w:144!important;--h:144!important}.w1 #hud .star:nth-child(3){--x:583!important}
+.w1 :is(#time,#moves){--y:298!important;--h:134!important;font-size:calc(120*var(--u))!important;line-height:calc(134*var(--u));letter-spacing:.025em}.w1 :is(#time,#moves).long{font-size:calc(96*var(--u))!important}
+.w1 #hud .star{--y:258!important;--w:124!important;--h:124!important;--x:392!important}.w1 #hud .star:nth-child(2){--x:470!important;--y:233!important;--w:160!important;--h:160!important}.w1 #hud .star:nth-child(3){--x:584!important}
 .w1 #par{--x:370!important;--w:350!important;--y:388!important;--h:44!important;font-size:calc(37*var(--u))!important;line-height:calc(44*var(--u));letter-spacing:0}
 .w1 :is(#stage,#panel) .star{background-image:url(art/star-off-1.webp)}.w1 :is(#stage,#panel) .star i,.w1 .loose u,.w1 #panel .seal{background-image:url(art/star-on-1.webp)}
 .w1 #play{--y:504!important}#glass{position:absolute;inset:auto!important;left:calc(40*var(--u))!important;top:calc(40*var(--u))!important;width:calc(840*var(--u))!important;height:calc(840*var(--u))!important}
-.w1 .dot{opacity:0;transform-origin:50% 45%}.w1 .dot:is(.on,.pop){opacity:1}
+.w1 .dot{transform-origin:50% 45%}
 .w1 #bar{--x:81!important;--y:1458!important;--h:50!important;width:calc((54 + var(--w))*var(--u));border-width:0 calc(28*var(--u));border-image:url(art/bar-1.webp) 0 34 fill/0 calc(28*var(--u)) stretch}
 .w1 #note{--x:80!important;--w:840!important;--y:1461!important;--h:54!important;line-height:calc(54*var(--u));font-size:calc(35*var(--u))!important;letter-spacing:0;border-radius:calc(27*var(--u));background:#04161af0;opacity:0;transition:opacity .2s}.w1 #note.said{opacity:1}
 .w1 #stage>:is(#undo,#hint,#restart,#levels){--y:1562!important;--w:290!important;--h:290!important}.w1 #undo{--x:33!important}.w1 #hint{--x:271!important}.w1 #restart{--x:509!important}.w1 #levels{--x:747!important}
 .w1 #left{--x:158!important;--y:32!important;--w:76!important;--h:80!important;background-image:url(art/badge-1.webp)!important;font-size:calc(42*var(--u))!important;line-height:calc(66*var(--u))!important;padding-right:calc(9*var(--u))!important}
-.w1 #panel{border-image:url(art/panel-1.webp) 115 115 125 115 fill/calc(115*var(--u)) calc(115*var(--u)) calc(125*var(--u)) calc(115*var(--u)) stretch;filter:none}.w1 #panel .wide{background-image:url(art/wide-wood-1.webp);font-size:calc(50*var(--u))}.w1 #panel .wide.go{background-image:url(art/wide-go-1.webp)}
+.w1 #panel{border-image:url(art/panel-1.webp) 115 115 125 115 fill/calc(115*var(--u)) calc(115*var(--u)) calc(125*var(--u)) calc(115*var(--u)) stretch;filter:none}.w1 #panel .wide{background-image:url(art/wide-wood-1.webp);font-size:calc(50*var(--u))}.w1 #panel .stars{gap:0}.w1 #panel .stars .star{width:calc(212*var(--u));height:calc(212*var(--u))}.w1 #panel .stars .star:nth-child(2){width:calc(262*var(--u));height:calc(262*var(--u))}.w1 #panel .wide.go{background-image:url(art/wide-go-1.webp)}
 .w1 #panel h1{font-size:calc(66*var(--u))}.w1 #panel p{font-size:calc(42*var(--u))}.w1 #panel .score b{font-size:calc(64*var(--u))}
 /* Tiny Railway: the same pieces in oak and grass */
 body.w2{background:#2f6d8f url(art/back2.webp) center/cover}.w2 #panel{border-image-source:url(art/panel-2.webp)}.w2 #panel .wide:not(.go){background-image:url(art/wide-wood-2.webp)}

@@ -9,7 +9,7 @@ function letter(font,px,ch,ink){
   const css=`700 ${px}px ${font}`,pad=Math.ceil(px*.34)+2;probe.font=css;const m=probe.measureText(ch);
   const w=Math.ceil(m.width)+pad*2,up=Math.ceil(m.fontBoundingBoxAscent),h=up+Math.ceil(m.fontBoundingBoxDescent)+pad*2;
   const make=read=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:!!read});g.font=css;g.lineJoin=g.lineCap='round';return g};
-  const put=(g,fat,dy=0)=>{g.lineWidth=fat*px;g.strokeText(ch,pad,pad+up+dy);g.fillText(ch,pad,pad+up+dy)},neat=font.includes('Game'),plump=neat?.004:.055,tall=Math.max(1,Math.round(px*(neat?.045:.055)));   // neat: Potion Works' ivory letters, crisp and without a dark edge
+  const put=(g,fat,dy=0)=>{g.lineWidth=fat*px;g.strokeText(ch,pad,pad+up+dy);g.fillText(ch,pad,pad+up+dy)},neat=font.includes('Game'),plump=neat?.004:.055,tall=Math.max(1,Math.round(px*(neat?.03:.055)));   // neat: Potion Works' ivory letters, crisp and without a dark edge
   // underneath: soft shadow, dark edge, and the side of the letter
   const base=make();base.fillStyle=base.strokeStyle='#2d190a';base.shadowColor='rgba(0,0,0,.65)';base.shadowBlur=px*.16;base.shadowOffsetX=px*.09;base.shadowOffsetY=px*.15;put(base,plump+(neat?.015:.13),tall/2);
   base.shadowColor='transparent';const c=rgb(ink);for(let d=tall;d>0;d--){base.fillStyle=base.strokeStyle=`rgb(${(neat?[c[0]*.66,c[1]*.55,c[2]*.42]:[c[0]*.5,c[1]*.4,c[2]*.28]).map(Math.round)})`;put(base,plump,d)}
@@ -22,7 +22,7 @@ function letter(font,px,ch,ink){
   for(let i=0;i<N;i++)u[i]=Math.sqrt(2*u[i]);
   for(let y=1;y<h-1;y++)for(let i=y*w+1,e=i+w-2;i<e;i++)z[i]=(u[i]*4+(u[i-1]+u[i+1]+u[i-w]+u[i+w])*2+u[i-w-1]+u[i-w+1]+u[i+w-1]+u[i+w+1])/16;
   for(let y=1;y<h-1;y++)for(let i=y*w+1,e=i+w-2;i<e;i++)if(a[i]){
-    const nx=(z[i-1]-z[i+1])*.4,ny=(z[i-w]-z[i+w])*.4,q=1/Math.hypot(nx,ny,1),v=Math.min(1,.52+.47*Math.max(0,(nx*L[0]+ny*L[1]+L[2])*q)+.24*Math.max(0,(nx*H[0]+ny*H[1]+H[2])*q)**12);
+    const nx=(z[i-1]-z[i+1])*.4,ny=(z[i-w]-z[i+w])*.4,q=1/Math.hypot(nx,ny,1),v=Math.min(1,(neat?.62:.52)+.47*Math.max(0,(nx*L[0]+ny*L[1]+L[2])*q)+.24*Math.max(0,(nx*H[0]+ny*H[1]+H[2])*q)**12);
     for(let j=0;j<3;j++)d[i*4+j]=Math.min(255,c[j]*1.06*v**[.75,1,1.4][j])}   // shaded parts turn warm, like clay
   const done=make();done.putImageData(im,0,0);   // a fresh canvas, which the graphics chip can copy quickly
   const out={base:base.canvas,face:done.canvas,pad,up,share:m.fontBoundingBoxAscent/(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent)};

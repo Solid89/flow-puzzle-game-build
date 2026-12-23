@@ -8,6 +8,12 @@ if job=='table': table_(); shoot('table',0,0,1000,2200,SP,px=.8)
 if job=='prev': table_(); hud(); shoot('prev',0,0,1000,1810,SP,px=.6)
 if job=='shade':    # one smooth slab instead of tiles shows how the tray's walls darken the board
     tray(); plate([rr(500,944,846,846,3)],4,ZT-4,1,flat); shoot('shade',80,524,840,840,SP,px=.6)
+if job=='arrows':
+    for n,i in dict(undo=i_undo,restart=i_restart).items(): shadows(); button(0,0,96,i); shoot('btn-'+n,-110,-118,290,290,SP,clear=True); clear()
+    for d in('right','down','left','up'):
+        plate([rr(0,0,C-9,C-9,20)],4,ZT-4,8,flat)
+        for o in bpy.data.objects: o.is_shadow_catcher=True
+        valve(d,0,0); shoot('valve-'+d,-72,-72,144,144,SP,clear=True,px=1.4); clear()
 if job=='bits':
     for n,i in dict(undo=i_undo,hint=i_hint,restart=i_restart,levels=i_levels).items(): shadows(); button(0,0,96,i); shoot('btn-'+n,-110,-118,290,290,SP,clear=True); clear()
     for n,i in dict(menu=i_menu,pause=i_pause).items(): shadows(); button(0,0,72,i); shoot('btn-'+n,-84,-92,230,230,SP,clear=True); clear()
