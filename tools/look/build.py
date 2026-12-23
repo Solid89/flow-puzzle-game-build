@@ -1,6 +1,6 @@
 """Packs the rendered pieces of the new look into game/art: python build.py FOLDER_OF_PICTURES"""
 import sys; from pathlib import Path; from PIL import Image,ImageFilter; import numpy as np
-O=Path(sys.argv[1]); A=Path(__file__).resolve().parents[2]/'game/art'; op=lambda n:Image.open(O/f'{n}.png'); put=lambda i,n,q=90:i.save(A/f'{n}.webp',quality=q,method=6,exact=False)
+O=Path(sys.argv[1]); A=Path(__file__).resolve().parents[2]/'game/art'; op=lambda n:Image.open(O/f'{n}.png'); from concurrent.futures import ThreadPoolExecutor; pool=ThreadPoolExecutor(4); jobs=[]; put=lambda i,n,q=90:jobs.append(pool.submit(lambda:i.save(A/f'{n}.webp',quality=q,method=5,exact=False)))
 K=['LR','DU','DR','DL','LU','RU','tR','oR','tD','oD','tL','oL','tU','oU','o']; C=168; D=C+8
 def cell(n): i=op(n).convert('RGB'); a=(i.width-C)//2; b=(i.height-C)//2; return i.crop((a-4,b-4,a+C+4,b+C+4))   # 4 pixels spare all round, so that no seam shows
 s=Image.new('RGB',(D*16,D*8)); e=cell('c0-empty')
@@ -16,4 +16,11 @@ for n in('on','off'): i=op('star-'+n); j=Image.new('RGBA',i.size,(0,0,0,0)); j.p
 for n in('right','left','up','down'): put(op('valve-'+n),f'valve-{n}-1')
 for j in range(8): put(op(f'dot{j}'),f'dot{j}-1')
 for n in('badge','bar','wide-wood','wide-go','panel'): put(op(n),n+'-1')
-print(sum(f.stat().st_size for f in A.iterdir() if f.stem.endswith('-1') or f.stem.startswith('glass') or f.stem=='back1')//1024,'KB')
+def near(i,r=9): # a shadow only close to its piece, so that no box shows round the picture
+    a=np.asarray(i.convert('RGBA')).copy(); m=Image.fromarray(((a[...,3]>150)*255).astype('uint8')); f=np.clip(np.asarray(m.filter(ImageFilter.GaussianBlur(r)),float)/255*2.6,0,1); f=np.where(a[...,3]>150,1,f); a[...,3]=(a[...,3]*f).astype('uint8'); return Image.fromarray(a)
+def small(i,k): j=Image.new('RGBA',i.size,(0,0,0,0)); t=i.resize((round(i.width*k),round(i.height*k)),Image.LANCZOS); j.paste(t,((i.width-t.width)//2,(i.height-t.height)//2)); return j
+# the map, the garden, the plants, the bottles and the gifts
+for n in[f'{k}{i}' for k in('plant','bud') for i in range(1,13)]+['sprout']+[f'flask{i}' for i in range(1,21)]+['gift-'+k for k in('water','seeds','coins','chest','hint')]+['btn-'+k for k in('garden','shelf','shop','water','seeds','next','prev','play')]+['icon-sound','icon-mute','icon-swap','node-done','node-now','node-lock','home-sign','home-map']+['sky-'+k for k in('day','night','autumn','winter','spring')]: put(op(n) if n.startswith('home') else near(small(op(n),.72 if n=='sky-day' else .85)) if n.startswith('sky') else near(op(n),14 if n[:3] in('btn','nod') else 9),n,86)
+put(near(op('home-levels'),14),'btn-levels',86); put(op('ledge'),'ledge-1')
+for n in('road-bare','road-empty','road-full','garden','garden-spring','garden-autumn','garden-winter'): put(op(n).convert('RGB'),n,80)
+[j.result() for j in jobs]; print(sum(f.stat().st_size for f in A.iterdir() if f.stem.endswith('-1') or f.stem.startswith('glass') or f.stem=='back1')//1024,'KB')

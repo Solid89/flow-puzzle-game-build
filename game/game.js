@@ -35,7 +35,7 @@ function start(i,w=W){
   for(const v of L.valves)G.valve[v.at]=TO[v.to];
   G.show=L.lines.map(()=>({cells:[],T:0}));G.pulse=null;G.dirty=true;
   const neat=W.w>1?[100,200,200]:[100.8,201.6,201.6],at=(c,off,w,h)=>{const s=G.C/168;return`--x:${(c%n+.5)*G.C-off*s};--y:${((c/n|0)+.5)*G.C-off*s};--w:${w*s};--h:${h*s};`};
-  $('board').style.backgroundImage=`url(${pic2('board'+n)})`;
+  if(W.w>1)$('board').style.backgroundImage=`url(${pic2('board'+n)})`;
   const own=(n,c,cls='',z=200,css='')=>`<div class="s ${cls}" data-c="${c}" style="${at(c,z/2,z,z)}${css}background-image:url(art/${n}-${W.w}.webp)"></div>`,way=(a,b)=>b-a==1?'right':a-b==1?'left':b>a?'down':'up';
   $('under').innerHTML=arts((L.ice||[]).map(c=>own('ice',c)).join('')+(L.currents||[]).flatMap(q=>q.map(c=>own('stream-'+way(...q),c))).join('')+(L.boulders||[]).map(b=>own('pit',b.hole,'pit')+own('boulder',b.at,'rock',200,`--dx:${(b.hole%n-b.at%n)*G.C};--dy:${((b.hole/n|0)-(b.at/n|0))*G.C};`)).join('')
     +(L.gates||[]).map((g,i)=>own(`gate${i+1}-shut`,g.gate,'gate')).join('')+(L.gears||[]).map(g=>own('wheel-'+g.kind+g.turn,g.at,'wheel')).join('')+(W.w>1?L.valves:[]).map(v=>`<div class="s" style="${at(v.at,100,200,200)}background-image:url(art/valve-${v.to}-under.webp)"></div>`).join('')+(L.bridges||[]).map(c=>`<div class="s" data-c="${c}" style="${at(c,100,200,200)}background-image:url(art/bridge.webp)"></div>`).join('')+(L.prisms||[]).map(z=>`<div class="s" style="${at(z.at,100,200,200)}background-image:url(art/socket-3.webp)"></div>`).join(''));
@@ -479,7 +479,7 @@ pages.addEventListener('click',e=>{if(e.target.closest('.sound'))sound(close)});
 const maps={},mapOf=w=>maps[w.w]??=makeMap(w),here=()=>page>=0&&maps[page+1]||null;   // the map on screen, if there is one
 // Phones allow only a few drawing surfaces, so all worlds but the first share three. Neighbours never get the same one.
 const surfaces=[];
-function surface(w,EDGE,BAND){if(w.w==1)return new Liquid($('roadliquid'),$('roadshadow'),EDGE,872,BAND);
+function surface(w,EDGE,BAND){if(w.w==1)return new GlassRoad($('roadliquid'),$('roadshadow'),EDGE,872,BAND);
   const s=surfaces[w.w%3]??=(()=>{const c=['shadow','liquid'].map(()=>document.createElement('canvas'));return new Liquid(c[1],c[0],EDGE,872,BAND)})();$('track'+w.w).prepend(s.sc,s.c);return s}
 function makeMap(w){
   const q=n=>$(n+sx(w)),L=w.levels,spots=L.length,stops=2*(spots-1),rows=(stops/3|0)+1,trail=[...Array(stops+1)].map((_,k)=>{const r=k/3|0,c=k%3;return(rows-1-r)*3+(r%2?2-c:c)});
@@ -501,7 +501,7 @@ function makeMap(w){
     road(now,dt){
       const to=goal(),moving=m.flow<to;if(moving){m.flow=Math.min(to,m.flow+dt/520*Math.max(1,(to-m.flow)/1.6));m.nodes();m.look();Sound.fx('stream',0,0,.11);if(m.flow>=to){save[FLOW]=m.flow;keep()}}
       const at=Math.round(Math.max(0,Math.min(tall-BAND,q('road').scrollTop/unit()-24+577-BAND/2)));
-      if(bandTop<0||Math.abs(at-bandTop)>110||at!=bandTop&&(at==0||at==tall-BAND)){bandTop=at;m.dirty=true;for(const c of [map.c,map.sc])c.style.top=`calc(${at}*var(--u))`}
+      if(bandTop<0||Math.abs(at-bandTop)>110||at!=bandTop&&(at==0||at==tall-BAND)){map.top=bandTop=at;m.dirty=true;for(const c of [map.c,map.sc])c.style.top=`calc(${at}*var(--u))`}
       if(!moving&&!m.dirty&&(calm.matches||w.still||now-drawn<32))return;
       const all=TRAIL.map(p=>[p[0],p[1]-bandTop,p[2]]),T=[w.road?{color:w.road[0],dim:1,pts:all}:{color:'#8fb3b5',glass:1,pts:all}];if(m.flow>.02)T.push({color:w.road?w.road[1]:4,pts:Liquid.cut(all,m.flow)});
       map.draw(T,36,calm.matches?0:now/1000,m.dirty);drawn=now;m.dirty=false}};
