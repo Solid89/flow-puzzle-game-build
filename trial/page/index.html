@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Potion Works: new look trial</title>
+<meta name="claude:search" content="A one-level trial of a new look for the Potion Works puzzle game. Play a connect-the-dots level with glass tubes of colored liquid on a walnut board, then compare it side by side with the current look.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1d3a3f">
+<style>
+@font-face{font-family:Game;src:url(font.ttf)}
+:root{color-scheme:dark;--top:52px;--u:min(.1vw,(100vh - var(--top))/1810)}
+@supports(height:100dvh){:root{--u:min(.1vw,(100dvh - var(--top))/1810)}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;background:#24474c;color:#fff1d6;font:16px/1.4 Game,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+nav{height:var(--top);display:flex;justify-content:center;align-items:center;gap:6px;background:#122a2e}
+nav button{height:44px;padding:0 20px;border:0;border-radius:22px;background:none;color:#bcd0cd;font:inherit}
+nav [aria-selected=true]{background:#fff1d6;color:#17353a}
+button:focus-visible{outline:3px solid #ffc62e;outline-offset:2px}
+main{position:relative;margin:auto;width:calc(1000*var(--u));height:calc(1810*var(--u));isolation:isolate;touch-action:none}
+main::before{content:"";position:absolute;z-index:-1;inset:0 -60vw;border:0 solid;border-width:0 60vw;border-image:url(bg.webp) 0 3 fill stretch}   /* the table goes on past the edges */
+main>*{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
+main button{border:0;border-radius:50%;background:none;padding:0}
+main button:active{background:#0a1f2255}
+.num{display:flex;justify-content:center}.num i{width:calc(34*var(--u));height:calc(80*var(--u));background:url(digits.webp) calc((var(--d)*-60 - 13)*var(--u)) 0/calc(660*var(--u)) 100%;filter:drop-shadow(calc(3*var(--u)) calc(5*var(--u)) calc(4*var(--u)) #000b)}
+.num .c{--d:10;width:calc(22*var(--u));background-position-x:calc(-619*var(--u))}
+.off{background-image:url(dull.webp);background-size:calc(360*var(--u)) calc(120*var(--u));opacity:0;transition:opacity .5s}.off.on{opacity:1}
+#bar{background:url(bar.webp) 0 0/calc(920*var(--u)) 100% no-repeat;transition:width .25s}
+#note{text-align:center;font-size:calc(29*var(--u));letter-spacing:.03em;text-shadow:0 calc(3*var(--u)) calc(5*var(--u)) #0009}
+#both{height:calc(100% - var(--top));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;justify-items:center;align-content:center;max-width:1000px;margin:auto}
+figure{display:grid;gap:8px;text-align:center}figure img{max-width:100%;max-height:calc(100dvh - var(--top) - 60px);border-radius:14px;box-shadow:0 8px 22px #0007}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<nav role="tablist"><button role="tab" id="t0" aria-selected="true">Play new look</button><button role="tab" id="t1" aria-selected="false">Side by side</button></nav>
+<main id="game">
+ <div class="num" id="time" role="timer" style="--x:58;--y:294;--w:236;--h:80"></div>
+ <div class="num" id="moves" style="--x:706;--y:294;--w:236;--h:80"></div>
+ <div class="off" id="s2" style="--x:553;--y:215;--w:127;--h:120;background-position-x:calc(-233*var(--u))"></div>
+ <div class="off" id="s1" style="--x:320;--y:215;--w:127;--h:120"></div>
+ <canvas id="board" width="1008" height="1008" style="--x:80;--y:480;--w:840;--h:840"></canvas>
+ <div id="bar" style="--x:40;--y:1370;--w:0;--h:110"></div>
+ <div id="note" role="status" style="--x:0;--y:1487;--w:1000;--h:44"></div>
+ <button id="undo" aria-label="Undo" style="--x:61;--y:1540;--w:164;--h:164"></button>
+ <button id="hint" aria-label="Hint" style="--x:299;--y:1540;--w:164;--h:164"></button>
+ <button id="restart" aria-label="Restart" style="--x:537;--y:1540;--w:164;--h:164"></button>
+ <button id="levels" aria-label="Levels" style="--x:775;--y:1540;--w:164;--h:164"></button>
+ <button id="menu" aria-label="Menu" style="--x:46;--y:40;--w:124;--h:124"></button>
+ <button id="pause" aria-label="Pause" style="--x:830;--y:40;--w:124;--h:124"></button>
+</main>
+<section id="both" hidden><figure><img src="old.webp" alt="The level in the current look, one line left to draw">Current</figure><figure><img src="new.webp" alt="The same level in the new look, one line left to draw">New</figure></section>
+<script>
+{
+// Potion Works level 11, with pictures rendered in 3D by trial/render.py. Each square of a line is one picture: strip.webp holds a row for each color.
+const N=7,C=144,LINES=/*LINES*/[{"path":[33,34,41,48,47,46,45,38,31]},{"path":[26,27,20,13,12,11]},{"path":[0,1,2,9,16,15]},{"path":[40,39,32,25,24,23,22,29,36]},{"path":[19,18,17,10,3,4,5,6]},{"path":[30,37,44,43,42,35,28,21,14,7,8]}],KEYS=['H','V','h','v','RD','LD','LU','RU','tR','oR','tD','oD','tL','oL','tU','oU','o'],$=i=>document.getElementById(i),g=$('board').getContext('2d');
+const pic=s=>{const i=new Image();i.src=s;i.onload=()=>dirty=true;return i},table=pic('bg.webp'),strip=pic('strip.webp'),shade=pic('shade.webp'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let paths=LINES.map(()=>[]),undo=[],moves=0,t0=0,spent=0,won=0,hinted=false,glimpse=null,s=null,dirty=true,born={};
+const dot={};LINES.forEach((l,j)=>[l.path[0],l.path.at(-1)].forEach(c=>dot[c]=j));
+const near=(a,b)=>Math.abs(a-b)==N||Math.abs(a-b)==1&&(a/N|0)==(b/N|0),side=(a,b)=>b-a==1?'R':a-b==1?'L':b>a?'D':'U',done=j=>{const p=paths[j];return p.length>1&&dot[p[0]]===j&&dot[p.at(-1)]===j};
+const digits=(e,t)=>{if(e.dataset.t===t)return;e.dataset.t=t;e.setAttribute('aria-label',t);e.innerHTML=[...t].map(c=>c==':'?'<i class="c"></i>':`<i style="--d:${c}"></i>`).join('')};
+function key(p,i){const c=p[i],a=i?side(c,p[i-1]):'',b=i<p.length-1?side(c,p[i+1]):'';if(!a||!b)return(dot[c]!==undefined?'o':'t')+(a||b);const k=[a,b].sort().join('');return{LR:c%3?'H':'h',DU:c%3?'V':'v',DR:'RD',DL:'LD',LU:'LU',RU:'RU'}[k]}
+function put(j,k,c,x0=0,y0=0,w=1,h=1,a=1){const i=KEYS.indexOf(k),X=c%N,Y=c/N|0;g.globalAlpha=a;g.drawImage(strip,(i+x0)*C,(j+y0)*C,w*C,h*C,(X+x0)*C,(Y+y0)*C,w*C,h*C);g.globalAlpha=1}
+function draw(now){let busy=false;g.drawImage(table,96,576,1008,1008,0,0,1008,1008);
+  LINES.forEach((l,j)=>{for(const c of[l.path[0],l.path.at(-1)])put(j,'o',c)});
+  paths.forEach((p,j)=>{if(p.length<2)return;p.forEach((c,i)=>{const t=Math.min(1,(now-(born[c]||0))/90);if(t<1&&i==p.length-1&&!calm){busy=true;const d=side(c,p[i-1]),k=key(p,i);if(d=='L')put(j,k,c,0,0,t,1);else if(d=='R')put(j,k,c,1-t,0,t,1);else if(d=='U')put(j,k,c,0,0,1,t);else put(j,k,c,0,1-t,1,t)}else put(j,key(p,i),c)})});
+  if(glimpse){const t=(now-glimpse.t)/2400;if(t>1)glimpse=null;else{busy=true;const p=glimpse.p,a=.55*Math.min(1,t*6,(1-t)*4),q=paths[glimpse.j];paths[glimpse.j]=p;p.forEach((c,i)=>{if(dot[c]===undefined)put(glimpse.j,key(p,i),c,0,0,1,1,a)});paths[glimpse.j]=q}}
+  // the soft shadow of the tray's edge falls on the drawn squares too, and its front rim stands before them
+  g.save();g.beginPath();for(const c of new Set([...paths.filter(p=>p.length>1).flat(),...Object.keys(dot).map(Number)]))g.rect(c%N*C,(c/N|0)*C,C,C);g.clip();g.globalCompositeOperation='multiply';if(shade.width)g.drawImage(shade,0,0,1008,1008);g.restore();
+  if(won&&!calm){const t=(now-won)/1500;if(t<1){busy=true;g.globalCompositeOperation='lighter';paths.forEach(p=>{const f=t*(p.length+1)-1,i=Math.max(0,Math.min(p.length-1,Math.floor(f))),k=Math.max(0,Math.min(1,f-i)),a=p[i],b=p[Math.min(p.length-1,i+1)],x=((a%N)*(1-k)+(b%N)*k+.5)*C,y=(((a/N|0))*(1-k)+(b/N|0)*k+.5)*C-16,q=g.createRadialGradient(x,y,2,x,y,44);q.addColorStop(0,'#fffc');q.addColorStop(.35,'#fff6');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(x-44,y-44,88,88)});g.globalCompositeOperation='source-over'}}
+  g.drawImage(table,96,1566,1008,18,0,990,1008,18);
+  return busy}
+function hud(t){const f=new Set(paths.filter(p=>p.length>1).flat()).size;$('bar').style.setProperty('--w',f?40+f/49*860:0);$('note').textContent=t||(won?'Level complete!':`${f} of 49 squares  •  ${paths.filter((_,j)=>done(j)).length} of ${LINES.length} colors`);digits($('moves'),String(moves));$('s2').classList.toggle('on',moves>LINES.length||hinted);$('s1').classList.toggle('on',moves>LINES.length+3||hinted&&moves>LINES.length)}
+const at=e=>{const r=$('board').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*N,y=(e.clientY-r.top)/r.height*N;return x<0||y<0||x>=N||y>=N?-1:(y|0)*N+(x|0)};
+$('board').onpointerdown=e=>{if(won||s)return;const c=at(e);let j=dot[c],p;if(j!==undefined)p=[c];else{j=paths.findIndex(p=>p.includes(c));if(j<0)return;p=paths[j].slice(0,paths[j].indexOf(c)+1)}$('board').setPointerCapture(e.pointerId);t0||=performance.now();s={j,base:paths.map(p=>p.slice()),id:e.pointerId};lay(p)};
+function lay(p){s.p=p;paths=s.base.map((q,k)=>{if(k==s.j)return p.slice();const i=q.findIndex(c=>p.includes(c));return i<0?q.slice():i<2?[]:q.slice(0,i)});dirty=true;hud()}
+function go(b){const p=s.p,k=p.indexOf(b),a=p.at(-1);if(k>=0){lay(p.slice(0,k+1));return true}if(p.length>1&&dot[a]!==undefined||!near(a,b)||dot[b]!==undefined&&dot[b]!==s.j)return false;born[b]=performance.now();lay([...p,b]);return true}
+$('board').onpointermove=e=>{if(!s||e.pointerId!=s.id)return;for(const q of e.getCoalescedEvents?.().concat(e)||[e]){const b=at(q);if(b<0)continue;for(let n=0;n<14&&s.p.at(-1)!==b;n++){const a=s.p.at(-1);if(s.p.includes(b)){go(b);break}const dx=b%N-a%N,dy=(b/N|0)-(a/N|0),o=Math.abs(dx)>=Math.abs(dy)?[a+Math.sign(dx),a+N*Math.sign(dy)]:[a+N*Math.sign(dy),a+Math.sign(dx)];if(!o.some(c=>c!==a&&go(c)))break}}};
+$('board').onpointerup=$('board').onpointercancel=()=>{if(!s)return;if(JSON.stringify(paths)!=JSON.stringify(s.base)&&s.p.length>1){undo.push(s.base);moves++}else paths=s.base;s=null;dirty=true;if(paths.every((_,j)=>done(j))&&new Set(paths.flat()).size==49){won=performance.now();spent=won-t0}hud()};
+$('undo').onclick=()=>{if(!undo.length||won)return;paths=undo.pop();moves--;dirty=true;hud()};
+$('restart').onclick=()=>{paths=LINES.map(()=>[]);undo=[];moves=won=t0=0;hinted=false;glimpse=null;dirty=true;hud()};
+$('hint').onclick=()=>{if(won)return;const j=LINES.findIndex((_,j)=>!done(j));if(j<0)return;hinted=true;glimpse={j,p:LINES[j].path,t:performance.now()};dirty=true;hud()};
+for(const b of['levels','menu','pause'])$(b).onclick=()=>{hud('Not part of this trial');setTimeout(hud,1500)};
+const tab=k=>{[0,1].forEach(i=>$('t'+i).setAttribute('aria-selected',i==k));$('game').hidden=k==1;$('both').hidden=k==0};$('t0').onclick=()=>tab(0);$('t1').onclick=()=>tab(1);
+const loop=now=>{const t=(t0?(won?spent:performance.now()-t0):0)/1000|0;digits($('time'),`${String(t/60|0).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);if(dirty){dirty=false;if(draw(now))dirty=true}requestAnimationFrame(loop)};
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
