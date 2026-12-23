@@ -80,3 +80,8 @@ if job=='road':     # 540 units of the map's tube, which then repeats: empty gla
     plate([rr(436,300,1400,1700,5)],0,12,1,well); shoot('road-bare',0,0,872,540,SP); W=way(P,108)
     tube(W,40,ZT+40,glass,res=14); pipe=tube(W,36,ZT+40,mat('hollow','#5f8f94',.1,Alpha=.05),res=14); shoot('road-empty',0,0,872,540,SP); bpy.data.objects.remove(pipe); tube(W,36,ZT+40,LIQ[4],res=14); shoot('road-full',0,0,872,540,SP)
 if job.startswith('ground'): ground(job[6:],1 if SP>20 else .5); shoot('garden'+job[6:],0,0,872,1154,SP,px=1.2 if SP>20 else .6)
+exec(open(HERE+'figures.py').read())
+if job=='figures':
+    L=[('orn-gnome',gnome,170,195),('orn-gold',lambda:gnome(True),170,195),('orn-flamingo',flamingo,170,195),('orn-snowman',snowman,170,195),('orn-lantern',lantern,170,195)]+[('edge-'+n,globals()['e_'+n],260,260) for n in('candy','gem','shell','caps','gear')]+[(f'worm{i+1}',lambda i=i:worm(i),150,200) for i in range(10)]+[('mound-back',lambda:mound(False),170,80),('mound-front',lambda:mound(True),170,80)]
+    for n,f,w,h in L:
+        if want(n): one(n,f,0,0,w,h,1.3)

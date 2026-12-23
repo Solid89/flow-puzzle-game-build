@@ -65,8 +65,8 @@ Adds to DESIGN.md; where the two differ, this file is newer.
 - Approved from the trial in trial/: pictures rendered in 3D with Blender (glass tubes, walnut, brass, ivory letters in Paytone One), on a
   dark table. No words under the buttons, no running count under the board (short messages show over the progress tube only when
   something happens), large time and moves, stars well inside their plaque.
-- Done: Potion Works' board, buttons, panels, map, garden, plants, bottles and gifts (tools/look/nature.py). Next: the shop's ornaments,
-  bed borders and the worms, then the other worlds one at a time.
+- Done: Potion Works' board, buttons, panels, map, garden, plants, bottles and gifts (tools/look/nature.py), ornaments, bed borders and worms
+  (tools/look/figures.py). Next: the other worlds one at a time, each in its own materials, starting with Tiny Railway.
 - Pieces: tools/look/render.py JOB SAMPLES (needs `pip install bpy pillow numpy`, about 25 minutes for all), then tools/look/build.py.
   The board is drawn by game/glass.js, square by square. The rules for this look are the `.w1` lines in game/index.html.
 

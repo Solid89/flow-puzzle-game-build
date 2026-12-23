@@ -23,4 +23,6 @@ def small(i,k): j=Image.new('RGBA',i.size,(0,0,0,0)); t=i.resize((round(i.width*
 for n in[f'{k}{i}' for k in('plant','bud') for i in range(1,13)]+['sprout']+[f'flask{i}' for i in range(1,21)]+['gift-'+k for k in('water','seeds','coins','chest','hint')]+['btn-'+k for k in('garden','shelf','shop','water','seeds','next','prev','play')]+['icon-sound','icon-mute','icon-swap','node-done','node-now','node-lock','home-sign','home-map']+['sky-'+k for k in('day','night','autumn','winter','spring')]: put(op(n) if n.startswith('home') else near(small(op(n),.72 if n=='sky-day' else .85)) if n.startswith('sky') else near(op(n),14 if n[:3] in('btn','nod') else 9),n,86)
 put(near(op('home-levels'),14),'btn-levels',86); put(op('ledge'),'ledge-1')
 for n in('road-bare','road-empty','road-full','garden','garden-spring','garden-autumn','garden-winter'): put(op(n).convert('RGB'),n,80)
+# ornaments, bed borders and worms
+for n in['orn-'+k for k in('gnome','gold','flamingo','snowman','lantern')]+['edge-'+k for k in('candy','gem','shell','caps','gear')]+[f'worm{i}' for i in range(1,11)]+['mound-back','mound-front']: put(near(op(n)),n,86)
 [j.result() for j in jobs]; print(sum(f.stat().st_size for f in A.iterdir() if f.stem.endswith('-1') or f.stem.startswith('glass') or f.stem=='back1')//1024,'KB')
