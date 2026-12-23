@@ -44,7 +44,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .dot.pop{animation:pop .42s}@keyframes pop{35%{transform:scale(1.25)}70%{transform:scale(.95)}}
 .valve{transform-origin:50%}.valve.no{animation:no .4s}@keyframes no{20%,60%{transform:translate(calc(var(--dx)*-9*var(--u)),calc(var(--dy)*-9*var(--u)))}40%,80%{transform:translate(calc(var(--dx)*6*var(--u)),calc(var(--dy)*6*var(--u)))}}
 #home{position:fixed;inset:0;background:#062129 url(art/backdrop.webp) center/cover;transition:opacity .3s,visibility .3s,transform .3s}
-#home.gone{opacity:0;visibility:hidden;transform:scale(1.06)}
+#home.gone{opacity:0;pointer-events:none;visibility:hidden;transform:scale(1.06)}
 #worlds{position:absolute;inset:0;display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:none;touch-action:pan-x pan-y;scrollbar-width:none}#worlds::-webkit-scrollbar{display:none}
 .world{flex:0 0 100%;display:grid;place-items:center;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .sheet{position:relative;isolation:isolate;width:calc(1000*var(--u));height:calc(1810*var(--u))}
@@ -141,6 +141,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
  <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
  <h1 class="a t serif" style="--x:60;--y:96;--w:880;--h:90;font-size:calc(80*var(--u));line-height:calc(90*var(--u))">Potion Works</h1>
  <div class="a t" id="tally" role="status" style="--x:60;--y:184;--w:880;--h:44;font-size:calc(34*var(--u))"></div>
+ <button class="a pic" id="sound" aria-label="Sound" style="--x:802;--y:82;--w:120;--h:120;background-image:url(art/icon-sound.webp)"></button>
  <div class="a" id="road" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip"><div id="track"><canvas id="roadshadow"></canvas><canvas id="roadliquid"></canvas><div id="nodes"></div></div></div></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
  <button class="a pic" id="sprout" data-to="-1" aria-label="Garden" style="--x:-22;--y:1524;--w:243;--h:252;background-image:url(art/btn-garden.webp)"><span class="a pic t" id="sow" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button><button class="a pic" id="shelf" aria-label="Potion shelf" style="--x:134;--y:1524;--w:243;--h:252;background-image:url(art/btn-shelf.webp)"><span class="a pic t" id="fresh" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button><button class="wide go t" id="go"></button><button class="a pic turn next" data-to="1" aria-label="Next world"></button>
@@ -150,6 +151,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 <script src="levels.js"></script>
 <script src="liquid.js"></script>
 <script src="putty.js"></script>
+<script src="sound.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

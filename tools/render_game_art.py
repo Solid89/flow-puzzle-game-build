@@ -370,6 +370,12 @@ def gifts():
     for n,f in (('water',drop),('seeds',seeds),('coins',coins),('chest',chest)): p=Piece(244,244,n); f(p); p.save('gift-'+n)
     def small(p): stem(p,[(122,150),(122,118)],9,'#6abf3a'); leaf(p,122,120,-150,40,24,'#74c93f'); leaf(p,122,120,-30,40,24,'#74c93f'); part(p,ell(p,122,154,0,32,11),'#6b3f1d',11,.1)
     for n,f in (('water',drop),('seeds',seeds),('garden',small)): p=Piece(270,280,n); p.slab(p.disc(122,122,84),18); p.carve(54,54,136,136,68,13,9,9,5,.3); f(p); p.save('btn-'+n)
+@piece
+def speaker():
+    cone=lambda d,k:d.polygon([(26*k,48*k),(42*k,48*k),(62*k,29*k),(62*k,91*k),(42*k,72*k),(26*k,72*k)],fill=255)
+    def on(d,k): cone(d,k); [d.arc([(62-r)*k,(60-r)*k,(62+r)*k,(60+r)*k],-48,48,fill=255,width=round(8*k)) for r in (24,41)]
+    def off(d,k): cone(d,k); [d.line([(76*k,y*k),(98*k,(120-y)*k)],fill=255,width=round(9*k)) for y in (48,72)]
+    for n,f in (('sound',on),('mute',off)): p=Piece(120,120,n); p.putty(p.drawn(f),soft=1.4,edge=2.4,tall=3); p.save('icon-'+n)
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True); 
     for k in (sys.argv[1:] or P): P[k]()

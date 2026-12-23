@@ -95,9 +95,9 @@ function move(e){
   if(moved){s.live=true;s.told=-1;
     const mine=new Set(s.path);
     G.paths=s.snap.paths.map((p,j)=>{if(j===s.j)return s.path.slice();const k=p.findIndex(c=>mine.has(c));return k<0?p:k<2?[]:p.slice(0,k)});
-    if(s.path.length>1&&done(s.j)&&!s.popped){s.popped=true;pop(s.j)}else if(!done(s.j))s.popped=false;
-    G.dirty=true;hud();if(full())return drop({pointerId:s.id})}
-  else if(typeof s.why=='number'&&s.told!==s.why){s.told=s.why;const v=document.querySelector(`.valve[data-c="${s.why}"]`);v.classList.remove('no');void v.offsetWidth;v.classList.add('no');
+    if(s.path.length>1&&done(s.j)&&!s.popped){s.popped=true;pop(s.j);Sound.fx('join',G.L.lines[s.j].color)}else if(!done(s.j))s.popped=false;
+    Sound.fx('flow',s.path.length,0,.05);G.dirty=true;hud();if(full())return drop({pointerId:s.id})}
+  else if(typeof s.why=='number'&&s.told!==s.why){s.told=s.why;Sound.fx('knock');const v=document.querySelector(`.valve[data-c="${s.why}"]`);v.classList.remove('no');void v.offsetWidth;v.classList.add('no');
     const [vx,vy]=G.valve[s.why],h=s.path[s.path.length-1],back=h===s.why+vx+vy*G.n;
     say(back?'Wrong way! Start from the other dot':'Valves only go the way the arrow points')}
 }
@@ -121,18 +121,25 @@ for(const t of ['touchmove','gesturestart','contextmenu','dblclick'])document.ad
 
 /* ---------- buttons ---------- */
 const free=()=>!stroke&&!open&&!home&&!G.won;
-$('undo').onclick=()=>{if(!free())return;const u=G.undo.pop();if(!u)return say('Nothing to undo');Object.assign(G,u,{dirty:true});clearTimeout(G.say);G.say=0;hud('undo');keep()};   // a star may come back here, but none is lost
-$('restart').onclick=()=>{if(!free())return;if(!G.moves&&!G.used&&!G.paths.some(p=>p.length))return;G.undo.push({...snap(),ms:G.ms,used:G.used});Object.assign(G,{paths:G.L.lines.map(()=>[]),moves:0,last:-1,ms:0,used:0,dirty:true});hud();keep()};
+$('undo').onclick=()=>{if(!free())return;const u=G.undo.pop();if(!u)return say('Nothing to undo');Sound.fx('undo');Object.assign(G,u,{dirty:true});clearTimeout(G.say);G.say=0;hud('undo');keep()};   // a star may come back here, but none is lost
+$('restart').onclick=()=>{if(!free())return;if(!G.moves&&!G.used&&!G.paths.some(p=>p.length))return;Sound.fx('wash');G.undo.push({...snap(),ms:G.ms,used:G.used});Object.assign(G,{paths:G.L.lines.map(()=>[]),moves:0,last:-1,ms:0,used:0,dirty:true});hud();keep()};
 $('hint').onclick=()=>{if(!free())return;
   if(!G.hints)return say('No hints left on this level');
   const same=(p,q)=>p.length==q.length&&(p.every((c,i)=>c===q[i])||p.every((c,i)=>c===q[q.length-1-i]));
   const bad=G.L.lines.map((l,j)=>j).filter(j=>!same(G.paths[j],G.L.lines[j].path));
   const j=bad.find(j=>!done(j))??bad[0],b=snap(),ans=G.L.lines[j].path,mine=new Set(ans);
   G.paths=G.paths.map((p,k)=>{if(k===j)return ans.slice();const q=p.findIndex(c=>mine.has(c));return q<0?p:q<2?[]:p.slice(0,q)});
-  G.hints--;G.used++;G.dirty=true;pop(j);G.hinting=true;commit(b,j);G.hinting=false};
+  Sound.fx('hint');G.hints--;G.used++;G.dirty=true;pop(j);G.hinting=true;commit(b,j);G.hinting=false};
 $('levels').onclick=()=>free()&&goHome();
-$('menu').onclick=()=>free()&&show('Menu',btn('Keep playing',close,1)+btn('Level map',goHome)+btn('How to play',()=>rules('all'))+'<claude-share hidden><button class="wide t">Share</button></claude-share>');
-$('pause').onclick=()=>free()&&show('Paused',`<p>Level ${G.L.level}  •  ${clock(G.ms)}</p>`+btn('Keep playing',close,1),'dark');
+$('menu').onclick=()=>free()&&menu();
+$('pause').onclick=()=>free()&&pause();
+
+document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.closest('#undo,#restart,#hint,#nodes,#beds,.lock'))Sound.fx('tap')},true);
+function sound(back){acts=[];const o={music:1,fx:1,...save.sound},flip=k=>()=>{save.sound={...o,[k]:o[k]?0:1};Sound.set(save.sound);keep();speaker();sound(back)};
+  show('Sound',btn(`Music: ${o.music?'on':'off'}`,flip('music'),o.music)+btn(`Sound effects: ${o.fx?'on':'off'}`,flip('fx'),o.fx)+btn('Back',back))}
+const speaker=()=>{const o=save.sound;$('sound').style.backgroundImage=`url(art/icon-${o&&!o.music&&!o.fx?'mute':'sound'}.webp)`};
+$('sound').onclick=()=>sound(close);
+const pause=()=>{acts=[];show('Paused',`<p>Level ${G.L.level}  •  ${clock(G.ms)}</p>`+btn('Keep playing',close,1)+btn('Sound',()=>sound(pause)),'dark')},menu=()=>{acts=[];show('Menu',btn('Keep playing',close,1)+btn('Level map',goHome)+btn('Sound',()=>sound(menu))+btn('How to play',()=>rules('all'))+'<claude-share hidden><button class="wide t">Share</button></claude-share>')};
 
 /* ---------- panels ---------- */
 let acts=[];
@@ -149,19 +156,19 @@ function rules(kind){acts=[];
   show(kind=='valve'?'New: one-way valve':'How to play',kind=='valve'?R.valve+'<p>Blocked? Start from the other dot.</p>':R.join+R.fill+(kind=='all'?R.valve:'')+R.star);
   $('panel').insertAdjacentHTML('beforeend',btn(kind=='all'?'Got it':'Start',()=>{if(kind!='all')save.seen[kind]=1;close();keep()},1))}
 function win(){
-  G.won=true;G.pulse=performance.now();const set=G.i/5|0,had=bottle(set),was=earned();const s=starsFor(G.moves),k=id(G.L),old=save.best[k],fast=old&&G.ms>=old.ms;
+  Sound.fx('win',0,120);G.won=true;G.pulse=performance.now();const set=G.i/5|0,had=bottle(set),was=earned();const s=starsFor(G.moves),k=id(G.L),old=save.best[k],fast=old&&G.ms>=old.ms;
   save.best[k]={stars:Math.max(s,old?.stars||0),ms:Math.min(G.ms,old?.ms??1/0)};keep();
   const got=bottle(set),now=earned(),fresh=now.kinds.find(k=>!was.kinds.includes(k)),loot=[fresh===undefined?'':`${PLANTS[fresh]} seed`,now.water>was.water?`+${now.water-was.water} water`:'',now.coins>was.coins?`+${now.coins-was.coins} coins`:''].filter(Boolean),
     cells=(loot.length?`<div class="gain"><img alt="" src="art/gift-${old?'coins':GIFT[gift(G.i)]}.webp"><p>${loot.join('<br>')}</p></div>`:'')+(got>had?`<div class="gain"><img class="flask" alt="" src="art/flask${set+1}.webp">${got>1?STAR:''}<p>${had?'Gold star for':'New potion:'}<br>${POTIONS[set]}${had?'':'!'}</p></div>`:''),prize=cells&&`<div id="prize">${cells}</div>`;
   const i=G.i,more=G.moves-G.L.lines.length,count=(n,w)=>n>0?`${n} ${w}${n>1?'s':''}`:'',cause=[count(more,'extra move'),count(G.used,'hint')].filter(Boolean).join(' and ');
   setTimeout(()=>{if(G.i!==i||!G.won)return;acts=[];const last=i==LEVELS.length-1;
     show(`Level ${G.L.level} complete!`,stars(0,'id="won"')+`<p id="why">${s==3?'Perfect!':`${cause}: ${3-s} star${s<2?'s':''} lost`}</p>${prize}<div class="score"><p>Moves<b>${G.moves}</b></p><p>Time<b>${clock(G.ms)}</b></p><p>Best time<b>${clock(save.best[k].ms)}</b></p></div>`
-      +(last?btn('See the next world',()=>{goHome();setTimeout(()=>home&&turn(1),900)},1):btn('Next level',()=>goHome(i+1),1))+btn('Play again',()=>{close();start(i)}));
+      +(last?btn('See the next world',()=>{goHome();setTimeout(()=>home&&turn(1),900)},1):btn('Next level',goHome,1))+btn('Play again',()=>{close();start(i)}));
     if(!fast&&old)$('panel').querySelector('.score p:last-child').firstChild.data='New best';
-    award([...$('won').querySelectorAll('.star')],s);if(prize){const me=award.n;setTimeout(()=>{const e=$('prize');if(award.n!=me||!e)return;e.style.opacity=1;if(calm.matches)return;const r=e.querySelector('img').getBoundingClientRect();
+    award([...$('won').querySelectorAll('.star')],s);if(prize){const me=award.n;setTimeout(()=>{const e=$('prize');if(award.n!=me||!e)return;e.style.opacity=1;Sound.fx('prize');if(calm.matches)return;const r=e.querySelector('img').getBoundingClientRect();
       e.animate([{transform:'scale(.2) rotate(-14deg)',opacity:0},{transform:'scale(1.18) rotate(5deg)',opacity:1,offset:.55},{transform:'none',opacity:1}],{duration:620,easing:'ease-out'});burst(r.left+r.width/2,r.top+r.height/2,24,260)},1900+(3-s)*750)}},Math.max(1250,G.lostAt+2300-performance.now()));
 }
-addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused','Potion shelf','My plants','Plant a seed'].includes(open))close()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&['Menu','Paused','Sound','Potion shelf','My plants','Plant a seed'].includes(open))close()});
 
 /* ---------- stars ---------- */
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),unit=()=>$('stage').offsetWidth/1000,rnd=(a,b)=>a+Math.random()*(b-a);
@@ -178,7 +185,7 @@ function burst(x,y,n,far){const d=document.createElement('div');d.style.cssText=
 // Star lost while playing: it leaps off its shelf to the middle of the board, shakes, cracks into five pieces and they
 // rain down the screen. The dull one stays behind. Touches go straight through, so play can carry on.
 function lose(e,k=0){
-  dull(e);G.lostAt=performance.now()+k*350;const [d,r]=loose(e,calm.matches?'<u></u>':PIECES.map(p=>`<u class="shard" style="clip-path:${p}"></u>`).join(''));if(calm.matches)return;
+  dull(e);G.lostAt=performance.now()+k*350;Sound.fx('crack',0,calm.matches?0:1060+k*350);const [d,r]=loose(e,calm.matches?'<u></u>':PIECES.map(p=>`<u class="shard" style="clip-path:${p}"></u>`).join(''));if(calm.matches)return;
   const u=unit(),S=$('stage').getBoundingClientRect(),x=S.left+(500+k*170)*u,y=S.top+720*u,Z=330*u/r.width,D=(innerHeight-y+260*u)/Z,at=r.width/100,wait=k*350;
   d.animate([{transform:'none'},{transform:`translate(${(x-r.left-r.width*.47)*.4}px,${(y-r.top-r.height*.485)*.25-60*u}px) scale(${Z*.7}) rotate(-20deg)`,offset:.45,easing:'ease-in-out'},{transform:`translate(${x-r.left-r.width*.47}px,${y-r.top-r.height*.485}px) scale(${Z})`}],{duration:520,delay:wait,fill:'both',easing:'ease-out'});
   [...d.children].forEach((p,i)=>{const a=(-90+72*i)*Math.PI/180,X=Math.cos(a),Y=Math.sin(a),w=rnd(-1,1),go=(x,y,r)=>`translate(${x*at}px,${y*at}px) rotate(${r}deg)`;
@@ -189,15 +196,15 @@ function lose(e,k=0){
 // Level complete: three stars slam into place. Then any that were lost work loose, drop off, bounce on the button and tumble away.
 function award(all,s){
   const me=++award.n,u=unit(),slow=calm.matches,later=(f,ms)=>setTimeout(()=>award.n==me&&open&&f(),ms),gap=slow?60:300,why=()=>$('why').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.12)',offset:.6},{opacity:1,transform:'none'}],{duration:slow?1:420,fill:'forwards'});
-  all.forEach((e,n)=>later(()=>{e.classList.add('hit','on');if(slow)return;const big=s==3&&n==2;
+  all.forEach((e,n)=>later(()=>{e.classList.add('hit','on');Sound.fx('star',n,slow?0:250);if(slow)return;const big=s==3&&n==2;
     e.querySelector('i').animate([{transform:'scale(3.4) rotate(-50deg)',opacity:0},{transform:'scale(1)',opacity:1,offset:.45,easing:'ease-out'},{transform:'scale(.84)',offset:.6},{transform:'scale(1.1)',offset:.8},{transform:'none'}],{duration:560,easing:'cubic-bezier(.6,0,1,.7)'});
     later(()=>{const r=e.getBoundingClientRect();burst(r.left+r.width*.47,r.top+r.height*.48,big?34:10,big?330:140);if(big)why()},250)},250+n*gap));
   const t0=250+3*gap+(slow?300:620);if(s==3&&slow)later(why,t0);
-  for(let k=0;k<3-s;k++)later(()=>{const e=all[2-k],[d,r]=loose(e,'<u></u>');dull(e);if(!k)why();if(slow)return;
+  for(let k=0;k<3-s;k++)later(()=>{const e=all[2-k],[d,r]=loose(e,'<u></u>');dull(e);Sound.fx('fall');if(!k)why();if(slow)return;
     const go=$('panel').querySelector('.go').getBoundingClientRect(),dir=k?-1:1,land=go.top+22*u-r.top-r.height*.86,out=innerHeight-r.top+60*u,T=(x,y,a)=>({transform:`translate(${x*dir*u}px,${y}px) rotate(${a*dir}deg)`});
     d.animate([{...T(0,0,0)},{...T(0,0,-9),offset:.05},{...T(0,0,11),offset:.1},{...T(0,0,-14),offset:.15},{...T(4,3*u,19),offset:.2},{...T(12,16*u,44),offset:.26},{...T(10,14*u,33),offset:.31},{...T(12,17*u,41),offset:.36,easing:'cubic-bezier(.6,0,1,.7)'},
       {...T(30,land,150),offset:.55,easing:'cubic-bezier(0,.4,.5,1)'},{...T(110,land-150*u,250),offset:.7,easing:'cubic-bezier(.5,0,1,.6)'},{...T(240,out,470)}],{duration:2000,fill:'both'}).onfinish=()=>d.remove();
-    later(()=>{burst(r.left+r.width/2+30*dir*u,go.top+18*u,8,110);$('panel').animate([{transform:'none'},{transform:`translateY(${7*u}px)`},{transform:'none'}],{duration:180})},1100)},t0+k*750);
+    later(()=>{Sound.fx('land');burst(r.left+r.width/2+30*dir*u,go.top+18*u,8,110);$('panel').animate([{transform:'none'},{transform:`translateY(${7*u}px)`},{transform:'none'}],{duration:180})},1100)},t0+k*750);
 }
 award.n=0;
 
@@ -206,8 +213,7 @@ const POTIONS=['Dragon Fizz','Moon Milk','Fern Tonic','Bottled Sun','Whisper Win
 const bottle=k=>{const b=LEVELS.slice(k*5,k*5+5).map(l=>save.best[id(l)]);return b.every(Boolean)?b.every(x=>x.stars==3)?2:1:0},shelfFull=()=>POTIONS.filter((_,k)=>bottle(k)).length;
 function about(k){const L=LEVELS.slice(k*5,k*5+5),b=bottle(k),n=L.reduce((a,l)=>a+(save.best[id(l)]?.stars||0),0);
   return b==2?`${POTIONS[k]}: all 15 stars!`:b?`${POTIONS[k]}: ${n} of 15 stars. Get all 15 for a gold star`:`Finish levels ${k*5+1} to ${k*5+5} to win this potion`}
-function shelf(){acts=[];next=null;clearTimeout(wait);wait=0;   // looking at the shelf stops the next level from opening by itself
-  save.shelf=shelfFull();keep();badge();
+function shelf(){acts=[];save.shelf=shelfFull();keep();badge();
   show('Potion shelf',`<p>${shelfFull()} of ${POTIONS.length} collected</p>`+[[0,1,2],[3,4,5,6],[7,8,9]].map(r=>`<div class="ledge">${r.map(k=>{const b=bottle(k);return`<button data-k="${k}" class="${b?'':'none'}" aria-label="${about(k)}"><img alt="" src="art/flask${k+1}.webp">${b>1?STAR:''}</button>`}).join('')}</div>`).join('')+`<p id="about">${about(Math.min(shelfFull(),POTIONS.length-1))}</p>`+btn('Back',close,1));}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)write('about',about(+b.dataset.k))});
 function badge(){const n=shelfFull()-(save.shelf||0);$('fresh').hidden=n<1;write('fresh',Math.max(n,0));
@@ -230,10 +236,10 @@ function bed(i){const b=beds()[i],e=$('beds').children[i],w=waiting(),can=!b&&w.
   if(b){const s=grown(b),[a,z]=need(b[0]),from=s?a:0,to=s?z:a;h=`<img class="s${s}" alt="" src="art/${picture(b)}.webp" style="animation-delay:${-i*1.7}s">`+(s<2?`<span class="pips">${[...Array(to-from)].map((_,k)=>`<i class="${k<b[1]-from?'on':''}"></i>`).join('')}</span>`:'')}
   if(e.was!==h){e.was=h;e.innerHTML=h}e.classList.toggle('can',can);e.setAttribute('aria-label',b?`${PLANTS[b[0]]}, ${left(b)?drops(left(b))+' to bloom':'in full bloom'}`:i==GOLD?'Gold bed, empty':'Empty bed')}
 function garden(){PLANTS.forEach((_,i)=>bed(i));gsay();badge()}
-function plant(i,k){beds()[i]=[k,0];keep();garden();gsay('Planted! Tap it to water it');const e=$('beds').children[i];if(calm.matches)return;sparks(e,12,120);
+function plant(i,k){Sound.fx('plant');beds()[i]=[k,0];keep();garden();gsay('Planted! Tap it to water it');const e=$('beds').children[i];if(calm.matches)return;sparks(e,12,120);
   e.querySelector('img').animate([{transform:'scale(.1)'},{transform:'scale(1.25)',offset:.6},{transform:'none'}],{duration:560,easing:'ease-out'})}
-function pour(i){const b=beds()[i],s=grown(b),e=$('beds').children[i];b[1]++;keep();badge();
-  const show=()=>{bed(i);const now=grown(b);if(!thirsty()||!water()||now>s)gsay(now==2&&s<2?`${PLANTS[b[0]]} is in full bloom!`:now>s?`${PLANTS[b[0]]} is growing!`:!water()?'Out of water. Win more in levels':'');
+function pour(i){const b=beds()[i],s=grown(b),e=$('beds').children[i];b[1]++;keep();badge();Sound.fx('pour');
+  const show=()=>{bed(i);const now=grown(b);if(now>s)Sound.fx(now==2?'bloom':'grow');if(!thirsty()||!water()||now>s)gsay(now==2&&s<2?`${PLANTS[b[0]]} is in full bloom!`:now>s?`${PLANTS[b[0]]} is growing!`:!water()?'Out of water. Win more in levels':'');
     if(calm.matches)return;const im=e.querySelector('img');if(now>s){sparks(e,now==2?30:16,now==2?230:150);im.animate([{transform:'scale(.45,.3)'},{transform:'scale(1.12,1.22)',offset:.55},{transform:'scale(.97,.95)',offset:.78},{transform:'none'}],{duration:760,easing:'ease-out'})}
     else im.animate([{transform:'none'},{transform:'scale(1.07,.9)'},{transform:'scale(.97,1.08)'},{transform:'none'}],{duration:380})};
   if(calm.matches)return show();
@@ -267,8 +273,8 @@ pages.insertAdjacentHTML('beforeend',WORLDS.map((w,i)=>i?`<div class="world" id=
  <button class="a pic lock" aria-label="${w} is locked"></button>
  <button class="a pic turn prev" data-to="${i-1}" aria-label="Previous world"></button><button class="wide t back" data-to="0">Back to ${WORLDS[0]}</button>${i<WORLDS.length-1?`<button class="a pic turn next" data-to="${i+1}" aria-label="Next world"></button>`:''}
 </div></div>`:'').join(''));
-pages.addEventListener('scroll',()=>{const was=page;page=Math.round(pages.scrollLeft/pages.clientWidth)-1;if(was&&!page)roadDirty=true;if(page){next=null;clearTimeout(wait);wait=0}pages.classList.toggle('grow',page<0)},{passive:true});
-pages.addEventListener('click',e=>{const b=e.target.closest('[data-to],.lock');if(!b)return;if(b.dataset.to)return turn(+b.dataset.to);b.classList.remove('no');void b.offsetWidth;b.classList.add('no')});
+pages.addEventListener('scroll',()=>{const was=page;page=Math.round(pages.scrollLeft/pages.clientWidth)-1;if(was&&!page)roadDirty=true;pages.classList.toggle('grow',page<0)},{passive:true});
+pages.addEventListener('click',e=>{const b=e.target.closest('[data-to],.lock');if(!b)return;if(b.dataset.to)return turn(+b.dataset.to);Sound.fx('knock');b.classList.remove('no');void b.offsetWidth;b.classList.add('no')});
 function gates(){const n=LEVELS.filter(l=>save.best[id(l)]).length,all=n==LEVELS.length,w=$('world2');write('sub2',`World 2  •  ${all?'Opening soon':'Locked'}`);write('need2',all?`You did it! ${WORLDS[1]} is still being built`:`Finish all ${LEVELS.length} levels of ${WORLDS[0]} to open`);write('toopen',all?'':`${n} of ${LEVELS.length} finished`);w.querySelector('.lock').hidden=all}
 
 /* ---------- main page: the level map ---------- */
@@ -276,7 +282,7 @@ function gates(){const n=LEVELS.filter(l=>save.best[id(l)]).length,all=n==LEVELS
 const spots=LEVELS.length,stops=2*(spots-1),rows=(stops/3|0)+1,goal=()=>Math.min(stops,2*doneCount()),trail=[...Array(stops+1)].map((_,k)=>{const r=k/3|0,c=k%3;return(rows-1-r)*3+(r%2?2-c:c)});
 // Only the stretch in the window (1154 tall) and a margin is drawn, so a long map costs no more than a short one.
 const EDGE=31,tall=rows*270+2*EDGE,BAND=Math.min(tall,1154+2*330),map=new Liquid($('roadliquid'),$('roadshadow'),EDGE,872,BAND),doneCount=()=>{let i=0;while(i<LEVELS.length&&save.best[id(LEVELS[i])])i++;return i};
-let bandTop=-1,flow=0,reach=-1,next=null,wait=0,roadDirty=true,page=0; // squares the potion has reached; medallion it has reached; level to open when it arrives
+let bandTop=-1,flow=0,reach=-1,roadDirty=true,page=0; // squares the potion has reached; medallion it has reached
 const ready=i=>i===0||!!save.best[id(LEVELS[i-1])]||!!save.best[id(LEVELS[i])];
 function tally(t){clearTimeout(tally.t);const n=LEVELS.reduce((a,l)=>a+(save.best[id(l)]?.stars||0),0);write('tally',t||`World 1  •  ${n} of ${LEVELS.length*3} stars`);if(t)tally.t=setTimeout(tally,2400)}
 const made=[];
@@ -285,30 +291,29 @@ function nodes(){ // medallions light up when the potion gets to them
   const box=$('nodes');for(let i=0;i<spots;i++){const c=trail[i*2],L=LEVELS[i],b=save.best[id(L)],k=b&&(i<=got||i>doneCount())?'done':i<=got?'now':'lock';
     const html=`<button class="node t ${k}" data-i="${i}" style="--x:${EDGE+(c%3+.5)*270};--y:${EDGE+((c/3|0)+.5)*270}" aria-label="Level ${L.level}${k=='lock'?', locked':b?`, ${b.stars} of 3 stars`:''}"><b class="serif">${L.level}</b>${stars(b?b.stars:0)}${i%5==4?`<img class="hang${bottle(i/5|0)?'':' none'}" alt="" src="art/flask${(i+1)/5}.webp">`:''}${b?'':`<img class="gift" alt="" src="art/gift-${GIFT[gift(i)]}.webp">`}</button>`;
     if(made[i]===html)continue;made[i]=html;const t=document.createElement('template');t.innerHTML=html;box.children[i]?box.children[i].replaceWith(t.content):box.append(t.content)}
-  const e=$('nodes').children[got];if(!first&&e&&!calm.matches){e.animate([{transform:'scale(.7)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:480,easing:'ease-out'});sparks(e,16,190)}
+  const e=$('nodes').children[got];if(!first&&e)Sound.fx('node');if(!first&&e&&!calm.matches){e.animate([{transform:'scale(.7)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:480,easing:'ease-out'});sparks(e,16,190)}
 }
 $('track').style.height=`calc(${tall}*var(--u))`;for(const c of [map.c,map.sc])c.style.height=`calc(${BAND}*var(--u))`;
 // keep the end of the potion in the middle of the window
 function look(){const a=trail[Math.floor(flow)],b=trail[Math.min(stops,Math.ceil(flow))],y=c=>(c/3|0)*270+135,f=flow%1;$('road').scrollTop=(24+EDGE+y(a)+(y(b)-y(a))*f)*unit()-$('road').clientHeight/2}
 const half=()=>!G.won&&G.paths.some(p=>p.length);
 const suggest=()=>{const d=doneCount();if(half())return G.i;if(d<LEVELS.length)return d;let w=0;LEVELS.forEach((l,i)=>{if(save.best[id(l)].stars<save.best[id(LEVELS[w])].stars)w=i});return w};
-function goHome(then){
-  close();home=true;$('home').className='';$('stage').inert=true;pages.scrollLeft=pages.clientWidth;gates();garden();reach=-1;next=typeof then=='number'?then:null;wait=0;roadDirty=true;
+function goHome(){
+  close();home=true;$('home').className='';$('stage').inert=true;pages.scrollLeft=pages.clientWidth;gates();garden();reach=-1;roadDirty=true;
   const to=goal();if(calm.matches||flow>to)flow=to;nodes();tally();look();
   const i=suggest();write('go',half()?`Continue level ${LEVELS[i].level}`:save.best[id(LEVELS[i])]?`Replay level ${LEVELS[i].level}`:`Play level ${LEVELS[i].level}`);
 }
 function enter(i){
-  if(i!==G.i||G.won)start(i);home=false;next=null;$('home').className='gone';$('stage').inert=false;close();prev=performance.now();G.dirty=true;
+  if(i!==G.i||G.won)start(i);home=false;$('home').className='gone';$('stage').inert=false;close();prev=performance.now();G.dirty=true;
   const intro=G.L.valves.length?'valve':'draw';if(!save.seen[intro])rules(intro);
 }
-$('go').onclick=()=>enter(next??suggest());
+$('go').onclick=()=>enter(suggest());
 $('nodes').addEventListener('click',e=>{const b=e.target.closest('.node');if(!b)return;const i=+b.dataset.i;if(LEVELS[i]&&ready(i))return enter(i);
-  b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tally(`Finish level ${LEVELS[i-1].level} first`)});
+  b.classList.remove('no');void b.offsetWidth;b.classList.add('no');Sound.fx('knock');tally(`Finish level ${LEVELS[i-1].level} first`)});
 let roadDrawn=0;const TRAIL=Liquid.curve(trail,3,810);
 function road(now,dt){
   if(page)return;
-  const to=goal(),moving=flow<to;if(moving){flow=Math.min(to,flow+dt/520*Math.max(1,(to-flow)/1.6));nodes();look();if(flow>=to){save.flow=flow;keep()}}
-  else if(next!==null&&!wait)wait=setTimeout(()=>{wait=0;if(home&&next!==null)enter(next)},650);
+  const to=goal(),moving=flow<to;if(moving){flow=Math.min(to,flow+dt/520*Math.max(1,(to-flow)/1.6));nodes();look();Sound.fx('stream',0,0,.11);if(flow>=to){save.flow=flow;keep()}}
   const at=Math.round(Math.max(0,Math.min(tall-BAND,$('road').scrollTop/unit()-24+577-BAND/2)));
   if(bandTop<0||Math.abs(at-bandTop)>110||at!=bandTop&&(at==0||at==tall-BAND)){bandTop=at;roadDirty=true;for(const c of [map.c,map.sc])c.style.top=`calc(${at}*var(--u))`}
   if(!moving&&!roadDirty&&(calm.matches||now-roadDrawn<32))return;
@@ -332,7 +337,7 @@ function aim(j){ // squares the tube should run through, and how far along them 
 }
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=Math.min(100,now-prev);prev=now;
+  const dt=Math.min(100,now-prev);prev=now;Sound.scene(!home,open=='Paused');
   if(home)return road(now,dt);
   if(!open&&!G.won&&!document.hidden)G.ms+=dt;
   const t=clock(G.ms);if($('time').textContent!==t)$('time').textContent=t;
@@ -355,6 +360,7 @@ addEventListener('pagehide',keep);document.addEventListener('visibilitychange',(
 window.claude?.hot?.snapshot?.(state);
 function boot(d){
   if(d&&d.now)save={...save,...d};
+  Sound.set(save.sound);speaker();
   const w=save.now,i=w?LEVELS.findIndex(L=>id(L)==w.id):-1,L=LEVELS[i];
   // only bring back a half-played board if it still fits the level
   const fits=L&&(w.board?w.board==board(L):i==0)&&Array.isArray(w.paths)&&w.paths.length==L.lines.length&&w.paths.every((p,j)=>!p.length||[L.lines[j].path[0],L.lines[j].path[L.lines[j].path.length-1]].includes(p[0]));
