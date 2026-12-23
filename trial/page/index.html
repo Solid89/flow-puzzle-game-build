@@ -22,11 +22,11 @@ main::before{content:"";position:absolute;z-index:-1;inset:0 -60vw;border:0 soli
 main>*{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u))}
 main button{border:0;border-radius:50%;background:none;padding:0}
 main button:active{background:#0a1f2255}
-.num{display:flex;justify-content:center}.num i{width:calc(34*var(--u));height:calc(80*var(--u));background:url(digits.webp) calc((var(--d)*-60 - 13)*var(--u)) 0/calc(660*var(--u)) 100%;filter:drop-shadow(calc(3*var(--u)) calc(5*var(--u)) calc(4*var(--u)) #000b)}
-.num .c{--d:10;width:calc(22*var(--u));background-position-x:calc(-619*var(--u))}
-.off{background-image:url(dull.webp);background-size:calc(360*var(--u)) calc(120*var(--u));opacity:0;transition:opacity .5s}.off.on{opacity:1}
+.num{display:flex;justify-content:center}.num i{width:calc(41*var(--u));height:calc(110*var(--u));background:url(digits.webp) calc((var(--d)*-80 - 19.5)*var(--u)) 0/calc(880*var(--u)) 100%;filter:drop-shadow(calc(3*var(--u)) calc(5*var(--u)) calc(4*var(--u)) #000b)}
+.num .c{--d:10;width:calc(24*var(--u));background-position-x:calc(-828*var(--u))}
+.off{background-image:url(dull.webp);background-size:calc(328*var(--u)) calc(122*var(--u));opacity:0;transition:opacity .5s}.off.on{opacity:1}
 #bar{background:url(bar.webp) 0 0/calc(920*var(--u)) 100% no-repeat;transition:width .25s}
-#note{text-align:center;font-size:calc(29*var(--u));letter-spacing:.03em;text-shadow:0 calc(3*var(--u)) calc(5*var(--u)) #0009}
+#note{text-align:center;font-size:calc(36*var(--u));letter-spacing:.03em;text-shadow:0 calc(3*var(--u)) calc(5*var(--u)) #0009}
 #both{height:calc(100% - var(--top));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;justify-items:center;align-content:center;max-width:1000px;margin:auto}
 figure{display:grid;gap:8px;text-align:center}figure img{max-width:100%;max-height:calc(100dvh - var(--top) - 60px);border-radius:14px;box-shadow:0 8px 22px #0007}
 [hidden]{display:none!important}
@@ -35,19 +35,19 @@ figure{display:grid;gap:8px;text-align:center}figure img{max-width:100%;max-heig
 <body>
 <nav role="tablist"><button role="tab" id="t0" aria-selected="true">Play new look</button><button role="tab" id="t1" aria-selected="false">Side by side</button></nav>
 <main id="game">
- <div class="num" id="time" role="timer" style="--x:58;--y:294;--w:236;--h:80"></div>
- <div class="num" id="moves" style="--x:706;--y:294;--w:236;--h:80"></div>
- <div class="off" id="s2" style="--x:553;--y:215;--w:127;--h:120;background-position-x:calc(-233*var(--u))"></div>
- <div class="off" id="s1" style="--x:320;--y:215;--w:127;--h:120"></div>
- <canvas id="board" width="1008" height="1008" style="--x:80;--y:480;--w:840;--h:840"></canvas>
- <div id="bar" style="--x:40;--y:1370;--w:0;--h:110"></div>
- <div id="note" role="status" style="--x:0;--y:1487;--w:1000;--h:44"></div>
- <button id="undo" aria-label="Undo" style="--x:61;--y:1540;--w:164;--h:164"></button>
- <button id="hint" aria-label="Hint" style="--x:299;--y:1540;--w:164;--h:164"></button>
- <button id="restart" aria-label="Restart" style="--x:537;--y:1540;--w:164;--h:164"></button>
- <button id="levels" aria-label="Levels" style="--x:775;--y:1540;--w:164;--h:164"></button>
- <button id="menu" aria-label="Menu" style="--x:46;--y:40;--w:124;--h:124"></button>
- <button id="pause" aria-label="Pause" style="--x:830;--y:40;--w:124;--h:124"></button>
+ <div class="num" id="time" role="timer" style="--x:32;--y:303;--w:252;--h:110"></div>
+ <div class="num" id="moves" style="--x:716;--y:303;--w:252;--h:110"></div>
+ <div class="off" id="s2" style="--x:559;--y:254;--w:105;--h:122;background-position-x:calc(-223*var(--u))"></div>
+ <div class="off" id="s1" style="--x:336;--y:254;--w:105;--h:122"></div>
+ <canvas id="board" width="1008" height="1008" style="--x:80;--y:540;--w:840;--h:840"></canvas>
+ <div id="bar" style="--x:40;--y:1430;--w:0;--h:110"></div>
+ <div id="note" role="status" style="--x:0;--y:1541;--w:1000;--h:50"></div>
+ <button id="undo" aria-label="Undo" style="--x:53;--y:1602;--w:180;--h:180"></button>
+ <button id="hint" aria-label="Hint" style="--x:291;--y:1602;--w:180;--h:180"></button>
+ <button id="restart" aria-label="Restart" style="--x:529;--y:1602;--w:180;--h:180"></button>
+ <button id="levels" aria-label="Levels" style="--x:767;--y:1602;--w:180;--h:180"></button>
+ <button id="menu" aria-label="Menu" style="--x:36;--y:38;--w:136;--h:136"></button>
+ <button id="pause" aria-label="Pause" style="--x:828;--y:38;--w:136;--h:136"></button>
 </main>
 <section id="both" hidden><figure><img src="old.webp" alt="The level in the current look, one line left to draw">Current</figure><figure><img src="new.webp" alt="The same level in the new look, one line left to draw">New</figure></section>
 <script>
@@ -61,14 +61,14 @@ const near=(a,b)=>Math.abs(a-b)==N||Math.abs(a-b)==1&&(a/N|0)==(b/N|0),side=(a,b
 const digits=(e,t)=>{if(e.dataset.t===t)return;e.dataset.t=t;e.setAttribute('aria-label',t);e.innerHTML=[...t].map(c=>c==':'?'<i class="c"></i>':`<i style="--d:${c}"></i>`).join('')};
 function key(p,i){const c=p[i],a=i?side(c,p[i-1]):'',b=i<p.length-1?side(c,p[i+1]):'';if(!a||!b)return(dot[c]!==undefined?'o':'t')+(a||b);const k=[a,b].sort().join('');return{LR:c%3?'H':'h',DU:c%3?'V':'v',DR:'RD',DL:'LD',LU:'LU',RU:'RU'}[k]}
 function put(j,k,c,x0=0,y0=0,w=1,h=1,a=1){const i=KEYS.indexOf(k),X=c%N,Y=c/N|0;g.globalAlpha=a;g.drawImage(strip,(i+x0)*C,(j+y0)*C,w*C,h*C,(X+x0)*C,(Y+y0)*C,w*C,h*C);g.globalAlpha=1}
-function draw(now){let busy=false;g.drawImage(table,96,576,1008,1008,0,0,1008,1008);
+function draw(now){let busy=false;g.drawImage(table,96,648,1008,1008,0,0,1008,1008);
   LINES.forEach((l,j)=>{for(const c of[l.path[0],l.path.at(-1)])put(j,'o',c)});
   paths.forEach((p,j)=>{if(p.length<2)return;p.forEach((c,i)=>{const t=Math.min(1,(now-(born[c]||0))/90);if(t<1&&i==p.length-1&&!calm){busy=true;const d=side(c,p[i-1]),k=key(p,i);if(d=='L')put(j,k,c,0,0,t,1);else if(d=='R')put(j,k,c,1-t,0,t,1);else if(d=='U')put(j,k,c,0,0,1,t);else put(j,k,c,0,1-t,1,t)}else put(j,key(p,i),c)})});
   if(glimpse){const t=(now-glimpse.t)/2400;if(t>1)glimpse=null;else{busy=true;const p=glimpse.p,a=.55*Math.min(1,t*6,(1-t)*4),q=paths[glimpse.j];paths[glimpse.j]=p;p.forEach((c,i)=>{if(dot[c]===undefined)put(glimpse.j,key(p,i),c,0,0,1,1,a)});paths[glimpse.j]=q}}
   // the soft shadow of the tray's edge falls on the drawn squares too, and its front rim stands before them
   g.save();g.beginPath();for(const c of new Set([...paths.filter(p=>p.length>1).flat(),...Object.keys(dot).map(Number)]))g.rect(c%N*C,(c/N|0)*C,C,C);g.clip();g.globalCompositeOperation='multiply';if(shade.width)g.drawImage(shade,0,0,1008,1008);g.restore();
   if(won&&!calm){const t=(now-won)/1500;if(t<1){busy=true;g.globalCompositeOperation='lighter';paths.forEach(p=>{const f=t*(p.length+1)-1,i=Math.max(0,Math.min(p.length-1,Math.floor(f))),k=Math.max(0,Math.min(1,f-i)),a=p[i],b=p[Math.min(p.length-1,i+1)],x=((a%N)*(1-k)+(b%N)*k+.5)*C,y=(((a/N|0))*(1-k)+(b/N|0)*k+.5)*C-16,q=g.createRadialGradient(x,y,2,x,y,44);q.addColorStop(0,'#fffc');q.addColorStop(.35,'#fff6');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(x-44,y-44,88,88)});g.globalCompositeOperation='source-over'}}
-  g.drawImage(table,96,1566,1008,18,0,990,1008,18);
+  g.drawImage(table,96,1638,1008,18,0,990,1008,18);
   return busy}
 function hud(t){const f=new Set(paths.filter(p=>p.length>1).flat()).size;$('bar').style.setProperty('--w',f?40+f/49*860:0);$('note').textContent=t||(won?'Level complete!':`${f} of 49 squares  •  ${paths.filter((_,j)=>done(j)).length} of ${LINES.length} colors`);digits($('moves'),String(moves));$('s2').classList.toggle('on',moves>LINES.length||hinted);$('s1').classList.toggle('on',moves>LINES.length+3||hinted&&moves>LINES.length)}
 const at=e=>{const r=$('board').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*N,y=(e.clientY-r.top)/r.height*N;return x<0||y<0||x>=N||y>=N?-1:(y|0)*N+(x|0)};

@@ -9,7 +9,7 @@ for j,l in enumerate(L):
     for i,k in enumerate(K): s.paste(cut(f"c{l['color']}-{k}"),(i*C,j*C))
 s.save(P+'strip.webp',quality=90,method=6)
 bg=Image.open(H+'out/bg.png').convert('RGB'); bg.save(P+'bg.webp',quality=90,method=6)
-b=np.asarray(bg.crop((96,576,1104,1584)).filter(ImageFilter.GaussianBlur(5)),float)+2; e=np.asarray(Image.fromarray(np.tile(np.asarray(cut('c5-empty')),(7,7,1))).filter(ImageFilter.GaussianBlur(5)),float)+2
+b=np.asarray(bg.crop((96,648,1104,1656)).filter(ImageFilter.GaussianBlur(5)),float)+2; e=np.asarray(Image.fromarray(np.tile(np.asarray(cut('c5-empty')),(7,7,1))).filter(ImageFilter.GaussianBlur(5)),float)+2
 r=np.clip(b/e,0,1).mean(2); r[975:]=r[974]; print('shade by square',[[round(float(r[y*C+30:y*C+114,x*C+30:x*C+114].mean()),2) for x in range(7)] for y in range(7)])
 Image.fromarray((r*255).astype('uint8')).convert('RGB').save(P+'shade.webp',quality=85)
 for n in('dull','bar'): Image.open(H+f'out/{n}.png').convert('RGB').save(P+n+'.webp',quality=90,method=6)

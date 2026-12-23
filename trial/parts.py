@@ -1,5 +1,5 @@
 exec(open('scene.py').read())
-N=7; C=840/N; BX,BY=80,480; RT=.205*C; ZT=26        # line radius, height of the tile tops
+N=7; C=840/N; BX,BY=80,540; RT=.205*C; ZT=26        # line radius, height of the tile tops
 def cell(c): return BX+(c%N+.5)*C, BY+(c//N+.5)*C
 def star(x,y,R,z0,h,m):      # cut gold star with softened edges
     P=[(math.sin(k*math.pi/5)*(R if k%2==0 else R*.52),math.cos(k*math.pi/5)*(R if k%2==0 else R*.52)) for k in range(10)]; V=[(a/100,b/100,0) for a,b in P]+[(a/100,b/100,h*.32/100) for a,b in P]+[(0,0,h/100),(0,0,0)]
@@ -39,11 +39,11 @@ def line(j,P,seed=0):
     W=way(P); tube(W,RT*.9,ZT+RT,LIQ[j],res=12); tube(W,RT,ZT+RT,glass,res=12); bubbles(j,P,random.Random(seed))
 flat=mat('flat','#164850',.32,Coat_Weight=.3,Coat_Roughness=.1)
 def screen(title='Potion Works'):
-    table_(); frame(500,108,560,124,40,18,walnut_x,28); text(title,500,90,42,12,12,ivory); text('World 1  ·  Level 11',500,131,19,12,5,ivory,.7,1.12)
-    button(108,108,62,i_menu); button(892,108,62,i_pause)
-    frame(176,316,236,140,34,16,walnut_x,26); frame(824,316,236,140,34,16,walnut_x,26); frame(500,312,370,164,38,17,walnut_x,28)
-    text('TIME',176,284,20,12,5,ivory,.7,1.15); text('MOVES',824,284,20,12,5,ivory,.7,1.15); text('6 moves in 3:00',500,356,18,12,4,ivory,.6,1.1)
-    frame(500,900,924,924,58,36,walnut_y,62,well)
+    table_(); frame(500,106,570,146,42,18,walnut_x,28); text(title,500,80,51,12,13,ivory); text('World 1  ·  Level 11',500,135,26,12,6,ivory,.9,1.08)
+    button(104,106,68,i_menu); button(896,106,68,i_pause)
+    frame(158,336,272,194,40,16,walnut_x,26); frame(842,336,272,194,40,16,walnut_x,26); frame(500,336,384,194,40,17,walnut_x,28)
+    text('TIME',158,287,27,12,6,ivory,.9,1.12); text('MOVES',842,287,27,12,6,ivory,.9,1.12); text('6 moves in 3:00',500,393,25,12,5,ivory,.8,1.06)
+    frame(500,960,924,924,58,36,walnut_y,62,well)
     for c in range(N*N): x,y=cell(c); plate([rr(x,y,C-9,C-9,20)],4,ZT-4,8,flat)
-    frame(500,1428,860,74,37,13,walnut_x,30)
-    for x,i,n in((143,i_undo,'Undo'),(381,i_hint,'Hint'),(619,i_restart,'Restart'),(857,i_levels,'Levels')): button(x,1622,82,i); text(n,x,1744,24,0,6,ivory,.8,1.08)
+    frame(500,1488,860,74,37,13,walnut_x,30)
+    for x,i in((143,i_undo),(381,i_hint),(619,i_restart),(857,i_levels)): button(x,1692,90,i)
