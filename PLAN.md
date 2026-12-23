@@ -33,7 +33,15 @@ Adds to DESIGN.md; where the two differ, this file is newer.
 - Music and sound effects (game/sound.js), made in code and composed as it plays, each with its own switch: calm and natural,
   never grating or childish. All in D major pentatonic, so effects fit the music.
 - Star animations, the level map, and pages for the other nine worlds (locked, showing their approved art).
+- Seasons and night for the garden (`SKIES`), opened by the stars of all worlds together: night and real time 15, autumn 40,
+  winter 80, spring 130. Summer daytime is the start.
+- Tiny Railway, all 100 levels, laid out by size like Potion Works. Its rule is the bridge: one line goes straight over it left-right,
+  another straight under it up-down, both must be used, and lines cannot turn on it. 1 to 4 bridges a level (tools/gen_bridges.cpp).
+  Painted wooden lines, oak and grass, 20 train cars to collect, and its own garden with 12 new plants. Water and coins are shared.
+- `SETS` in game/game.js lists the playable worlds. Pictures of world 2 are named name-2 (render with W=2).
+
+## Before release
+- Remove the "Try it early (for testing)" button (`#peek`, `save.peek`): it opens Tiny Railway before Potion Works is finished.
 
 ## Next, one checkpoint at a time
-1. Seasons and day/night for the garden.
-2. Tiny Railway (bridges).
+1. Prism Caves (world 3).

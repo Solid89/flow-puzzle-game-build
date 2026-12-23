@@ -54,11 +54,11 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .lock{--x:324;--y:830;--w:397;--h:412;background-image:url(art/node-lock.webp),radial-gradient(circle at 44.4% 42.8%,#04141bd9 33%,#0000 35%);border-radius:50%}.lock.no{animation:shy .4s}
 .need{white-space:normal;font-size:calc(46*var(--u));line-height:1.35}
 .back{position:absolute;left:calc(130*var(--u));top:calc(1552*var(--u));width:calc(700*var(--u));height:calc(180*var(--u));margin:0;padding:0 calc(20*var(--u)) calc(30*var(--u)) 0}
-#road{contain:strict;overflow:hidden auto;touch-action:pan-x pan-y;overscroll-behavior:auto contain;scrollbar-width:none}#road::-webkit-scrollbar{display:none}
-#strip{padding:calc(24*var(--u)) 0;background:url(art/slate.webp) 0 100%/100% auto repeat-y}#track{position:relative}
+:is(#road,#road2){contain:strict;overflow:hidden auto;touch-action:pan-x pan-y;overscroll-behavior:auto contain;scrollbar-width:none}#road::-webkit-scrollbar,#road2::-webkit-scrollbar{display:none}
+:is(#strip,#strip2){padding:calc(24*var(--u)) 0;background:url(art/slate.webp) 0 100%/100% auto repeat-y}#track,#track2{position:relative}
 /* iPhones may lay a canvas over its neighbours, so the medallions get a layer of their own above it */
-#nodes{position:absolute;inset:0;z-index:2;will-change:transform}
-#road canvas{z-index:0;position:absolute;inset:0;width:100%;height:100%}
+:is(#nodes,#nodes2){position:absolute;inset:0;z-index:2;will-change:transform}
+:is(#road,#road2) canvas{z-index:0;position:absolute;inset:0;width:100%;height:100%}
 .node{position:absolute;width:calc(270*var(--u));height:calc(280*var(--u));left:calc((var(--x) - 120)*var(--u));top:calc((var(--y) - 120)*var(--u));background:url(art/node-lock.webp) center/100% 100%;border-radius:50%}
 .node:focus-visible{border-radius:50%;outline-offset:calc(-26*var(--u))}
 .node b{position:absolute;left:0;width:calc(240*var(--u));top:calc(66*var(--u));font-size:calc(74*var(--u));line-height:1;display:none}
@@ -110,6 +110,19 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 .rule{display:grid;grid-template-columns:calc(200*var(--u)) 1fr;align-items:center;gap:calc(18*var(--u));width:100%;text-align:left}.rule p{text-align:left;text-wrap:wrap!important}
 .rule div{position:relative;height:calc(130*var(--u))}.rule i{position:absolute;top:50%;left:50%;background:center/100% 100%;width:calc(150*var(--u));height:calc(157*var(--u));margin:calc(-61*var(--u)) 0 0 calc(-60*var(--u))}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+/* Tiny Railway: the same pieces in oak and grass */
+body.w2{background:#2f6d8f url(art/back2.webp) center/cover}.w2 #panel{border-image-source:url(art/panel-2.webp)}.w2 #panel .wide:not(.go){background-image:url(art/wide-wood-2.webp)}
+#strip2{background-image:url(art/slate-2.webp)}#nodes2 .node{background-image:url(art/node-lock-2.webp)}#nodes2 .done{background-image:url(art/node-done-2.webp)}#nodes2 .now{background-image:url(art/node-now-2.webp)}
+.eave{pointer-events:none;background:linear-gradient(#0000,#000a 11%,#0000 12% 87%,#000c 88%,#0000)}
+.hang.train.none{filter:brightness(0) invert(1) opacity(.35)}.hang.train{left:calc(150*var(--u));top:calc(-18*var(--u));width:calc(126*var(--u));height:calc(101*var(--u))}.flasks img.train{height:calc(109*var(--u));margin-top:calc(58*var(--u))}.gain .train{width:calc(190*var(--u));height:calc(152*var(--u));margin:0}
+/* the sky over the garden */
+.gsign{background-image:url(art/home-sign.webp)}.gframe{background-image:url(art/home-map.webp)}#gname{font-size:calc(60*var(--u))!important}.g2 #gname{font-size:calc(54*var(--u))!important}.g2{background:url(art/back2.webp) center/100% 100%}.g2 .gsign{background-image:url(art/sign2.webp)}.g2 .gframe{background-image:url(art/frame2.webp)}
+#air{overflow:hidden;pointer-events:none}#air.dark::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 6%,#c4d0ff,#8496e6 40%,#5c6cc0 85%);mix-blend-mode:multiply}#air i{position:absolute;display:none}.grow #air i,#air .lamp{display:block}
+#air .lamp{left:calc(395*var(--u));top:calc(90*var(--u));width:calc(360*var(--u));height:calc(360*var(--u));background:radial-gradient(#ffd98a66,#ffb84a33 35%,#0000 68%)}
+#air .fly{width:calc(34*var(--u));height:calc(34*var(--u));background:radial-gradient(#fffbd0,#e8ff7a 18%,#b8ff4a55 40%,#0000 70%);animation:fly var(--t) ease-in-out var(--d) infinite}@keyframes fly{0%,100%{transform:none;opacity:.1}25%{opacity:1}50%{transform:translate(calc(var(--s)*var(--u)),calc(-60*var(--u)));opacity:.2}75%{opacity:1}}
+#air .fall{top:calc(-60*var(--u));width:calc(60*var(--u));height:calc(60*var(--u));background:center/100% 100%;animation:fall var(--t) linear var(--d) infinite}@keyframes fall{from{transform:scale(var(--z))}50%{transform:translate(calc(var(--s)*var(--u)),calc(620*var(--u))) rotate(200deg) scale(var(--z))}to{transform:translate(0,calc(1250*var(--u))) rotate(390deg) scale(var(--z))}}
+#air .snow{width:calc(20*var(--u));height:calc(20*var(--u));background:radial-gradient(#fff,#fffffff0 40%,#0000 72%);filter:drop-shadow(0 calc(3*var(--u)) calc(2*var(--u)) #35507a99)}#air .leaf1{background-image:url(art/air-leaf1.webp)}#air .leaf2{background-image:url(art/air-leaf2.webp)}#air .petal{background-image:url(art/air-petal.webp)}
+.ledge.plants .sky{position:relative;width:calc(140*var(--u));height:calc(140*var(--u));margin:calc(14*var(--u)) 0 0}
 /* #road is painted on its own (contain): without that the first sideways swipe on a long map is lost */
 </style>
 </head>
@@ -117,7 +130,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 <main id="stage">
  <button class="a pic" id="menu" aria-label="Menu" style="--x:4;--y:10;--w:220;--h:230;background-image:url(art/btn-menu.webp)"></button>
  <div class="a pic" style="--x:185;--y:28;--w:650;--h:208;background-image:url(art/plaque-title.webp)"></div>
- <h1 class="a t serif" style="--x:205;--y:68;--w:590;--h:60;font-size:calc(45*var(--u));line-height:calc(60*var(--u))">Potion Works</h1>
+ <h1 id="title" class="a t serif" style="--x:205;--y:68;--w:590;--h:60;font-size:calc(45*var(--u));line-height:calc(60*var(--u))">Potion Works</h1>
  <div class="a t" id="where" style="--x:205;--y:117;--w:590;--h:40;font-size:calc(27*var(--u))"></div>
  <button class="a pic" id="pause" aria-label="Pause" style="--x:794;--y:10;--w:220;--h:230;background-image:url(art/btn-pause.webp)"></button>
  <div class="a pic" style="--x:35;--y:215;--w:310;--h:230;background-image:url(art/plaque-time.webp)"></div>
@@ -144,11 +157,12 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
  <button class="a pic" id="levels" style="--x:730;--y:1538;--w:270;--h:280;background-image:url(art/btn-levels.webp)"><span class="t name">Levels</span></button>
 </main>
 <section id="home" aria-label="Level map"><div id="worlds"><div class="world" id="garden"><div class="sheet">
- <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
- <h2 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(66*var(--u));line-height:calc(76*var(--u))">Potion Garden</h2>
+ <div class="a pic gsign" style="--x:60;--y:32;--w:920;--h:290"></div>
+ <h2 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(66*var(--u));line-height:calc(76*var(--u))" id="gname">Potion Garden</h2>
+ <button class="a pic" id="swap" hidden aria-label="Other garden" style="--x:100;--y:92;--w:120;--h:120;background-image:url(art/icon-swap.webp)"></button><button class="a pic" id="sky" aria-label="Sky: seasons and night" style="--x:784;--y:88;--w:124;--h:124;background-image:url(art/sky-day.webp)"></button>
  <div class="a t" id="gtally" role="status" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))"></div>
- <img class="a" alt="" src="art/garden.webp" style="--x:64;--y:316;--w:872;--h:1154"><div class="a" id="edges" style="--x:64;--y:316;--w:872;--h:1154"></div><div class="a" id="beds" style="--x:64;--y:316;--w:872;--h:1154"></div><div class="a" id="yard" style="--x:64;--y:316;--w:872;--h:1154"></div>
- <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
+ <img class="a" id="ground" alt="" src="art/garden.webp" style="--x:64;--y:316;--w:872;--h:1154"><div class="a" id="edges" style="--x:64;--y:316;--w:872;--h:1154"></div><div class="a" id="beds" style="--x:64;--y:316;--w:872;--h:1154"></div><div class="a" id="yard" style="--x:64;--y:316;--w:872;--h:1154"></div><div class="a" id="air" aria-hidden="true" style="--x:64;--y:316;--w:872;--h:1154"></div>
+ <div class="a pic gframe" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none"></div>
  <button class="a pic" id="water" style="--x:26;--y:1520;--w:270;--h:280;background-image:url(art/btn-water.webp)"><span class="t name">Water</span><span class="a pic t" id="wet" style="--x:148;--y:36;--w:84;--h:90;background-image:url(art/badge.webp);font-size:calc(34*var(--u));line-height:calc(76*var(--u));padding-right:calc(8*var(--u))">0</span></button>
  <button class="a pic" id="seeds" style="--x:260;--y:1520;--w:270;--h:280;background-image:url(art/btn-seeds.webp)"><span class="t name">Plants</span><span class="a pic t" id="sown" hidden style="--x:148;--y:36;--w:84;--h:90;background-image:url(art/badge.webp);font-size:calc(34*var(--u));line-height:calc(76*var(--u));padding-right:calc(8*var(--u))">0</span></button>
  <button class="a pic" id="store2" style="--x:496;--y:1520;--w:270;--h:280;background-image:url(art/btn-shop.webp)"><span class="t name">Shop</span></button>
@@ -157,7 +171,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
  <div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:url(art/home-sign.webp)"></div>
  <h1 class="a t serif" style="--x:117;--y:97;--w:786;--h:76;font-size:calc(66*var(--u));line-height:calc(76*var(--u))">Potion Works</h1>
  <div class="a t" id="tally" role="status" style="--x:117;--y:171;--w:786;--h:38;font-size:calc(30*var(--u))"></div>
- <button class="a pic" id="sound" aria-label="Sound" style="--x:784;--y:92;--w:120;--h:120;background-image:url(art/icon-sound.webp)"></button>
+ <button class="a pic sound" id="sound" aria-label="Sound" style="--x:784;--y:92;--w:120;--h:120;background-image:url(art/icon-sound.webp)"></button>
  <div class="a" id="road" style="--x:64;--y:316;--w:872;--h:1154"><div id="strip"><div id="track"><canvas id="roadshadow"></canvas><canvas id="roadliquid"></canvas><div id="nodes"></div></div></div></div>
  <div class="a pic" style="--x:0;--y:250;--w:1110;--h:1360;pointer-events:none;background-image:url(art/home-map.webp)"></div>
  <button class="a pic" id="sprout" data-to="-1" aria-label="Garden" style="--x:-22;--y:1524;--w:243;--h:252;background-image:url(art/btn-garden.webp)"><span class="a pic t" id="sow" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button><button class="a pic" id="shelf" aria-label="Potion shelf" style="--x:134;--y:1524;--w:243;--h:252;background-image:url(art/btn-shelf.webp)"><span class="a pic t" id="fresh" hidden style="--x:130;--y:46;--w:76;--h:81;background-image:url(art/badge.webp);font-size:calc(31*var(--u));line-height:calc(68*var(--u));padding-right:calc(7*var(--u))">0</span></button><button class="a pic" id="store" aria-label="Shop" style="--x:290;--y:1524;--w:243;--h:252;background-image:url(art/btn-shop.webp)"></button><button class="a pic" id="go" style="--x:468;--y:1546;--w:330;--h:194;background-image:url(art/btn-play.webp)"></button><button class="a pic turn next" data-to="1" aria-label="Next world"></button>
@@ -165,6 +179,7 @@ button:focus-visible{outline:calc(5*var(--u)) solid #ffd640;outline-offset:calc(
 <div id="shade"><section id="panel" class="t" role="dialog" aria-modal="true"></section></div>
 <div id="fx" aria-hidden="true"></div>
 <script src="levels.js"></script>
+<script src="levels2.js"></script>
 <script src="liquid.js"></script>
 <script src="putty.js"></script>
 <script src="sound.js"></script>

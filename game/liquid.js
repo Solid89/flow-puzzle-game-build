@@ -1,4 +1,4 @@
-// Draws the colour lines live as round glass tubes of bubbling liquid.
+// Draws the colour lines live as round glass tubes of bubbling liquid, or as painted wooden track (set .wood to the joint spacing).
 // Same light direction, shine and mottling as the "liquid" style in tex/render2.py. Lengths are design units.
 const COLORS=['#e3173e','#1673f0','#0ea653','#ffb000','#9a35dd','#ff5f0d','#12c4d4','#ff4fae'];
 const TUBE=.21;                       // half the tube's width, as a share of one square
@@ -13,7 +13,7 @@ class Liquid{
     sh(gl.VERTEX_SHADER,`attribute vec4 A;attribute vec3 B;uniform vec3 uView;varying vec2 vT;varying vec3 vQ;
       void main(){vT=A.zw;vQ=B;vec2 q=(A.xy+uView.z)/uView.xy*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1.);}`);
     sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 vT;varying vec3 vQ;  // vQ = across, past-the-end, along
-      uniform vec3 uCol;uniform float uW,uPx,uTime,uPulse,uSeed,uGlass,uFade;uniform sampler2D uTex;
+      uniform vec3 uCol;uniform float uW,uPx,uTime,uPulse,uSeed,uGlass,uFade,uWood;uniform sampler2D uTex;
       const vec3 L=vec3(-.5007,-.6509,.5708),H=vec3(-.2825,-.3672,.8862);
       float hash(float n){return fract(sin(n*12.9898+uSeed*4.1)*43758.5453);}
       vec2 bubbles(float gap,float speed,float k){       // x = rim, y = glint
@@ -32,6 +32,9 @@ class Liquid{
         col=col*(.4+.81*max(dot(n,L),0.))+pow(max(dot(n,H),0.),90.)*(.65+.35*(1.-tip));
         col+=uCol*far*.2+exp(-pow((vQ.z-uPulse)/46.,2.))*.55;
         if(uGlass>.5){col=uCol*(.35+.5*max(dot(n,L),0.))+strip*.5+far*.12+pow(max(dot(n,H),0.),90.)*.5;a*=.42+.5*d*d*d+strip*.4;}  // an empty tube you can see through
+        if(uWood>0.){       // painted wood: wavy grain along the line and a dark joint at every uWood units ("lacquer" in tex/render2.py)
+          float g=sin((vQ.x*uW+texture2D(uTex,vec2(vQ.z,vQ.x*uW+uSeed*57.)/1900.).r*62.)/2.6)*.5+.5,j=clamp(2.6-abs(mod(vQ.z,uWood)-uWood*.5),0.,1.);
+          col=uCol*(.74+.36*g)*(1.-.62*j);col=col*(.36+.86*max(dot(n,L),0.))+strip*.2*(1.-j)+pow(max(dot(n,H),0.),50.)*.4*(1.-.6*tip)+exp(-pow((vQ.z-uPulse)/46.,2.))*.45;a/=.94;}
         a*=.94*uFade;gl_FragColor=vec4(clamp(col,0.,1.)*a,a);}`);
     gl.linkProgram(p);gl.useProgram(p);this.u=n=>this['_'+n]||(this['_'+n]=gl.getUniformLocation(p,n));
     for(const k in this)if(k[0]=='_')delete this[k];
@@ -53,27 +56,32 @@ class Liquid{
     out.push([...P[P.length-1],P.length-1]);return out}
   static cut(pts,T){const out=[pts[0]];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(b[2]<T){out.push(b);continue}
     const k=(T-a[2])/(b[2]-a[2]||1);if(k>.001)out.push(a.map((v,j)=>v+(b[j]-v)*k));break}return out}
-  // lines: [{color,pts,pulse}]
-  draw(lines,W,time,moved){
+  // lines: [{color,pts,pulse,over}]. decks: the bridges [{c,x,y,w,h}]. A deck hides every line except those that go over it.
+  draw(lines,W,time,moved,decks=[]){
     const view=this.vw,k=this.c.width/view;
     if(moved){const s=this.s2,q=this.sc.width/view;s.setTransform(1,0,0,1,0,0);s.clearRect(0,0,this.sc.width,this.sc.height);
-      s.setTransform(q,0,0,q,(this.pad-5000)*q,this.pad*q);s.lineWidth=W*2;s.lineCap=s.lineJoin='round';s.beginPath();
-      for(const l of lines)if(!l.ghost)l.pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
-      if(lines.length)for(const [x,y,b,o] of [[16,22,11,.55],[4,6,3,.45]]){s.shadowColor=`rgba(0,0,0,${o})`;s.shadowBlur=b*2*q;s.shadowOffsetX=(x+5000)*q;s.shadowOffsetY=y*q;s.stroke()}}
-    if(this.flat)return this.simple(lines,W,k);
+      s.setTransform(q,0,0,q,(this.pad-5000)*q,this.pad*q);s.lineWidth=W*2;s.lineCap=s.lineJoin='round';
+      const cast=lines=>{s.beginPath();for(const l of lines)if(!l.ghost)l.pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
+      if(lines.length)for(const [x,y,b,o] of [[16,22,11,.55],[4,6,3,.45]]){s.shadowColor=`rgba(0,0,0,${o})`;s.shadowBlur=b*2*q;s.shadowOffsetX=(x+5000)*q;s.shadowOffsetY=y*q;s.stroke()}};
+      cast(lines);for(const d of decks){s.save();s.beginPath();s.rect(d.x+5000,d.y,d.w,d.h);s.clip();s.clearRect(d.x+5000,d.y,d.w,d.h);cast(lines.filter(l=>l.over?.includes(d.c)));s.restore()}}
+    if(this.flat)return this.simple(lines,W,k,decks);
     const gl=this.gl;if(!gl)return;gl.viewport(0,0,this.c.width,this.c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform3f(this.u('uView'),view,this.vh,this.pad);gl.uniform1f(this.u('uW'),W);gl.uniform1f(this.u('uPx'),k);gl.uniform1f(this.u('uTime'),time%1800);
+    gl.uniform3f(this.u('uView'),view,this.vh,this.pad);gl.uniform1f(this.u('uW'),W);gl.uniform1f(this.u('uPx'),k);gl.uniform1f(this.u('uTime'),time%1800);gl.uniform1f(this.u('uWood'),this.wood||0);
     const e=1+2/(W*k);
-    for(const l of lines){const v=[],P=l.pts,N=P.length;let s=0;
+    const one=l=>{const v=[],P=l.pts,N=P.length;let s=0;
       const put=(p,tx,ty,a)=>{for(const u of [-e,e])v.push(p[0]-ty*u*W+tx*a*W,p[1]+tx*u*W+ty*a*W,tx,ty,u,a,s+a*W)};
       for(let i=0;i<N;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(N-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,tx=dx/L,ty=dy/L;
         if(i)s+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);else put(P[0],tx,ty,-e);
         put(P[i],tx,ty,0);if(i==N-1)put(P[i],tx,ty,e)}
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STREAM_DRAW);const c=COLORS[l.color]||l.color;gl.uniform1f(this.u('uGlass'),l.glass?1:0);gl.uniform1f(this.u('uFade'),l.ghost??1);
       gl.uniform3f(this.u('uCol'),...[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255));gl.uniform1f(this.u('uSeed'),+l.color+1||3);gl.uniform1f(this.u('uPulse'),l.pulse??-999);
-      gl.drawArrays(gl.TRIANGLE_STRIP,0,v.length/7)}}
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,v.length/7)};
+    lines.forEach(one);
+    if(decks.length){gl.enable(gl.SCISSOR_TEST);for(const d of decks){gl.scissor(Math.round((d.x+this.pad)*k),Math.round(this.c.height-(d.y+d.h+this.pad)*k),Math.round(d.w*k),Math.round(d.h*k));gl.clear(gl.COLOR_BUFFER_BIT);lines.filter(l=>l.over?.includes(d.c)).forEach(one)}gl.disable(gl.SCISSOR_TEST)}}
   // Rounded look for the rare phone without WebGL
-  simple(lines,W,k){const g=this.flat;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,this.c.width,this.c.height);g.lineCap=g.lineJoin='round';
+  simple(lines,W,k,decks=[],box){const g=this.flat;
+    if(!box){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,this.c.width,this.c.height)}g.lineCap=g.lineJoin='round';
     const pass=(l,w,col,o,dx)=>{g.setTransform(k,0,0,k,(this.pad+dx)*k,(this.pad+dx*1.3)*k);g.globalAlpha=o*(l.ghost??1);g.strokeStyle=col;g.lineWidth=w;g.beginPath();l.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
-    for(const l of lines){const c=COLORS[l.color]||l.color;if(l.glass){pass(l,W*2,c,.45,0);pass(l,W*.3,'#fff',.4,-W*.33);continue}pass(l,W*2,c,1,0);pass(l,W*2,'#000',.55,0);for(let i=0;i<10;i++)pass(l,W*(1.8-i*.15),c,.35,-i*W*.028);for(let i=0;i<4;i++)pass(l,W*(.34-i*.07),'#fff',.24,-W*.33)}g.globalAlpha=1}
+    for(const l of lines){const c=COLORS[l.color]||l.color;if(l.glass){pass(l,W*2,c,.45,0);pass(l,W*.3,'#fff',.4,-W*.33);continue}pass(l,W*2,c,1,0);pass(l,W*2,'#000',.55,0);for(let i=0;i<10;i++)pass(l,W*(1.8-i*.15),c,.35,-i*W*.028);for(let i=0;i<4;i++)pass(l,W*(.34-i*.07),'#fff',.24,-W*.33)}g.globalAlpha=1;
+    for(const d of decks){g.save();g.setTransform(k,0,0,k,this.pad*k,this.pad*k);g.beginPath();g.rect(d.x,d.y,d.w,d.h);g.clip();g.clearRect(d.x,d.y,d.w,d.h);this.simple(lines.filter(l=>l.over?.includes(d.c)),W,k,[],true);g.restore()}}
 }

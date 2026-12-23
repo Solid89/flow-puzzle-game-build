@@ -4,7 +4,7 @@ sweep edge. Quick on big boards, and it shares nothing with the generator or the
 Each place on the edge holds None or (name, flow). name: a colour (the line leads back to that dot) or a number
 (a loose piece; its other end is the other place with the same number). flow: +1 if a valve makes the line run
 out over the edge here, -1 if in, 0 if no valve has decided yet."""
-def count(n,ends,V):
+def count(n,ends,V,B=()):          # B: bridge squares, where one line goes straight across over another going straight down
     dot={c:i for i,e in enumerate(ends) for c in e}; R,D,L,U=1,n,-1,-n
     def tidy(s):                       # number loose pieces in the order they appear, so equal edges look equal
         m={}; return tuple(p and ((m.setdefault(p[0],len(m)),p[1]) if isinstance(p[0],int) else p) for p in s)
@@ -18,6 +18,9 @@ def count(n,ends,V):
             outs=[(place,d) for place,d,ok in ((x,D,c<n*n-n),(n,R,x<n-1)) if ok]
             def flowof(name,skip=()):  # the other end of a loose piece
                 return next(i for i,p in enumerate(base) if p and p[0]==name)
+            if c in B:
+                if up and left: base[x],base[n]=up,left; put(base,k)
+                continue
             if c in dot:
                 me='c%d'%dot[c]
                 if len(have)==1:       # a line arrives at its dot
