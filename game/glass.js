@@ -32,19 +32,21 @@ class Glass{
       h.globalCompositeOperation='destination-in';h.drawImage(this.mask,0,0);h.globalCompositeOperation='source-over';
       const e=g.createRadialGradient(x+R*.4,y-up+R*.65,R*.3,x+R*.4,y-up+R*.65,R*1.5);e.addColorStop(0,'#000a');e.addColorStop(1,'#0000');g.fillStyle=e;g.fillRect(x-R*2,y-up-R*2,R*4.5,R*4.5);
       g.drawImage(this.part,0,0);
-      const from=Math.abs(dx)>Math.abs(dy)?dx>0?'L':'R':dy>0?'U':'D',P=Glass.P;g.save();g.beginPath();g.ellipse(x,y-up,R,R*1.035,0,0,7);g.clip();g.drawImage(this.strip,Glass.KEYS.indexOf('t'+from)*Glass.D+4,j*Glass.D+4,P,P,x-s/2,y-s/2,s,s);g.restore()}
+      const from=Math.abs(dx)>Math.abs(dy)?dx>0?'L':'R':dy>0?'U':'D',P=Glass.P;g.save();g.beginPath();this.tip(g,x,y-up,R,from);g.clip();g.drawImage(this.strip,Glass.KEYS.indexOf('t'+from)*Glass.D+4,j*Glass.D+4,P,P,x-s/2,y-s/2,s,s);g.restore()}
     for(const {color:j,cells:p,ghost} of ghosts){g.globalAlpha=ghost;p.forEach((c,i)=>c in this.dots||this.put(g,j,this.key(p,i),c))}g.globalAlpha=1;this.above?.(g,lines,ghosts);
     this.shadeOnly(g,lines,ghosts);
     if(this.front.width)g.drawImage(this.front,0,W-this.front.height*W/this.front.width,W,this.front.height*W/this.front.width)}
+  tip(g,x,y,R){g.ellipse(x,y,R,R*1.035,0,0,7)}   // the outline of the moving end
   shadeOnly(g,lines,ghosts){const n=this.n,s=this.c.width/n,on=new Set(Object.keys(this.dots).map(Number));for(const l of lines)if(l.T>=.02)l.cells.slice(0,Math.round(l.T)+1).forEach(c=>on.add(c));   // the bare squares have their shade already
     g.save();g.beginPath();for(const c of on)g.rect(Math.round(c%n*s),Math.round((c/n|0)*s),s,s);g.clip();g.drawImage(this.shade,0,0,this.c.width,this.c.width);g.restore()}
   // lines: [{color,cells,T}], T squares along. ghosts: the same with ghost, how solid. pulse: how far the light has run, in squares
   draw(n,dots,lines,ghosts,pulse,time,busy){if(!this.strip.width||!this.shade.width)return;this.n=n;this.dots=dots;if(busy||ghosts.length||this.base!=n)this.compose(lines,ghosts);
-    const g=this.g,W=this.c.width,s=W/n,up=.113*s;g.drawImage(this.still,0,0);
-    if(time)this.paths.forEach(({pts,T},q)=>{for(let i=0,m=Math.ceil(T/.62);i<m;i++){   // bubbles drift along inside the tubes
-      const id=i*7+q*31,h=v=>{const f=Math.sin(id*12.9898+v*78.233)*43758.5453;return f-Math.floor(f)},t=(i*.62+h(1)*.5+time*(.1+.08*h(2)))%T;if(t<.42||t>T-.42)continue;
-      const [x,y,dx,dy]=Glass.at(pts,t),o=(h(3)-.5)*.22*s+Math.sin(time*1.6+id)*.012*s,r=s*(.022+.035*h(4)**2);g.globalAlpha=Math.min(1,(t-.42)*5,(T-.42-t)*5);g.drawImage(this.bub,x-dy*o-r,y-up+dx*o-r,r*2,r*2)}});g.globalAlpha=1;
+    const g=this.g,W=this.c.width,s=W/n,up=this.up*s;g.drawImage(this.still,0,0);
+    this.life(g,s,up,time);g.globalAlpha=1;
     if(pulse!==undefined){g.globalCompositeOperation='lighter';for(const {pts,T} of this.paths){if(pulse<0||pulse>T)continue;const [x,y]=Glass.at(pts,pulse),r=.42*s,e=g.createRadialGradient(x,y-up,1,x,y-up,r);e.addColorStop(0,'#fffc');e.addColorStop(.35,'#fff6');e.addColorStop(1,'#fff0');g.fillStyle=e;g.fillRect(x-r,y-up-r,r*2,r*2)}g.globalCompositeOperation='source-over'}}
+  life(g,s,up,time){if(time)this.paths.forEach(({pts,T},q)=>{for(let i=0,m=Math.ceil(T/.62);i<m;i++){   // bubbles drift along inside the tubes
+      const id=i*7+q*31,h=v=>{const f=Math.sin(id*12.9898+v*78.233)*43758.5453;return f-Math.floor(f)},t=(i*.62+h(1)*.5+time*(.1+.08*h(2)))%T;if(t<.42||t>T-.42)continue;
+      const [x,y,dx,dy]=Glass.at(pts,t),o=(h(3)-.5)*.22*s+Math.sin(time*1.6+id)*.012*s,r=s*(.022+.035*h(4)**2);g.globalAlpha=Math.min(1,(t-.42)*5,(T-.42-t)*5);g.drawImage(this.bub,x-dy*o-r,y-up+dx*o-r,r*2,r*2)}})}
 }
 // The map of Potion Works: one long glass tube over dark tiles, filled with potion as far as the player has come. Its pictures are
 // 540 units tall and repeat: bare tiles, empty tube, full tube. draw() uncovers the last two along the way.
@@ -94,4 +96,23 @@ class RailRoad extends GlassRoad{
   constructor(...a){super(...a);this.up=4;this.wide=100;this.loco=new Image();this.loco.src='art/loco-2.webp'}
   extras(g,pts,k,time,far){const L=pts.at(-1)[2],on=far!=this.was;this.was=far;if(on)this.seen=time;const S=Math.min(L,5),u=on||time-this.seen<.3?0:((time-this.seen-.3)*.45)%(2*S),[x,y,dx,dy]=Glass.at(pts,L-(u>S?2*S-u:u)),b=u&&u<S?-1:1;
     if(L>.4)Rails.engine(g,this.loco,(x+this.edge)*k,(y+this.edge-18)*k,dx*b,dy*b,140*k)}
+}
+// Prism Caves: veins of cut crystal over cave rock. Three lines meet under each prism, so a line only fills its own side of that square.
+class Veins extends Glass{
+  constructor(canvas,ready){super(canvas,ready);this.up=.07;this.R=.215;this.prism={};this.star=Veins.glint()}
+  pics(){return['veins-3','veins-front-3']}
+  static glint(){const b=document.createElement('canvas'),q=b.getContext('2d');b.width=b.height=48;const e=q.createRadialGradient(24,24,0,24,24,13);e.addColorStop(0,'#fffa');e.addColorStop(1,'#fff0');q.fillStyle=e;q.fillRect(0,0,48,48);q.fillStyle='#fff';q.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?3:23;q.lineTo(24+r*Math.cos(a),24+r*Math.sin(a))}q.fill();return b}
+  put(g,j,k,c){if(!this.prism[c]||k[0]!='t')return super.put(g,j,k,c);
+    const n=this.n,s=this.c.width/n,x=(c%n+.5)*s,y=((c/n|0)+.5)*s,[a,b]={L:[-1,0],R:[1,0],U:[0,-1],D:[0,1]}[k[1]],h=s*.52;g.save();g.beginPath();g.moveTo(x,y);g.lineTo(x+(a-b)*h,y+(b+a)*h);g.lineTo(x+(a+b)*h,y+(b-a)*h);g.clip();super.put(g,j,k,c);g.restore()}
+  tip(g,x,y,R,from){const [a,b]={L:[1,0],R:[-1,0],U:[0,1],D:[0,-1]}[from];[[-1,-.96],[0,-.96],[.6,-.6],[.95,0],[.6,.6],[0,.96],[-1,.96]].forEach(([u,v])=>g.lineTo(x+(u*a-v*b)*R,y+(u*b+v*a)*R))}
+  // now and then a facet catches the light
+  static twinkle(g,pic,pts,T,q,time,size,at){for(let i=0,m=Math.ceil(T/.8);i<m;i++){const id=i*7+q*31,h=v=>{const f=Math.sin(id*12.9898+v*78.233)*43758.5453;return f-Math.floor(f)},u=time/(2.6+2*h(1))+h(2),t=(i+.15+.7*h(3+Math.floor(u)%5))*.8,w=(u%1)*4;if(w>1||t>T-.3||t<.3)continue;
+    const [x,y,dx,dy]=Glass.at(pts,t),o=(h(9+Math.floor(u)%4)-.5)*size*.9,r=size*(.22+.2*h(5))*Math.sin(w*Math.PI);at(x-dy*o,y+dx*o,r)}}
+  life(g,s,up,time){if(time)this.paths.forEach(({pts,T},q)=>Veins.twinkle(g,this.star,pts,T,q,time,s*.34,(x,y,r)=>g.drawImage(this.star,x-r,y-up-r,r*2,r*2)))}
+}
+// The caves' map: a dull seam in the rock that has turned to glowing crystal as far as the player has come.
+class CaveRoad extends GlassRoad{
+  names(){return['road-bare-3','road-empty-3','road-full-3']}
+  constructor(...a){super(...a);this.up=10;this.wide=84;this.star=Veins.glint()}
+  extras(g,pts,k,time){Veins.twinkle(g,this.star,pts,pts.at(-1)[2],1,time,70,(x,y,r)=>y>-60&&y<this.vh+60&&g.drawImage(this.star,(x+this.edge-r)*k,(y+this.edge-this.up-r)*k,r*2*k,r*2*k))}
 }

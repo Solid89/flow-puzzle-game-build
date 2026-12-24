@@ -68,9 +68,11 @@ Adds to DESIGN.md; where the two differ, this file is newer.
 - Done: Potion Works' board, buttons, panels, map, garden, plants, bottles and gifts (tools/look/nature.py), ornaments, bed borders and worms
   (tools/look/figures.py). Tiny Railway likewise: a model railway in red enamel, brass, turf and gravel, with painted track,
   signal lamps, plank bridges and an engine at the head of each line (tools/look/rail.py board and map, yard.py garden and train cars).
-  Next: the other worlds one at a time, each in its own materials, starting with Prism Caves.
+  Prism Caves: hewn violet rock and silver, veins of cut crystal, faceted dots, and prisms that take on the mixed colour (tools/look/caves.py
+  board and map, grotto.py garden and gems; kit.py holds the pictures every world needs, for the next ones to reuse).
+  Next: the other worlds one at a time, each in its own materials, starting with world 4.
 - Pieces: tools/look/render.py JOB SAMPLES (needs `pip install bpy pillow numpy`, about 25 minutes for all), then tools/look/build.py.
-  Tiny Railway: `rail.py JOB SAMPLES`, then build_rail.py; run both from tools/look.
+  Tiny Railway: `rail.py JOB SAMPLES`, then build_rail.py; Prism Caves: caves.py, then build_caves.py. Run them from tools/look.
   The boards are drawn by game/glass.js, square by square. The rules for this look are the `.made` lines in game/index.html; `solid(w)` in
   game/game.js says which worlds have it. Colours come out of Blender lighter than given, so choose them darker.
 
