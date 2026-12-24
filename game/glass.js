@@ -4,9 +4,9 @@ class Glass{
   static KEYS=['LR','DU','DR','DL','LU','RU','tR','oR','tD','oD','tL','oL','tU','oU','o','empty'];
   static P=168;static D=176;          // pixels to a square in the picture, and from one to the next
   constructor(canvas,ready){this.c=canvas;this.g=canvas.getContext('2d');const pic=n=>{const i=new Image();i.onload=()=>{this.base=0;ready()};i.src=`art/${n}.webp`;return i};
-    this.strip=pic('glass');this.shade=pic('glass-shade');this.front=pic('glass-front');this.still=document.createElement('canvas');this.part=document.createElement('canvas');this.floor=document.createElement('canvas');this.paths=[];
+    this.strip=pic('glass');this.shade=pic('glass-shade');this.front=pic('glass-front');this.still=document.createElement('canvas');this.part=document.createElement('canvas');this.floor=document.createElement('canvas');this.mask=document.createElement('canvas');this.paths=[];
     this.bub=Glass.bubble()}
-  size(css){const w=Math.max(60,Math.round(Math.min(1260,css*840/920*Math.min(devicePixelRatio||1,3))));if(this.c.width!=w)for(const c of [this.c,this.still,this.part,this.floor])c.width=c.height=w,this.base=0}
+  size(css){const w=Math.max(60,Math.round(Math.min(1260,css*840/920*Math.min(devicePixelRatio||1,3))));if(this.c.width!=w)for(const c of [this.c,this.still,this.part,this.floor,this.mask])c.width=c.height=w,this.base=0}
   static bubble(){const b=document.createElement('canvas'),q=b.getContext('2d');b.width=b.height=32;q.beginPath();q.arc(16,16,12,0,7);q.fillStyle='#ffffff38';q.fill();q.lineWidth=2.5;q.strokeStyle='#ffffffa0';q.stroke();q.beginPath();q.arc(12,11,3.6,0,7);q.fillStyle='#fff';q.fill();return b}
   // which side of square a the square b lies on
   side(a,b){return b-a==1?'R':a-b==1?'L':b>a?'D':'U'}
@@ -25,8 +25,11 @@ class Glass{
       // the end that is still moving: the last two squares are uncovered up to T, and a round end is laid there
       const k=Math.floor(T),q=p.slice(0,k+2);for(let i=0;i<k;i++)this.put(g,j,this.key(q,i),p[i]);
       const h=this.part.getContext('2d');h.clearRect(0,0,W,W);this.put(h,j,this.key(q,k),p[k]);this.put(h,j,this.key(q,k+1),p[k+1]);
-      const cut=Liquid.cut(pts,T);h.globalCompositeOperation='destination-in';h.lineWidth=s;h.lineJoin='round';h.beginPath();const o=Glass.at(pts,Math.max(0,k-1));h.moveTo(o[0],o[1]-up);cut.forEach(a=>a[2]>k-1&&h.lineTo(a[0],a[1]-up));h.stroke();h.globalCompositeOperation='source-over';
-      const [x,y,dx,dy]=Glass.at(pts,T),e=g.createRadialGradient(x+R*.4,y-up+R*.65,R*.3,x+R*.4,y-up+R*.65,R*1.5);e.addColorStop(0,'#000a');e.addColorStop(1,'#0000');g.fillStyle=e;g.fillRect(x-R*2,y-up-R*2,R*4.5,R*4.5);
+      const cut=Liquid.cut(pts,T),[x,y,dx,dy]=Glass.at(pts,T),m=this.mask.getContext('2d'),o=Glass.at(pts,Math.max(0,k-1)),F=.45*s,fade=m.createLinearGradient(x-dx*F,y-up-dy*F,x,y-up);
+      // the tube itself ends sharply under its round end; its shade on the tiles fades out before that
+      m.clearRect(0,0,W,W);m.lineJoin='round';m.beginPath();m.moveTo(o[0],o[1]-up);cut.forEach(a=>a[2]>k-1&&m.lineTo(a[0],a[1]-up));fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000');m.strokeStyle=fade;m.lineWidth=s;m.stroke();m.strokeStyle='#000';m.lineWidth=R*2.06;m.stroke();
+      h.globalCompositeOperation='destination-in';h.drawImage(this.mask,0,0);h.globalCompositeOperation='source-over';
+      const e=g.createRadialGradient(x+R*.4,y-up+R*.65,R*.3,x+R*.4,y-up+R*.65,R*1.5);e.addColorStop(0,'#000a');e.addColorStop(1,'#0000');g.fillStyle=e;g.fillRect(x-R*2,y-up-R*2,R*4.5,R*4.5);
       g.drawImage(this.part,0,0);
       const from=Math.abs(dx)>Math.abs(dy)?dx>0?'L':'R':dy>0?'U':'D',P=Glass.P;g.save();g.beginPath();g.ellipse(x,y-up,R,R*1.035,0,0,7);g.clip();g.drawImage(this.strip,Glass.KEYS.indexOf('t'+from)*Glass.D+4,j*Glass.D+4,P,P,x-s/2,y-s/2,s,s);g.restore()}
     for(const {color:j,cells:p,ghost} of ghosts){g.globalAlpha=ghost;p.forEach((c,i)=>c in this.dots||this.put(g,j,this.key(p,i),c))}g.globalAlpha=1;
@@ -51,9 +54,10 @@ class GlassRoad{
   tile(g,pic,k){const H=540*k;for(let y=-(this.top%540)*k;y<this.c.height;y+=H)g.drawImage(pic,0,Math.floor(y),this.c.width,Math.ceil(H)+1)}
   along(g,pic,pts,k,wide){const h=this.still.getContext('2d');h.globalCompositeOperation='source-over';this.tile(h,pic,k);h.globalCompositeOperation='destination-in';h.lineWidth=wide*k;h.lineCap=h.lineJoin='round';h.beginPath();pts.forEach((p,i)=>h[i?'lineTo':'moveTo']((p[0]+this.edge)*k,(p[1]+this.edge-17.7)*k));h.stroke();g.drawImage(this.still,0,0)}
   draw(T,W,time,dirty){if(!this.bare.width||!this.empty.width||!this.full.width)return;const g=this.c.getContext('2d'),k=this.c.width/this.vw,pts=T[1]?.pts;
-    if(!this.base){this.base=document.createElement('canvas');dirty=true}
-    if(dirty){this.base.width=this.c.width;this.base.height=this.c.height;const b=this.base.getContext('2d');this.tile(b,this.bare,k);this.along(b,this.empty,T[0].pts,k,190);if(pts)this.along(b,this.full,pts,k,74)}
-    g.drawImage(this.base,0,0);
+    if(!this.base){this.base=document.createElement('canvas');this.lit=document.createElement('canvas');dirty=true}const far=pts?pts.at(-1)[2]:0;
+    if(dirty){this.base.width=this.c.width;this.base.height=this.c.height;const b=this.base.getContext('2d');this.tile(b,this.bare,k);this.along(b,this.empty,T[0].pts,k,190)}
+    if(dirty||far!=this.far){this.far=far;this.lit.width=this.c.width;this.lit.height=this.c.height;const b=this.lit.getContext('2d');b.drawImage(this.base,0,0);if(pts)this.along(b,this.full,pts,k,74)}   // also while the potion is flowing on
+    g.drawImage(this.lit,0,0);
     if(pts&&time){this.bub??=Glass.bubble();const L=pts.at(-1)[2],h=(i,v)=>{const f=Math.sin(i*12.9898+v*78.233)*43758.5453;return f-Math.floor(f)};
       for(let i=0,m=Math.ceil(L/.3);i<m;i++){const t=(i*.3+h(i,1)*.2+time*(.05+.05*h(i,2)))%L,[x,y,dx,dy]=Glass.at(pts,t);if(y<-60||y>this.vh+60)continue;
         const o=(h(i,3)-.5)*46+Math.sin(time*1.5+i)*2,r=3.5+6*h(i,4)**2;g.globalAlpha=Math.min(1,t*8,(L-t)*8);g.drawImage(this.bub,(x+this.edge-dy*o-r)*k,(y+this.edge-17.7+dx*o-r)*k,r*2*k,r*2*k)}g.globalAlpha=1}}

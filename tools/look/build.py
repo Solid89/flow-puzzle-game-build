@@ -3,9 +3,14 @@ import sys; from pathlib import Path; from PIL import Image,ImageFilter; import 
 O=Path(sys.argv[1]); A=Path(__file__).resolve().parents[2]/'game/art'; op=lambda n:Image.open(O/f'{n}.png'); from concurrent.futures import ThreadPoolExecutor; pool=ThreadPoolExecutor(4); jobs=[]; put=lambda i,n,q=90:jobs.append(pool.submit(lambda:i.save(A/f'{n}.webp',quality=q,method=5,exact=False)))
 K=['LR','DU','DR','DL','LU','RU','tR','oR','tD','oD','tL','oL','tU','oU','o']; C=168; D=C+8
 def cell(n): i=op(n).convert('RGB'); a=(i.width-C)//2; b=(i.height-C)//2; return i.crop((a-4,b-4,a+C+4,b+C+4))   # 4 pixels spare all round, so that no seam shows
-s=Image.new('RGB',(D*16,D*8)); e=cell('c0-empty')
+# a tube shades the tile only close by; further out the tile stays exactly as it is without one, so that no square stands out
+def close(k):
+    y,x=np.mgrid[0:D,0:D]/C; x=x-D/C/2; y=y-D/C/2+.113; S={'L':(-1,0),'R':(1,0),'U':(0,-1),'D':(0,1)}; seg=lambda s:np.hypot(x-S[s][0]*np.clip(x*S[s][0]+y*S[s][1],0,9),y-S[s][1]*np.clip(x*S[s][0]+y*S[s][1],0,9)); step=lambda d,a,b:1-(lambda t:t*t*(3-2*t))(np.clip((d-a)/(b-a),0,1))
+    if k[0] in 'to' : w=step(np.maximum(np.hypot(x,y+0*y) if len(k)==1 else np.minimum(seg(k[1]),np.hypot(x,y)),0),.25,.4); return np.maximum(w,step(np.hypot(x,y-.05),.42,.5)) if k[0]=='o' else w
+    a,b=(S[c] for c in k); bend=a[0]+b[0] or a[1]+b[1]; d=np.abs(np.hypot(x-(a[0]+b[0])/2,y-(a[1]+b[1])/2)-.5) if bend else np.minimum(seg(k[0]),seg(k[1])); return step(d,.25,.4)
+s=Image.new('RGB',(D*16,D*8)); e=cell('c0-empty'); E=np.asarray(e,float)
 for j in range(8):
-    for i,k in enumerate(K): s.paste(cell(f'c{j}-{k}'),(i*D,j*D))
+    for i,k in enumerate(K): w=close(k)[...,None]; s.paste(Image.fromarray((np.asarray(cell(f'c{j}-{k}'),float)*w+E*(1-w)+.5).astype('uint8')),(i*D,j*D))
     s.paste(e,(15*D,j*D))
 put(s,'glass',91); put(e.crop((4,4,4+C,4+C)),'tile-1')
 b=np.asarray(op('shade').convert('RGB'),float).mean(2); m=np.median(b[200:300,200:300]); r=np.clip(b/m,0,1); r[-14:]=r[-15]; a=Image.fromarray(((1-r)*255).astype('uint8')).filter(ImageFilter.GaussianBlur(2)); z=Image.new('RGBA',a.size,(0,0,0,0)); z.putalpha(a); put(z,'glass-shade')
