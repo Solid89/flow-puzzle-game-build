@@ -57,5 +57,5 @@ const watch=new MutationObserver(list=>{const hit=new Set();
 Promise.all(['Title','Label','Game'].map(f=>document.fonts.load(`700 40px ${f}`))).catch(()=>{}).then(()=>{
   roots().forEach(r=>watch.observe(r,{childList:true,characterData:true,subtree:true}));
   let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(()=>{letters.clear();words.clear();all()},60)}).observe(document.getElementById('stage'));all();
-  let old=document.body.className;new MutationObserver(()=>{const c=document.body.className;if((c=='w1')!=(old=='w1')){const r=document.getElementById('stage');puff(r);r.querySelectorAll('*').forEach(e=>e.localName!='canvas'&&puff(e))}old=c}).observe(document.body,{attributeFilter:['class']})});
+  let old=document.body.className;new MutationObserver(()=>{const c=document.body.className;if((c.includes('made'))!=old.includes('made')){const r=document.getElementById('stage');puff(r);r.querySelectorAll('*').forEach(e=>e.localName!='canvas'&&puff(e))}old=c}).observe(document.body,{attributeFilter:['class']})});
 }
