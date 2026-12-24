@@ -462,7 +462,7 @@ function closeBy(){for(const w of SETS.slice(1)){if(!opened(w))continue;if(Math.
 document.querySelectorAll('.peek').forEach(e=>e.onclick=()=>{const w=+e.closest('.world').id.slice(5);save.peek=1;keep();page=w-1;gates();garden();bring(SETS[w-1]).then(arrive,()=>{});Sound.fx('node')});
 // the same screen in another world's materials: the pictures drawn for world 2 are called name-2, and so on
 function skin(){if(skin.was===W.w)return;skin.was=W.w;document.body.className='w'+W.w+(solid()?' made':'');write('title',W.name);
-  $('stage').querySelectorAll('[data-skin],[style*="art/btn-"],[style*="art/plaque-"]').forEach(e=>{const n=e.dataset.skin??=e.style.backgroundImage.match(/art\/([a-z]+-[a-z]+)/)[1];e.style.backgroundImage=`url("${W.w<2&&n.startsWith('btn')?`art/${n}-1.webp`:pic2(n)}")`});
+  $('stage').querySelectorAll('[data-skin],[style*="art/btn-"],[style*="art/plaque-"]').forEach(e=>{const n=e.dataset.skin??=e.style.backgroundImage.match(/art\/([a-z]+-[a-z]+)/)[1];if(solid()&&n.startsWith('plaque'))return;e.style.backgroundImage=`url("${W.w<2&&n.startsWith('btn')?`art/${n}-1.webp`:pic2(n)}")`});
   if(W.w>1&&!(skin.got??={})[W.w]){skin.got[W.w]=1;const t='-'+W.w;for(const n of [...{3:['prism-3','socket-3',...[2,4,5,6,7].map(k=>`dot${k}-mix-3`)],6:[1,2].flatMap(k=>[`lamp${k}-on-6`,`gate${k}-open-6`]),7:['stop-on-7'],10:[0,1,2,3].map(k=>`wheel-bend${k}-10`).concat('wheel-straight0-10','wheel-straight1-10')}[W.w]||[],...[0,1,2,3,4,5,6,7].map(k=>`dot${k}`+t),'panel'+t,solid()?'hud'+t:'board6'+t])new Image().src=art(n)}}
 function layMap(w){const k=w.w,e=$('world'+k);if($('road'+k))return;
   e.innerHTML=arts(`<div class="sheet"><div class="a pic" style="--x:60;--y:32;--w:920;--h:290;background-image:var(--sign)"></div>

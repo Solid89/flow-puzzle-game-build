@@ -66,9 +66,13 @@ Adds to DESIGN.md; where the two differ, this file is newer.
   dark table. No words under the buttons, no running count under the board (short messages show over the progress tube only when
   something happens), large time and moves, stars well inside their plaque.
 - Done: Potion Works' board, buttons, panels, map, garden, plants, bottles and gifts (tools/look/nature.py), ornaments, bed borders and worms
-  (tools/look/figures.py). Next: the other worlds one at a time, each in its own materials, starting with Tiny Railway.
+  (tools/look/figures.py). Tiny Railway likewise: a model railway in red enamel, brass, turf and gravel, with painted track,
+  signal lamps, plank bridges and an engine at the head of each line (tools/look/rail.py board and map, yard.py garden and train cars).
+  Next: the other worlds one at a time, each in its own materials, starting with Prism Caves.
 - Pieces: tools/look/render.py JOB SAMPLES (needs `pip install bpy pillow numpy`, about 25 minutes for all), then tools/look/build.py.
-  The board is drawn by game/glass.js, square by square. The rules for this look are the `.w1` lines in game/index.html.
+  Tiny Railway: `rail.py JOB SAMPLES`, then build_rail.py; run both from tools/look.
+  The boards are drawn by game/glass.js, square by square. The rules for this look are the `.made` lines in game/index.html; `solid(w)` in
+  game/game.js says which worlds have it. Colours come out of Blender lighter than given, so choose them darker.
 
 ## Before release
 - Remove the "Try it early (for testing)" button (`.peek`, `save.peek`): it opens every built world at once.
