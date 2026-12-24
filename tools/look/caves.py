@@ -57,17 +57,32 @@ def mapframe():
 def tile(x,y): # a slab of cave floor, cracked across
     half=C/2-4.5; rocky(plate([rr(0,0,2*half,2*half,17)],3,ZT-2,8,slate),4.2,3.2,52).location+=Vector((x/100,-y/100,0))
 HV=.2*C
-def piece(j,P,key): # a vein of crystal: rough facets everywhere, but the same cut wherever two squares meet
-    W=way(P,C*.36); L=along(W,[])[1]; open_=key[0] in 'to'; edge=[C] if open_ else [C,L-C]; R=random.Random(key+'v'); inner=L-C if open_ else L-2*C; n=max(2,round(inner/27)) if key[0]!='o' else 1; ts=[0,C*.35,C*.7]+[C+inner*i/n for i in range(n)]+([L] if open_ else [L-C,L-C*.7,L-C*.35,L]); m=9; V=[]
-    for q,(x,y,dx,dy) in zip(ts,along(W,ts)[0]):
-        fix=any(abs(q-e)<1 for e in edge); k=1.
-        for i in range(m): a=math.pi*i/(m-1); u=-math.cos(a)*HV; v=math.sin(a)**.8*40; f=1 if fix else R.uniform(.84,1.13); s=0 if fix or q in(0,L) else R.uniform(-6,6); V.append((x-dy*u*f*k+dx*s,y+dx*u*f*k+dy*s,ZT-6+v*f))
-    F=[]
+def piece(j,P,key): # a vein of crystal: rough facets everywhere, but the same stones across every join between two squares
+    W=way(P,C*.36); L=along(W,[])[1]; open_=key[0] in 'to'; E=15; edge=[C] if open_ else [C,L-C]; R=random.Random(key+'v'); inner=(L-C if open_ else L-2*C)-(E if open_ else 2*E); n=max(1,round(inner/27)); m=9; V=[]
+    ts=[0,C*.5,C-E,C+E]+[C+E+inner*i/n for i in range(1,n+1)]+([] if open_ else [L-C+E,L-C*.5,L]); fwd={}; rings=along(W,ts)[0]; H=lambda *a:random.Random('join'+repr(a)).random()
+    for r,(q,(x,y,dx,dy)) in enumerate(zip(ts,rings)):
+        e=next((e for e in edge if abs(abs(q-e)-E)<1),None); f0=1 if dx+dy>0 else -1
+        if e is not None: fwd[r]=(f0,f0*(1 if q>e else -1))   # which way the line runs here, and on which side of the join this ring is
+        for i in range(m):
+            a=math.pi*i/(m-1); u=-math.cos(a)*HV; v=math.sin(a)**.8*40
+            if r in fwd: k=i if f0>0 else m-1-i; f=.88+.22*H(fwd[r][1],k); s=f0*(H(fwd[r][1],k,'s')-.5)*13
+            else: f=R.uniform(.84,1.13); s=0 if q in(0,L) else R.uniform(-6,6)
+            V.append((x-dy*u*f+dx*s,y+dx*u*f+dy*s,ZT-6+v*f))
+    F=[]; same={}
     for r in range(len(ts)-1):
-        for i in range(m-1): a,b,c,d=r*m+i,r*m+i+1,(r+1)*m+i+1,(r+1)*m+i; F+=[(a,b,c),(a,c,d)] if R.random()<.5 else [(a,b,d),(b,c,d)]
+        join=r in fwd and r+1 in fwd and any(abs((ts[r]+ts[r+1])/2-e)<1 for e in edge)
+        for i in range(m-1):
+            a,b,c,d=r*m+i,r*m+i+1,(r+1)*m+i+1,(r+1)*m+i
+            if join: # the same corners, cut and shade whichever way the line runs
+                k=i
+                if fwd[r][0]<0: a,b,c,d=c,d,a,b; k=m-2-i
+                for t in(0,1): same[len(F)+t]=(0,1,1,2,2,2,3,3,4)[int(H(k,t,'m')*9)]
+                F+=[(a,b,c),(a,c,d)] if H(k)<.5 else [(a,b,d),(b,c,d)]
+            else: F+=[(a,b,c),(a,c,d)] if R.random()<.5 else [(a,b,d),(b,c,d)]
     if key[0]=='t': # a rough crystal point closes the end
         x,y,dx,dy=along(W,[L-.01])[0][0]; b=(len(ts)-1)*m; V+=[(x+dx*HV*.62-dy*u*.6,y+dy*HV*.62+dx*u*.6,ZT-6+v*.8) for u,v in[(-math.cos(math.pi*i/(m-1))*HV,math.sin(math.pi*i/(m-1))**.8*40) for i in range(m)]]; F+=[f for i in range(m-1) for f in((b+i,b+i+1,b+m+i+1),(b+i,b+m+i+1,b+m+i))]; V.append((x+dx*HV,y+dy*HV,ZT+4)); F+=[(b+m+i,b+m+i+1,len(V)-1) for i in range(m-1)]
-    facets(mesh(V,F,GEM[j]),VEIN[j],key)
+    o=facets(mesh(V,F,GEM[j]),VEIN[j],key)
+    for q,k in same.items(): o.data.polygons[q].material_index=k
     if key[0]!='o':
         for i in range(3 if not open_ else 1): q=C+inner*(i+.5+R.uniform(-.25,.25))/3 if not open_ else C+inner*.35; x,y,dx,dy=along(W,[q])[0][0]; g=R.choice((-1,1)); spike(x-dy*g*HV*.55,y+dx*g*HV*.55,ZT+4,math.degrees(math.atan2(dx*g,-dy*g))+R.uniform(-35,35),HV*.85,7,GEM[j],16,i)
 def lamp(j,x,y,mix=None):
