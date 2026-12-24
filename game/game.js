@@ -506,7 +506,7 @@ function makeMap(w){
       if(!moving&&!m.dirty&&(calm.matches||w.still&&!solid(w)||now-drawn<32))return;
       const all=TRAIL.map(p=>[p[0],p[1]-bandTop,p[2]]),T=[w.road?{color:w.road[0],dim:1,pts:all}:{color:'#8fb3b5',glass:1,pts:all}];if(m.flow>.02)T.push({color:w.road?w.road[1]:4,pts:Liquid.cut(all,m.flow)});
       map.draw(T,36,calm.matches?0:now/1000,m.dirty);drawn=now;m.dirty=false}};
-  look(map,w,45);map.onready=()=>m.size();q('track').style.height=`calc(${tall}*var(--u))`;for(const c of [map.c,map.sc])c.style.height=`calc(${BAND}*var(--u))`;
+  look(map,w,45);map.onready=()=>q('road')&&m.size();q('track').style.height=`calc(${tall}*var(--u))`;for(const c of [map.c,map.sc])c.style.height=`calc(${BAND}*var(--u))`;
   q('go').onclick=()=>enter(m.suggest(),w);q('shelf').onclick=()=>shelf(w);m.size();
   q('nodes').addEventListener('click',e=>{const b=e.target.closest('.node');if(!b)return;const i=+b.dataset.i;if(ready(i))return enter(i,w);
     b.classList.remove('no');void b.offsetWidth;b.classList.add('no');Sound.fx('knock');m.tally(`Finish level ${L[i-1].level} first`)});
