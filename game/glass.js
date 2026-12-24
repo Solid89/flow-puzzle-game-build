@@ -92,6 +92,6 @@ class Rails extends Glass{
 class RailRoad extends GlassRoad{
   names(){return['road-bare-2','road-empty-2','road-full-2']}
   constructor(...a){super(...a);this.up=4;this.wide=100;this.loco=new Image();this.loco.src='art/loco-2.webp'}
-  extras(g,pts,k,time,far){const L=pts.at(-1)[2],on=far!=this.was;this.was=far;if(on)this.seen=time;const t=on||time-this.seen<.3?L:(time*.45)%(2*L),[x,y,dx,dy]=Glass.at(pts,t>L?2*L-t:t),b=t>L?-1:1;
+  extras(g,pts,k,time,far){const L=pts.at(-1)[2],on=far!=this.was;this.was=far;if(on)this.seen=time;const S=Math.min(L,5),u=on||time-this.seen<.3?0:((time-this.seen-.3)*.45)%(2*S),[x,y,dx,dy]=Glass.at(pts,L-(u>S?2*S-u:u)),b=u&&u<S?-1:1;
     if(L>.4)Rails.engine(g,this.loco,(x+this.edge)*k,(y+this.edge-18)*k,dx*b,dy*b,140*k)}
 }

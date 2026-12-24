@@ -20,7 +20,7 @@ if 'board' in what:
     for i,p in enumerate(B): b.paste(near(fit(p),12) if i<9 else fit(p),(i*H,0))
     put(b,'bridge-2'); q=Image.new('RGBA',(H,H)); m=round(H/1.2); q.paste(t.resize((m,m)),((H-m)//2,(H-m)//2)); [q.alpha_composite(fit(p)) for p in(B[9],near(fit(B[0]),12))]; put(q,'bridge')
     L=[op(f'loco{k}').convert('RGBA') for k in range(16)]; H=L[0].height; l=Image.new('RGBA',(H*16,H)); [l.paste(near(p.resize((H,H)),8),(k*H,0)) for k,p in enumerate(L)]; put(l,'loco-2')
-    i=op('rim').convert('RGBA'); put(i.crop((0,i.height-60,i.width,i.height)),'rails-front-2'); put(op('hud'),'hud-2')
+    i=op('rim').convert('RGBA'); put(i.crop((0,i.height-60,i.width,i.height)),'rails-front-2'); put(near(op('hud'),16),'hud-2')
     t=np.asarray(op('table').convert('RGB'),float); H,W=t.shape[:2]; y,x=np.mgrid[0:H,0:W]; d=np.hypot((x/W-.5)/.95,(y/H-.42)/.72); t*=np.clip(1.0-.95*d**1.5,.16,1)[...,None]; put(Image.fromarray(t.clip(0,255).astype('uint8')),'back2',86)
     for n in('undo','hint','restart','levels','menu','pause'): put(op('btn-'+n),f'btn-{n}-2')
     for j in range(8): put(op(f'dot{j}'),f'dot{j}-2')
@@ -28,7 +28,7 @@ if 'board' in what:
     for n in('garden','yard','shop','water','seeds'): put(near(op('home-'+n),14),f'btn-{n}-2')
     put(near(op('home-levels'),14),'btn-grid-2'); put(near(op('btn-play'),14),'btn-play-2'); put(near(op('btn-next'),14),'next2'); put(near(op('btn-prev'),14),'prev2'); put(op('wide-wood'),'wide2')
     for n in('done','now','lock'): put(near(op('node-'+n),14),f'node-{n}-2')
-    put(near(op('node-lock'),14),'lock2'); put(op('home-sign'),'sign2'); put(op('home-map'),'frame2')
+    put(near(op('node-lock'),14),'lock2'); put(near(op('home-sign'),16),'sign2'); put(near(op('home-map'),16),'frame2')
     for n in('bare','empty','full'): put(op('road-'+n).convert('RGB'),f'road-{n}-2',80)
 if 'garden' in what:
     put(op('garden-w2').convert('RGB'),'garden-w2',80)

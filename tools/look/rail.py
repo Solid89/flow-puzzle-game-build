@@ -47,8 +47,8 @@ def turf(x0,y0,S=0):       # one square of the board: a cushion of grass, with g
     for _ in range(170): t=R.uniform(-C/2,C/2); s=R.uniform(-5,5); P.append((x0+t,y0-C/2+s,8) if R.random()<.5 else (x0-C/2+s,y0+t,8))
     pebbles(P,2.4,4.6,R)
 # ---------- track ----------
-PAINT=[mat(f'paint{j}',c,.28,Coat_Weight=.8,Coat_Roughness=.06) for j,c in enumerate(('#860412','#06308e','#04541e','#c07a00','#430c86','#c04002','#046a7e','#b41c66'))]
-SLEEP=[mat(f'sleep{j}',c,.4,Coat_Weight=.4) for j,c in enumerate(('#3a0208','#031846','#022a0f','#6a3c00','#1f0544','#5e1c01','#023640','#5c0a34'))]
+PAINT=[mat(f'paint{j}',c,.28,Coat_Weight=.8,Coat_Roughness=.06) for j,c in enumerate(('#860412','#06308e','#04541e','#b89600','#430c86','#b04400','#046a7e','#b41c66'))]
+SLEEP=[mat(f'sleep{j}',c,.4,Coat_Weight=.4) for j,c in enumerate(('#3a0208','#031846','#022a0f','#5e4a00','#1f0544','#561c00','#023640','#5c0a34'))]
 def slab(W,half,z0,z1,r,m): # a bar with a flat, rounded top along the points
     b=bpy.data.curves.new('b','CURVE'); b.dimensions='2D'; q=b.splines.new('POLY'); P=[]
     for cx,cy,a in((half-r,z1-r,0),(-half+r,z1-r,90)): P+=[(cx+r*math.cos(math.radians(a+k*90/8)),cy+r*math.sin(math.radians(a+k*90/8))) for k in range(9)]
@@ -73,7 +73,7 @@ def track(j,P,k=1.,ts=None,m=None,s=None,rails=True,r=None):
     W=way(P,r or C*.36); slab(W,HB*k,ZT-8,TOP,9*k,m or PAINT[j])
     for x,y,dx,dy in along(W,ts)[0]: tube([(x-dy*HB*.72*k,y+dx*HB*.72*k),(x+dy*HB*.72*k,y-dx*HB*.72*k)],5.2*k,TOP-1.2*k,s or SLEEP[j])
     if rails: [tube(aside(W,g*HB*.44*k),3.3*k,TOP+4.6*k,steel) for g in(-1,1)]
-LENS=[mat(f'lens{j}',c,.12,Coat_Weight=1.,Coat_Roughness=.03,Emission_Color=lin(c),Emission_Strength=.35) for j,c in enumerate(('#a00616','#083cae','#05702a','#e09600','#5410a6','#d84c02','#0590a4','#d42a80'))]
+LENS=[mat(f'lens{j}',c,.12,Coat_Weight=1.,Coat_Roughness=.03,Emission_Color=lin(c),Emission_Strength=.35) for j,c in enumerate(('#a00616','#083cae','#05702a','#d0b000','#5410a6','#cc5000','#0590a4','#d42a80'))]
 def lamp(j,x,y): # a signal lamp: iron plate, steel ring, coloured glass
     r=C*.29; plate([circ(x,y,r*1.3)],ZT-4,26,6,iron); ring(x,y,ZT+22,r*1.02,4.4,brass); [rivet(x+r*1.17*math.cos(a),y+r*1.17*math.sin(a),ZT+22,3.1) for a in[math.pi/4+k*math.pi/2 for k in range(4)]]
     ball(x,y,ZT+18,r*.95,LENS[j],64,.86); 
@@ -110,7 +110,7 @@ def cells(j):
 if job[0]=='c' and job[1:].isdigit(): cells(int(job[1:]))
 def catcher(z): bpy.ops.mesh.primitive_plane_add(size=60,location=(5,-9,z/100)); o=bpy.context.object; o.data.materials.append(table); o.is_shadow_catcher=True
 if job=='bridge':
-    for j in[None]+list(range(8)): catcher(TOP-4); deck(j); shoot('bridge-'+('bare' if j is None else str(j)),-C*.6,-C*.6,C*1.2,C*1.2,SP,clear=True,px=1.4); clear()
+    for j in[None]+list(range(8)): catcher(TOP-12); deck(j); shoot('bridge-'+('bare' if j is None else str(j)),-C*.6,-C*.6,C*1.2,C*1.2,SP,clear=True,px=1.4); clear()
     plate([rr(0,0,C*.52,C*1.02,4)],0,ZT-3,3,well); R=random.Random(3); pebbles([(R.uniform(-C*.26,C*.26),R.uniform(-C*.5,C*.5),ZT) for _ in range(420)],2.6,5.2,R); shoot('bridge-bed',-C*.6,-C*.6,C*1.2,C*1.2,SP,clear=True,px=1.4); clear()
 if job=='loco':
     for k in range(16): catcher(TOP-2); was=set(bpy.data.objects); loco(0,0,TOP+6); bpy.context.view_layer.update(); M=Matrix.Rotation(-math.radians(k*22.5),4,'Z'); [setattr(o,'matrix_world',M@o.matrix_world) for o in set(bpy.data.objects)-was]; shoot(f'loco{k}',-70,-70-(TOP+22)*.268,140,140,SP,clear=True,px=1.3); clear()
@@ -151,9 +151,10 @@ if job=='road':     # 540 units of the map, which then repeats: turf with little
     rows=range(-3,5); P=[]
     for r in rows: yy=166+270*(1-r); P+=[(a,yy) for a in((166,436,706) if r%2 else (706,436,166))]
     G=[]; tree=lambda x,y,s,c: G.extend((x+a*s,y+b*s,18*s+e,r*s,0 if c[0]=='#0f4a1a' else 1) for a,b,e,r in((0,0,6,24),(-13,9,0,17),(14,6,0,17),(2,-13,0,16)))
+    F=[(R.uniform(20,850),(R.choice((31,301))+R.uniform(-30,30))%H) for k in range(6)]
     for d in(-H,0,H):
         for x,y,s,c in((300,31,1.2,('#0f4a1a','#2a7a28')),(372,14,.8,('#1d5c16','#4a9a2a')),(560,40,1.,('#0f4a1a','#2a7a28')),(826,28,1.1,('#1d5c16','#4a9a2a')),(790,120,.7,('#0f4a1a','#2a7a28')),(330,305,.85,('#1d5c16','#4a9a2a')),(560,296,1.25,('#0f4a1a','#2a7a28')),(486,322,.75,('#1d5c16','#4a9a2a')),(36,290,1.,('#0f4a1a','#2a7a28')),(70,350,.75,('#1d5c16','#4a9a2a'))): tree(x,y+d,s,c)
-        for k in range(16): x,y=R.uniform(20,850),(R.choice((31,301))+R.uniform(-30,30))%H; k%3 or [egg(x+6*math.cos(t),y+d+6*math.sin(t),19,4.6,3.6,2,math.degrees(t),petal('#e8dcc4'),12) for t in[i*1.257 for i in range(5)]]
+        for x,y in F: [egg(x+6*math.cos(t),y+d+6*math.sin(t),19,4.6,3.6,2,math.degrees(t),petal('#e8dcc4'),12) for t in[i*1.257 for i in range(5)]]
     bushes(G); shoot('road-bare',0,0,872,H,SP); W=way(P,108); L=along(W,[])[1]
     slab(W,48,0,14,9,well); S=[]
     R=random.Random(1)
